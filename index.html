@@ -3,28 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NU Chemistry Study</title>
-<style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:linear-gradient(135deg,#dbeafe,#ede9fe,#fce7f3);color:#172554;text-align:center;padding:24px;box-sizing:border-box}
-  .card{background:rgba(255,255,255,.78);border-radius:24px;padding:40px 32px;max-width:560px;box-shadow:0 20px 50px rgba(30,27,75,.15)}
-  h1{background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent;margin:0 0 12px}
-  ul{text-align:left;line-height:1.9}
-  .note{margin-top:20px;padding:14px 18px;border-radius:16px;background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777);color:#fff;font-weight:700}
-</style>
+<title>NU Chemistry Study — জাতীয় বিশ্ববিদ্যালয় রসায়ন</title>
+<meta name="description" content="জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়নের বাংলা স্টাডি সাইট: ১২টি কোর্স, ৯১টি অধ্যায়ের বিস্তারিত নোট, ফ্ল্যাশকার্ড ও স্টাডি টুলস।">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="card">
+<header class="hero">
+  <div class="badge">জাতীয় বিশ্ববিদ্যালয় · রসায়ন · প্রথম বর্ষ</div>
   <h1>NU Chemistry Study</h1>
-  <p>জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়নের বাংলা স্টাডি সাইট।</p>
-  <ul>
-    <li>১২টি কোর্সের ৯১টি অধ্যায়ের বিস্তারিত বাংলা নোট</li>
-    <li>ফ্ল্যাশকার্ড, কুইজ ও দৈনিক রিভিশন</li>
-    <li>Alexa AI সহকারী</li>
-    <li>ভার্চুয়াল ল্যাব ও ব্যবহারিক সিমুলেশন</li>
-    <li>১১৮ মৌলের পর্যায় সারণি, 3D পরমাণু ও 3D অণু ল্যাব</li>
-    <li>টাইমারসহ মডেল টেস্ট ও ভাইভা অনুশীলন</li>
-  </ul>
-  <div class="note">মূল সাইটের public লিংক শীঘ্রই এখানে যোগ করা হবে।</div>
-</div>
+  <p class="tagline">কোর্সটা দাও, বুঝে ফেরত নাও — ১২টি কোর্সের ৯১টি অধ্যায়ের বিস্তারিত বাংলা নোট, ফ্ল্যাশকার্ড আর স্টাডি টুলস এক জায়গায়।</p>
+  <div class="searchbar">
+    <input id="searchInput" type="search" placeholder="অধ্যায় বা বিষয় খুঁজুন… যেমন: বাফার, pH, ক্যালকুলাস">
+    <button id="searchBtn">খুঁজুন</button>
+  </div>
+  <nav class="tabs">
+    <button data-view="courses" class="tab active">কোর্সসমূহ</button>
+    <button data-view="flashcards" class="tab">ফ্ল্যাশকার্ড</button>
+    <button data-view="tools" class="tab">স্টাডি টুলস</button>
+  </nav>
+</header>
+<main id="app"><p class="loading">লোড হচ্ছে…</p></main>
+<footer>
+  <p>এটি NU Chemistry Study-র public static সংস্করণ। Alexa AI সহকারী ও সংরক্ষিত অগ্রগতি (saved progress) ব্যক্তিগত Muse সাইটেই থাকে, কারণ GitHub Pages-এ backend/AI চালানো যায় না।</p>
+  <p>নোটগুলো মূল লেখা, পাঠ্যবই থেকে হুবহু নেওয়া নয়।</p>
+</footer>
+<script src="app.js"></script>
 </body>
 </html>
