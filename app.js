@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=34')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=35')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=34'),loadScript('premium.js?v=34')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=35'),loadScript('premium.js?v=35')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<div class="skel-wrap" role="status" aria-label="'+esc(msg||'লোড হচ্ছে')+'"><p class="loading skel-msg">'+esc(msg||'লোড হচ্ছে…')+'</p><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div></div>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -225,21 +225,11 @@ function navBack(){
   },350);
 }
 function scrollTopInstant(){
-  /* 'instant' + repeated frames: a smooth scrollTo(0,0) can be
-     interrupted on phones (touch, scroll anchoring when the hero
-     re-expands / the today card is injected), leaving the user
-     stuck on the scrolled-down card. Force the top, several times,
-     until layout settles. */
-  const go=()=>{try{window.scrollTo({top:0,left:0,behavior:'instant'});}
-    catch(e){window.scrollTo(0,0);}
-    document.documentElement.scrollTop=0;document.body.scrollTop=0;};
-  go();
-  requestAnimationFrame(()=>{go();requestAnimationFrame(go);});
-  setTimeout(go,60);setTimeout(go,250);setTimeout(go,600);
+  try{window.scrollTo({top:0,left:0,behavior:'instant'});}
+  catch(e){window.scrollTo(0,0);}
 }
 function navHome(){
-  /* Always re-render the full home (hero, search, tabs, today card,
-     courses) and land at the very top — even when already on home,
+  /* Always re-render the full home (hero, search, tabs, courses) and land at the very top — even when already on home,
      so Home never leaves the user staring at one scrolled-down card.
      Reset the in-app history to the single home entry so Back is
      disabled and the bottom nav marks হোম active, clear any deep
@@ -351,9 +341,11 @@ function showCourses(){
     :COURSE_META.reduce((a,c)=>a+c.detailed,0);
   const pct=totalCh?Math.round(detailed/totalCh*100):0;
   const weak=weakTopics();
+  /* Home entry stays exactly like before: hero/search/tabs, then
+     progress and the course list. Async extras (streak, premium,
+     today card) live BELOW the course grid, so a late injection on
+     a slow phone can never move the first screen or its scroll. */
   app.innerHTML=
-    '<div id="homeBanner">'+(typeof featHomeBanner==='function'?featHomeBanner():'')+'</div>'+
-    '<div id="premHome">'+(typeof premHomeSection==='function'?premHomeSection():'')+'</div>'+
     '<div class="panel"><h3>📚 নোটের অগ্রগতি</h3>'+
     '<p><b>'+bn(detailed)+' / '+bn(totalCh)+'</b> অধ্যায়ে বিস্তারিত নোট তৈরি ('+bn(pct)+'%)</p>'+
     '<div class="progress" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="বিস্তারিত নোটের অগ্রগতি"><span style="width:'+pct+'%"></span></div>'+
@@ -368,7 +360,9 @@ function showCourses(){
       '<span class="meta">কোর্স কোড: '+esc(c.code)+' · '+bn(c.chapters)+'টি অধ্যায়</span>'+
       '<span class="card-foot"><span class="card-progress"><span class="progress" role="progressbar" aria-valuenow="'+rpct+'" aria-valuemin="0" aria-valuemax="100" aria-label="এই কোর্সের পড়া অগ্রগতি"><span style="width:'+rpct+'%"></span></span>'+
       '<span class="card-progress-text">'+(read?bn(read)+' / '+bn(c.chapters)+' অধ্যায় পড়া হয়েছে':'এখনো শুরু হয়নি')+'</span></span>'+
-      '<span class="card-arrow" aria-hidden="true">→</span></span></button>';}).join('')+'</div>';
+      '<span class="card-arrow" aria-hidden="true">→</span></span></button>';}).join('')+'</div>'+
+    '<div id="homeBanner">'+(typeof featHomeBanner==='function'?featHomeBanner():'')+'</div>'+
+    '<div id="premHome">'+(typeof premHomeSection==='function'?premHomeSection():'')+'</div>';
   app.querySelectorAll('[data-weak]').forEach(b=>b.addEventListener('click',()=>openWeak(weak[+b.dataset.weak].title)));
   if(typeof featHomeBanner!=='function'){
     /* Streak banner is nice-to-have: fetch features.js after first paint. */
@@ -568,13 +562,13 @@ function scrollToContent(){
   try{window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'});}catch(e){window.scrollTo(0,Math.max(0,y));}
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=34',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=34',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=34',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=34',fn:'showTests',data:true},
-  study:{src:'study.js?v=34',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=34',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=34',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=35',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=35',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=35',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=35',fn:'showTests',data:true},
+  study:{src:'study.js?v=35',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=35',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=35',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
@@ -688,44 +682,9 @@ async function openChallengeFromHash(){
 window.addEventListener('hashchange',openChallengeFromHash);
 
 /* ---------- Init: home renders instantly, no data fetch needed ---------- */
-/* Entry top guard: with no deep link, the first screen must be the hero
-   at scrollY 0. Late layout growth (today card / streak banner injected
-   after load on slow connections) plus any residual browser scroll
-   restoration or anchor jump (#app) could otherwise drop the user
-   mid-page. Keep re-asserting the top for a few seconds, but stop the
-   moment the user touches/keys/scrolls or opens another view. */
-(function entryTopGuard(){
-  const deepLink=/^#(chapter|course|tool|sim|lab|periodic|test|view|challenge)=/.test(location.hash);
-  if(deepLink)return;
-  if(location.hash){ /* stray anchor like #app: strip so it cannot jump */
-    try{history.replaceState({nucsPos:0},'',location.pathname+location.search);}catch(e){}
-  }
-  let active=true;
-  const stop=()=>{active=false;};
-  ['touchstart','pointerdown','wheel','keydown'].forEach(ev=>
-    window.addEventListener(ev,stop,{once:true,passive:true}));
-  const assertTop=()=>{
-    if(!active)return;
-    if(currentView!=='courses'||navPos!==0){active=false;return;}
-    if(window.scrollY!==0)scrollTopInstant();
-  };
-  [0,60,150,300,600,1000,1600,2400,3400,5000,7000,9000].forEach(ms=>setTimeout(assertTop,ms));
-  window.addEventListener('load',assertTop);
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(assertTop).catch(()=>{});
-  /* Any async module injecting into #app (today card, streak banner,
-     premium section) re-asserts the top immediately, so a late
-     insertion/restoration can never leave the viewport on the card.
-     Stops permanently on first user interaction (see stop above). */
-  const guardObs=new MutationObserver(()=>{if(active)assertTop();else guardObs.disconnect();});
-  guardObs.observe(app,{childList:true,subtree:false});
-  setTimeout(()=>guardObs.disconnect(),10000);
-  window.addEventListener('pageshow',e=>{
-    /* bfcache restore / PWA re-entry: home starts at the hero again. */
-    if(e.persisted&&currentView==='courses'&&navPos===0){
-      active=true;scrollTopInstant();setTimeout(assertTop,120);
-    }else assertTop();
-  });
-})();
+/* Simple entry: index.html sets history.scrollRestoration='manual'
+   before first paint, so reloads start at the hero. No top guard:
+   nothing async is injected above the course list anymore. */
 showCourses();
 navPaint();
 openChallengeFromHash();

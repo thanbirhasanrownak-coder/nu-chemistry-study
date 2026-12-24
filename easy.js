@@ -102,7 +102,7 @@
     if ((m = hash.match(/^#chapter=(\d+)\.(\d+)$/))) { var i = +m[1], j = +m[2]; return go(function () { return showChapter(i, j); }); }
     if ((m = hash.match(/^#course=(\d+)$/))) { var ci = +m[1]; return go(function () { return showCourse(ci); }); }
     if ((m = hash.match(/^#tool=([\w-]+)$/))) { var id = m[1]; return go(function () {
-      return loadScript('tools.js?v=34').then(function () { showTools(); toolOpen(id); }); }); }
+      return loadScript('tools.js?v=35').then(function () { showTools(); toolOpen(id); }); }); }
     if ((m = hash.match(/^#sim=([\w-]+)$/))) { var s = m[1]; return go(function () {
       return openView('sims').then(function () { if (typeof simSetTab === 'function') simSetTab(s); }); }); }
     if ((m = hash.match(/^#lab=([\w-]+)$/))) { var l = m[1]; return go(function () {
@@ -226,7 +226,9 @@
     var app = document.getElementById('app');
     if (!app || document.getElementById('easyToday')) return;
     if (!document.getElementById('homeBanner')) return; /* home only */
-    app.insertAdjacentHTML('afterbegin', todayCardHTML());
+    /* Below the course list, never at the top: entry must be the
+       hero/search/tabs/courses exactly like before. */
+    app.insertAdjacentHTML('beforeend', todayCardHTML());
   }
 
   /* ---------- Install / PWA ---------- */
@@ -268,7 +270,7 @@
     if (!force && lsGet('nucs_guide_seen', false)) return;
     showSheet('👋 স্বাগতম! 3 ধাপে শুরু করুন',
       '<ol class="easy-steps">' +
-      '<li><b>📚 নোট পড়ুন:</b> হোমে “আজ কী পড়ব” চাপলেই আজকের অধ্যায় খুলবে। অথবা কোর্স বেছে অধ্যায়ে যান।</li>' +
+      '<li><b>📚 নোট পড়ুন:</b> কোর্স বেছে অধ্যায়ে যান। হোমের একদম নিচে “আজ কী পড়ব” কার্ড থেকেও আজকের অধ্যায় খুলবে।</li>' +
       '<li><b>🧪 ছবি দেখে বোঝো:</b> সিমুলেটর আর ভার্চুয়াল ল্যাবে অ্যানিমেশন দেখে ধারণা পরিষ্কার করুন, হিসাবের জন্য স্টাডি টুলস।</li>' +
       '<li><b>📝 পরীক্ষা দাও:</b> ফ্ল্যাশকার্ডে মুখস্থ করুন, মডেল টেস্টে নিজেকে যাচাই করুন। ভুলগুলো “আমার পড়া”তে জমা থাকবে।</li></ol>' +
       '<p class="meta">উপরে 🔍 চাপলে অধ্যায়, টুল, সিমুলেটর — সব একসঙ্গে খুঁজতে পারবেন। ফোনে নিচের মেনু দিয়েও সহজে ঘুরতে পারবেন।</p>' +
@@ -365,7 +367,7 @@
     if (input) { input.value = btn.dataset.q; paintSearch(input.value); input.focus(); }
   };
   window.easyOpenTool = function (id) {
-    loadScript('tools.js?v=34').then(function () { showTools(); toolOpen(id); }).catch(function () {});
+    loadScript('tools.js?v=35').then(function () { showTools(); toolOpen(id); }).catch(function () {});
   };
   window.easyOpenPlace = function (key) {
     var parts = key.split(':'), kind = parts[0], name = parts[1];
