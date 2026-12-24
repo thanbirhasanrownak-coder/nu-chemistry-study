@@ -1375,7 +1375,15 @@ button:active{transform:scale(.965)}
   .orbit,.chip,.bubble{animation:none!important}
   html{scroll-behavior:auto}
 }
-html{scroll-behavior:smooth}
+/* No global smooth scrolling: it made programmatic scrollTo(0,0)
+   (Home button) animate and get interrupted/anchored on phones,
+   leaving users stuck mid-page. Explicit smooth scrolls in JS
+   (back-to-top) still opt in per call. Scroll anchoring off so
+   re-expanding the hero / injecting the today card cannot pull
+   the viewport back down to the card. */
+html{scroll-behavior:auto;overflow-anchor:none}
+body{overflow-anchor:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* offline pill + back-to-top */
 .easy-offline{position:fixed;left:50%;transform:translateX(-50%);top:calc(76px + env(safe-area-inset-top));
   z-index:110;padding:9px 18px;border-radius:999px;background:#451a03;color:#fde68a;

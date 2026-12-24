@@ -16,7 +16,7 @@
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
@@ -64,10 +64,18 @@
 <noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
 <!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
      course JSON files are lazy-loaded by app.js when first needed. -->
-<script src="app.js?v=31"></script>
-<script src="animations.js?v=31" defer></script>
-<script src="parity.js?v=31" defer></script>
-<script src="easy.js?v=31" defer></script>
+<script src="app.js?v=32"></script>
+<script>
+/* Home must never be a dead button: if app.js failed to load or a
+   stale cached copy left navHome undefined, fall back to a clean
+   reload of the home page instead of throwing on click. */
+if(typeof window.navHome!=='function'){
+  window.navHome=function(){window.location.href=window.location.pathname;};
+}
+</script>
+<script src="animations.js?v=32" defer></script>
+<script src="parity.js?v=32" defer></script>
+<script src="easy.js?v=32" defer></script>
 <script>
 /* PWA: register the service worker (sw.js + manifest.json ship alongside).
    updateViaCache:'none' + an update check on load/return means a new
@@ -81,13 +89,13 @@ if('serviceWorker' in navigator){
     if(!hadController||reloading)return;
     reloading=true;
     try{
-      if(sessionStorage.getItem('nucs_sw_reloaded')==='31')return;
-      sessionStorage.setItem('nucs_sw_reloaded','31');
+      if(sessionStorage.getItem('nucs_sw_reloaded')==='32')return;
+      sessionStorage.setItem('nucs_sw_reloaded','32');
     }catch(e){}
     window.location.reload();
   });
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=31',{updateViaCache:'none'})
+    navigator.serviceWorker.register('sw.js?v=32',{updateViaCache:'none'})
       .then(function(reg){
         reg.update().catch(function(){});
         document.addEventListener('visibilitychange',function(){
