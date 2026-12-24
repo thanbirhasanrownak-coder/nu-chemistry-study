@@ -167,11 +167,11 @@ function tEqPlain(b){
 /* ---------- tool registry ---------- */
 const TOOL_CATS=[
   {id:'all',label:'সব টুল'},
-  {id:'calc',label:'🧮 হিসাব-নিকাশ'},
-  {id:'physical',label:'🌡️ ভৌত রসায়ন'},
-  {id:'energy',label:'⚡ তাপ ও তড়িৎ'},
-  {id:'structure',label:'⚛️ গঠন ও বিক্রিয়া'},
-  {id:'ref',label:'📚 রেফারেন্স'}
+  {id:'calc',label:'🧮 হিসাব করো'},
+  {id:'physical',label:'🌡️ ভৌত রসায়নের হিসাব'},
+  {id:'energy',label:'⚡ তাপ ও তড়িৎ হিসাব'},
+  {id:'structure',label:'⚛️ গঠন বোঝো'},
+  {id:'ref',label:'📚 মুখস্থ ও রেফারেন্স'}
 ];
 const TOOLS=[
  {id:'units',cat:'calc',icon:'📏',color:'#2563eb',title:'একক রূপান্তর',desc:'ভর, আয়তন, ঘনমাত্রা, চাপ, তাপমাত্রা ও শক্তির একক বদলান',kw:'unit convert gram litre atm pascal joule kelvin celsius একক'},
@@ -212,7 +212,7 @@ function toolCard(t){
     '<button type="button" class="th-star'+(fav?' on':'')+'" aria-label="প্রিয়তে রাখুন" '+
     'onclick="toolToggleFav(\''+t.id+'\',event)">'+(fav?'★':'☆')+'</button>'+
     '<span class="th-icon" style="background:linear-gradient(140deg,'+t.color+','+t.color+'99)">'+t.icon+'</span>'+
-    '<b class="th-card-title">'+tEsc(t.title)+'</b>'+
+    '<b class="th-card-title">'+tEsc(t.title)+'</b>'+(t.simple?'<span class="th-simple">('+tEsc(t.simple)+')</span>':'')+
     '<span class="th-card-desc">'+tEsc(t.desc)+'</span>'+
     '<span class="th-card-go">খুলুন →</span></div>';
 }
@@ -268,7 +268,7 @@ window.toolOpen=function(id,fromRestore){
   app.innerHTML=
   '<button type="button" class="th-btn2 th-back" onclick="toolBackHub()">← সব টুল</button>'+
   '<div class="th-tool-head"><span class="th-icon th-icon-lg" style="background:linear-gradient(140deg,'+t.color+','+t.color+'99)">'+t.icon+'</span>'+
-    '<div class="th-tool-titles"><h2>'+tEsc(t.title)+'</h2><p>'+tEsc(t.desc)+'</p></div>'+
+    '<div class="th-tool-titles"><h2>'+tEsc(t.title)+(t.simple?' <span class="th-simple">('+tEsc(t.simple)+')</span>':'')+'</h2><p>'+tEsc(t.desc)+'</p></div>'+
     '<button type="button" class="th-btn2" id="toolFavStar" onclick="toolToggleFav(\''+id+'\',event)">'+(fav?'★ প্রিয়তে আছে':'☆ প্রিয়তে রাখুন')+'</button></div>'+
   '<div class="th-panel" id="toolPanel">'+TOOL_RENDER[id]()+'</div>';
   if(TOOL_INIT[id])TOOL_INIT[id]();
@@ -1394,8 +1394,19 @@ TOOLS.push(
  {id:'ionquiz',cat:'ref',icon:'⚡',color:'#d97706',title:'আয়ন ও আধান কুইজ',desc:'আয়নের নাম দেখে সঠিক আধান বাছুন',kw:'ion charge quiz আয়ন আধান কুইজ'},
  {id:'drill',cat:'calc',icon:'🏃',color:'#db2777',title:'দ্রুত হিসাব ড্রিল',desc:'মোল, ভর ও ঘনমাত্রার ঝটপট হিসাব অনুশীলনী',kw:'quick drill calculation practice হিসাব অনুশীলনী'}
 );
-TOOL_CATS.push({id:'practice',label:'🎮 অনুশীলনী'});
+TOOL_CATS.push({id:'practice',label:'🎮 পরীক্ষা দাও'});
 ['symbolquiz','ionquiz','drill'].forEach(id=>{toolById(id).cat='practice';});
+
+
+/* v27: simple-meaning subtitles so new students know what each tool does */
+const TOOL_SIMPLE={units:'একক বদলানো',conc:'দ্রবণ কত ঘন',stoich:'পরিমাণের হিসাব',
+ molarmass:'সংকেতের ভর',sigfig:'অঙ্কের নিয়ম',gas:'গ্যাসের হিসাব',ph:'অম্ল-ক্ষারের হিসাব',
+ equil:'সাম্যের হিসাব',kinetics:'হার ও অর্ধায়ু',thermo:'তাপের হিসাব',electro:'কোষের ভোল্টেজ',
+ atomic:'ইলেকট্রন বিন্যাস',balancer:'সমীকরণ মেলানো',formulas:'সব সূত্র এক জায়গায়',
+ reference:'আয়ন, দ্রাব্যতা, শিখা',element:'মৌলের তথ্য',oxidation:'জারণ সংখ্যা বের করা',
+ empirical:'শতকরা থেকে সংকেত',organicmap:'রূপান্তর এক নজরে',symbolquiz:'৬০ সেকেন্ডের গেম',
+ ionquiz:'আধান মেলানো গেম',drill:'ঝটপট হিসাব অনুশীলনী'};
+TOOLS.forEach(t=>{if(TOOL_SIMPLE[t.id])t.simple=TOOL_SIMPLE[t.id];});
 
 TOOL_RENDER.oxidation=()=>fNote('সংকেত দিন (যেমন KMnO4, K2Cr2O7, H2SO4, NH4Cl)। আয়ন হলে মোট আধান দিন (যেমন SO4-এর জন্য −2)।')+
  '<div class="th-form">'+fText('oxFormula','যৌগের সংকেত','KMnO4')+fNum('oxCharge','মোট আধান (নিরপেক্ষ হলে 0)','0')+'</div>'+
