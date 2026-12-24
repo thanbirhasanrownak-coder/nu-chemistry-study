@@ -8,18 +8,18 @@ const COURSE_IDS=[1,3,4,5,6,7,8,9,10,11,12,13];
 /* Home renders instantly from this manifest; keep in sync with data/*.json.
    chapters = chapter count, detailed = chapters with full notes. */
 const COURSE_META=[
-  {id:1,title:'ভৌত রসায়ন-১ (Physical Chemistry-I)',code:'212801',chapters:7,detailed:7},
-  {id:3,title:'জৈব রসায়নের মৌলিক বিষয় (Fundamentals of Organic Chemistry)',code:'212803',chapters:6,detailed:6},
-  {id:4,title:'অজৈব রসায়নের মৌলিক বিষয় (Fundamentals of Inorganic Chemistry)',code:'212805',chapters:6,detailed:6},
-  {id:5,title:'রসায়ন ব্যবহারিক-১ (Part-A): গুণগত অজৈব বিশ্লেষণ',code:'212806',chapters:6,detailed:6},
-  {id:6,title:'রসায়ন ব্যবহারিক-২ (Part-B): অজৈব পরিশোধন ও প্রস্তুতি, প্রাথমিক স্ফটিক রসায়ন',code:'212806',chapters:5,detailed:5},
-  {id:7,title:'গণিতের ভিত্তি (Foundations of Mathematics)',code:'213709',chapters:11,detailed:11},
-  {id:8,title:'ক্যালকুলাস-১ (Calculus-I)',code:'213711',chapters:7,detailed:7},
-  {id:9,title:'পদার্থবিজ্ঞান-১: বলবিদ্যা, পদার্থের ধর্ম, তরঙ্গ ও আলোকবিদ্যা',code:'212707',chapters:10,detailed:10},
-  {id:10,title:'পদার্থবিজ্ঞান-২: তাপ, তাপগতিবিদ্যা ও বিকিরণ',code:'212709',chapters:8,detailed:8},
-  {id:11,title:'বাংলাদেশের ইতিহাস: ভাষা, সংস্কৃতি ও পরিচয়',code:'219901',chapters:8,detailed:8},
-  {id:12,title:'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)',code:'219903',chapters:9,detailed:9},
-  {id:13,title:'ল্যাব: তথ্য ও যোগাযোগ প্রযুক্তি (ICT Lab)',code:'219904',chapters:8,detailed:8}
+  {id:1,icon:'⚛️',accent:'#2563eb',title:'ভৌত রসায়ন-১ (Physical Chemistry-I)',code:'212801',chapters:7,detailed:7},
+  {id:3,icon:'🧬',accent:'#059669',title:'জৈব রসায়নের মৌলিক বিষয় (Fundamentals of Organic Chemistry)',code:'212803',chapters:6,detailed:6},
+  {id:4,icon:'🔷',accent:'#0891b2',title:'অজৈব রসায়নের মৌলিক বিষয় (Fundamentals of Inorganic Chemistry)',code:'212805',chapters:6,detailed:6},
+  {id:5,icon:'🧪',accent:'#7c3aed',title:'রসায়ন ব্যবহারিক-১ (Part-A): গুণগত অজৈব বিশ্লেষণ',code:'212806',chapters:6,detailed:6},
+  {id:6,icon:'💎',accent:'#db2777',title:'রসায়ন ব্যবহারিক-২ (Part-B): অজৈব পরিশোধন ও প্রস্তুতি, প্রাথমিক স্ফটিক রসায়ন',code:'212806',chapters:5,detailed:5},
+  {id:7,icon:'∑',accent:'#d97706',title:'গণিতের ভিত্তি (Foundations of Mathematics)',code:'213709',chapters:11,detailed:11},
+  {id:8,icon:'∫',accent:'#ea580c',title:'ক্যালকুলাস-১ (Calculus-I)',code:'213711',chapters:7,detailed:7},
+  {id:9,icon:'🌊',accent:'#0284c7',title:'পদার্থবিজ্ঞান-১: বলবিদ্যা, পদার্থের ধর্ম, তরঙ্গ ও আলোকবিদ্যা',code:'212707',chapters:10,detailed:10},
+  {id:10,icon:'🔥',accent:'#dc2626',title:'পদার্থবিজ্ঞান-২: তাপ, তাপগতিবিদ্যা ও বিকিরণ',code:'212709',chapters:8,detailed:8},
+  {id:11,icon:'🏛️',accent:'#65a30d',title:'বাংলাদেশের ইতিহাস: ভাষা, সংস্কৃতি ও পরিচয়',code:'219901',chapters:8,detailed:8},
+  {id:12,icon:'💻',accent:'#4f46e5',title:'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)',code:'219903',chapters:9,detailed:9},
+  {id:13,icon:'🖥️',accent:'#9333ea',title:'ল্যাব: তথ্য ও যোগাযোগ প্রযুক্তি (ICT Lab)',code:'219904',chapters:8,detailed:8}
 ];
 let DATA=[],allCards=[],cardIdx=0,cardFlipped=false;
 let deck=[],deckCourse='all',currentView='courses',navToken=0,allLoaded=false;
@@ -80,7 +80,7 @@ function md(t){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=11')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=12')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -116,7 +116,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>loadScript('features.js?v=11').then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=12'),loadScript('premium.js?v=12')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -269,6 +269,7 @@ function showCourses(){
   const weak=weakTopics();
   app.innerHTML=
     '<div id="homeBanner">'+(typeof featHomeBanner==='function'?featHomeBanner():'')+'</div>'+
+    '<div id="premHome">'+(typeof premHomeSection==='function'?premHomeSection():'')+'</div>'+
     '<div class="panel"><h3>📚 নোটের অগ্রগতি</h3>'+
     '<p><b>'+bn(detailed)+' / '+bn(totalCh)+'</b> অধ্যায়ে বিস্তারিত নোট তৈরি ('+bn(pct)+'%)</p>'+
     '<div class="progress" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="বিস্তারিত নোটের অগ্রগতি"><span style="width:'+pct+'%"></span></div>'+
@@ -278,13 +279,14 @@ function showCourses(){
       weak.map((w,k)=>'<button type="button" class="chapter" data-weak="'+k+'"><b>'+esc(w.title)+'</b> <span class="meta">· '+bn(w.count)+' বার ভুল</span></button>').join('')+
       '<p class="meta">অধ্যায়ে চাপ দিলে নোট খুলবে। আগে এগুলো আবার পড়ে নিন।</p></div>':'')+
     '<div class="grid">'+COURSE_META.map((c,i)=>
-      '<button type="button" class="card" onclick="showCourse('+i+')"><h3>'+esc(c.title)+'</h3>'+
+      '<button type="button" class="card" style="--accent:'+(c.accent||'#4c1d95')+'" onclick="showCourse('+i+')"><span class="course-icon" aria-hidden="true">'+(c.icon||'📘')+'</span><h3>'+esc(c.title)+'</h3>'+
       '<span class="meta">কোর্স কোড: '+esc(c.code)+' · '+bn(c.chapters)+'টি অধ্যায়</span></button>').join('')+'</div>';
   app.querySelectorAll('[data-weak]').forEach(b=>b.addEventListener('click',()=>openWeak(weak[+b.dataset.weak].title)));
   if(typeof featHomeBanner!=='function'){
     /* Streak banner is nice-to-have: fetch features.js after first paint. */
     const fill=()=>ensureFeatures().then(()=>{const slot=document.getElementById('homeBanner');
-      if(slot&&typeof featHomeBanner==='function'&&currentView==='courses')slot.innerHTML=featHomeBanner();});
+      if(slot&&typeof featHomeBanner==='function'&&currentView==='courses')slot.innerHTML=featHomeBanner();const ps=document.getElementById('premHome');
+      if(ps&&typeof premHomeSection==='function')ps.innerHTML=premHomeSection();});
     if('requestIdleCallback' in window)requestIdleCallback(fill,{timeout:2500});else setTimeout(fill,600);
   }
   window.scrollTo(0,0);
@@ -310,15 +312,18 @@ async function showChapter(i,j){
     const ch=c.chapters[j];if(!ch){showCourse(i);return;}
     navRename(ch.title);
     if(typeof featAward==='function')featAward(5,'chapter-'+i+'-'+j);
+    if(typeof premTrackReading==='function')premTrackReading(i,j,ch.title,c.course.title);
     const prev=j>0?'<button type="button" onclick="showChapter('+i+','+(j-1)+')">← আগের অধ্যায়</button>':'<span></span>';
     const next=j<c.chapters.length-1?'<button type="button" onclick="showChapter('+i+','+(j+1)+')">পরের অধ্যায় →</button>':'<span></span>';
     app.innerHTML='<button type="button" class="back" onclick="showCourse('+i+')">← '+esc(c.course.title)+'</button>'+
       '<article class="article"><h2>'+esc(ch.title)+'</h2>'+
+      (typeof premChapterBar==='function'?premChapterBar(i,j,ch.title,c.course.title):'')+
       (typeof featRevision==='function'?'<p><button type="button" onclick="featRevision('+i+','+j+')">📄 এক পৃষ্ঠার রিভিশন শিট</button></p>':'')+
       (typeof featAudioBar==='function'?featAudioBar(i,j):'')+
       (ch.summary?'<h3>সারসংক্ষেপ</h3>'+md(ch.summary):'')+'<h3>বিস্তারিত নোট</h3>'+md(ch.notes)+
       ((ch.flashcards||[]).length?'<h3>ফ্ল্যাশকার্ড</h3>'+ch.flashcards.map(f=>'<p><b>প্রশ্ন:</b> '+esc(f.front)+'<br><b>উত্তর:</b> '+esc(f.back)+'</p>').join(''):'')+
       '<nav class="chapternav" aria-label="অধ্যায় নেভিগেশন">'+prev+next+'</nav></article>';
+    if(typeof premWatchProgress==='function')premWatchProgress(i,j);
     window.scrollTo(0,0);
   }catch(e){if(token===navToken)errorView(()=>showChapter(i,j));}
 }
@@ -482,12 +487,12 @@ function setTab(name){
   });
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=11',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=11',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=11',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=11',fn:'showTests',data:true},
-  study:{src:'study.js?v=11',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=11',fn:'showPlanner',data:true}
+  lab:{src:'lab.js?v=12',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=12',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=12',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=12',fn:'showTests',data:true},
+  study:{src:'study.js?v=12',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=12',fn:'showPlanner',data:true}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
