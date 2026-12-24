@@ -58,42 +58,42 @@ function simStopGas() {
 }
 
 var simCss = '<style>' +
-  '.sim-wrap{color:#172554}' +
-  '.sim-wrap h2{margin:6px 0 4px;color:#4c1d95;line-height:1.5}' +
-  '.sim-sub{color:#5b21b6;line-height:1.7;margin:0 0 14px}' +
+  '.sim-wrap{color:var(--text)}' +
+  '.sim-wrap h2{margin:6px 0 4px;color:var(--heading);line-height:1.5}' +
+  '.sim-sub{color:var(--accent-text);line-height:1.7;margin:0 0 14px}' +
   '.sim-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}' +
-  '.sim-tab{background:rgba(255,255,255,.8);color:#3730a3;border:2px solid #c4b5fd;padding:10px 16px;font-size:.98rem}' +
+  '.sim-tab{background:var(--surface);color:var(--heading);border:2px solid var(--border);padding:10px 16px;font-size:.98rem}' +
   '.sim-tab.sim-active{background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777);color:#fff;border-color:transparent}' +
-  '.sim-card{background:rgba(255,255,255,.9);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 10px 26px rgba(30,27,75,.1);line-height:1.75}' +
-  '.sim-card h3{margin:0 0 10px;color:#4c1d95;line-height:1.5}' +
+  '.sim-card{background:var(--surface);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 10px 26px rgba(30,27,75,.1);line-height:1.75}' +
+  '.sim-card h3{margin:0 0 10px;color:var(--heading);line-height:1.5}' +
   '.sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}' +
   '.sim-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}' +
-  '.sim-control{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:12px 14px}' +
-  '.sim-control label{display:block;font-weight:700;color:#4c1d95;margin-bottom:6px;line-height:1.5}' +
-  '.sim-control input[type=range]{width:100%;accent-color:#7c3aed;min-height:32px}' +
-  '.sim-control select,.sim-control input[type=text],.sim-control input[type=number]{width:100%;padding:10px 12px;border:2px solid #c4b5fd;border-radius:12px;font-size:1rem;background:#fff;color:#172554}' +
-  '.sim-val{font-weight:700;color:#6d28d9}' +
-  '.sim-out{background:#ede9fe;border-radius:14px;padding:12px 14px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;box-sizing:border-box}' +
+  '.sim-control{background:var(--surface-soft);border:1px solid var(--border-soft);border-radius:14px;padding:12px 14px}' +
+  '.sim-control label{display:block;font-weight:700;color:var(--heading);margin-bottom:6px;line-height:1.5}' +
+  '.sim-control input[type=range]{width:100%;accent-color:var(--accent-text);min-height:32px}' +
+  '.sim-control select,.sim-control input[type=text],.sim-control input[type=number]{width:100%;padding:10px 12px;border:2px solid var(--border);border-radius:12px;font-size:1rem;background:var(--surface-solid);color:var(--text)}' +
+  '.sim-val{font-weight:700;color:var(--muted)}' +
+  '.sim-out{background:var(--chip-bg);border-radius:14px;padding:12px 14px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;box-sizing:border-box}' +
   /* pH stat cards: three equal columns, equal height, no uneven wrap */
   '.sim-ph-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0;align-items:stretch}' +
   '.sim-ph-stats .sim-big{font-size:clamp(1.25rem,3.4vw,1.6rem);overflow-wrap:break-word}' +
   '.sim-ph-start{font-size:clamp(1rem,2.6vw,1.22rem);line-height:1.55}' +
-  '.sim-out small{display:block;color:#5b21b6;font-weight:700;line-height:1.5}' +
-  '.sim-big{font-size:1.55rem;font-weight:800;color:#4c1d95;line-height:1.35}' +
-  '.sim-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid #ddd6fe;border-radius:16px;margin:12px 0;box-sizing:border-box}' +
+  '.sim-out small{display:block;color:var(--accent-text);font-weight:700;line-height:1.5}' +
+  '.sim-big{font-size:1.55rem;font-weight:800;color:var(--heading);line-height:1.35}' +
+  '.sim-canvas{display:block;width:100%;height:auto;background:var(--canvas-bg);border:1px solid var(--border-soft);border-radius:16px;margin:12px 0;box-sizing:border-box}' +
   /* molecule/VSEPR viewers: capped width, centred, not a huge empty canvas */
   '.sim-mol-canvas{max-width:700px;margin:12px auto;background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef2ff 72%,#e0e7ff 100%)}' +
   '.sim-drag{touch-action:none;cursor:grab}' +
   '.sim-drag:active{cursor:grabbing}' +
-  '.sim-note{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px 16px;line-height:1.85;margin:12px 0}' +
-  '.sim-formula{background:#eef2ff;border-radius:12px;padding:10px 14px;font-weight:700;color:#3730a3;line-height:1.8;overflow-x:auto}' +
+  '.sim-note{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text);border-radius:14px;padding:12px 16px;line-height:1.85;margin:12px 0}' +
+  '.sim-formula{background:var(--surface-soft);border-radius:12px;padding:10px 14px;font-weight:700;color:var(--heading);line-height:1.8;overflow-x:auto}' +
   '.sim-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}' +
   '.sim-btns button{padding:9px 16px;font-size:.95rem}' +
-  '.sim-btns button.sim-off{background:rgba(255,255,255,.85);color:#3730a3;border:2px solid #c4b5fd}' +
+  '.sim-btns button.sim-off{background:var(--surface);color:var(--heading);border:2px solid var(--border)}' +
   '.sim-facts{width:100%;border-collapse:collapse;margin:10px 0}' +
-  '.sim-facts th,.sim-facts td{border:1px solid #ddd6fe;padding:9px 11px;text-align:left;vertical-align:top;line-height:1.7}' +
-  '.sim-facts th{background:#ede9fe;color:#4c1d95;width:34%}' +
-  '.sim-hint{color:#6d28d9;font-size:.92rem;font-weight:600}' +
+  '.sim-facts th,.sim-facts td{border:1px solid var(--border-soft);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.7}' +
+  '.sim-facts th{background:var(--chip-bg);color:var(--heading);width:34%}' +
+  '.sim-hint{color:var(--muted);font-size:.92rem;font-weight:600}' +
   '@media(max-width:640px){.sim-ph-stats{grid-template-columns:minmax(0,1fr)}}' +
   '@media(max-width:560px){.sim-card{padding:16px}.sim-tab{padding:9px 12px;font-size:.92rem}.sim-big{font-size:1.3rem}}' +
   '</style>';

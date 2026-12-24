@@ -1,14 +1,14 @@
-/* NU Chemistry Study — offline cache (v16) */
-const CACHE = 'nucs-v16';
+/* NU Chemistry Study — offline cache (v17) */
+const CACHE = 'nucs-v17';
 const CORE = [
-  './', 'index.html', 'style.css?v=16', 'app.js?v=16',
-  'features.js?v=16', 'premium.js?v=16', 'lab.js?v=16', 'sims.js?v=16',
-  'periodic.js?v=16', 'tests.js?v=16', 'study.js?v=16', 'tools.js?v=16',
+  './', 'index.html', 'style.css?v=17', 'app.js?v=17',
+  'features.js?v=17', 'premium.js?v=17', 'lab.js?v=17', 'sims.js?v=17',
+  'periodic.js?v=17', 'tests.js?v=17', 'study.js?v=17', 'tools.js?v=17',
   'manifest.json', 'icon.svg',
-  'data/course-1.json?v=16', 'data/course-3.json?v=16', 'data/course-4.json?v=16',
-  'data/course-5.json?v=16', 'data/course-6.json?v=16', 'data/course-7.json?v=16',
-  'data/course-8.json?v=16', 'data/course-9.json?v=16', 'data/course-10.json?v=16',
-  'data/course-11.json?v=16', 'data/course-12.json?v=16', 'data/course-13.json?v=16'
+  'data/course-1.json?v=17', 'data/course-3.json?v=17', 'data/course-4.json?v=17',
+  'data/course-5.json?v=17', 'data/course-6.json?v=17', 'data/course-7.json?v=17',
+  'data/course-8.json?v=17', 'data/course-9.json?v=17', 'data/course-10.json?v=17',
+  'data/course-11.json?v=17', 'data/course-12.json?v=17', 'data/course-13.json?v=17'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(CORE.map(u => c.add(u)))).then(() => self.skipWaiting()));

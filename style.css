@@ -918,3 +918,48 @@ html body select{
   text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer}
 html[data-theme="dark"] body select{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8b4fe' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")!important}
+
+/* --- Dark-mode readability v17: module-injected <style> blocks load
+   AFTER this sheet, so equal-specificity rules there used to win and
+   leave dark-purple text on dark navy (e.g. pH simulator stats).
+   Module colours are now theme tokens; these final high-specificity
+   rules are the safety net so stat values/labels and muted captions
+   stay near-white in dark mode and deep navy in light mode. --- */
+html body main .sim-out{background:var(--th-bg)!important;color:var(--text)!important}
+html body main .sim-out small,html body main .lab-readout small,
+html body main .sim-sub,html body main .sim-hint,html body main .sim-val,
+html body main .lab-sub,html body main .lab-cap,html body main .lab-cap small,
+html body main .lab-label,html body main .lab-small,html body main .lab-note-date,
+html body main .per-count,html body main .per-note,html body main .per-head,
+html body main .per-en,html body main .per-row-meta,
+html body main .tst-note,html body main .tst-meta,html body main .tst-msg,
+html body main .stu-muted,html body main .feat-lead,html body main .meta{
+  color:var(--muted)!important}
+html body main .sim-big,html body main .lab-readout b,html body main .feat-stat b,
+html body main .tst-stat b,html body main .stu-stat b,html body main .tst-score,
+html body main .tst-timer,html body main .prem-focus-time{
+  color:var(--heading)!important}
+html body main .sim-control label,html body main .lab-card h3,html body main .lab-card h4,
+html body main .sim-card h3,html body main .stu-card h3,html body main .tst-panel h3,
+html body main .per-detail h4,html body main .lab-wrap h2,html body main .sim-wrap h2{
+  color:var(--heading)!important}
+html body main .per-row{color:var(--text)!important;background:var(--surface)!important}
+html body main .stu-btn2,html body main .lab-btn2,html body main .tst-btn2,
+html body main .sim-btns button.sim-off,html body main .per-leg{
+  color:var(--heading)!important;background:var(--surface-solid)!important}
+html body main .lab-badge,html body main .stu-tag,html body main .tst-chip,
+html body main .feat-chip{background:var(--chip-bg)!important;color:var(--chip-text)!important}
+html body main .lab-ok,html body main .stu-ok{background:var(--ok-bg)!important;color:var(--ok-text)!important}
+html body main .lab-warn,html body main .sim-note{background:var(--warn-bg)!important;color:var(--warn-text)!important}
+html body main .lab-err,html body main .stu-warn{background:var(--err-bg)!important;color:var(--err-text)!important}
+html body main .tst-feedback-ok{color:var(--ok-text)!important}
+html body main .tst-feedback-bad{color:var(--err-text)!important}
+html body main .tst-opt{color:var(--text)!important;background:var(--surface-solid)!important}
+html body main .tst-opt-sel{background:var(--chip-bg)!important;color:var(--chip-text)!important}
+html body main .tst-opt-right{background:var(--ok-bg)!important;color:var(--ok-text)!important}
+html body main .tst-opt-wrong{background:var(--err-bg)!important;color:var(--err-text)!important}
+html body main .tst-pal{color:var(--heading)!important;background:var(--surface-solid)!important}
+html body main .tst-pal-done{background:var(--ok-bg)!important;color:var(--ok-text)!important}
+html body main .tst-pal-cur{background:#5b21b6!important;color:#fff!important}
+html body main .tst-time-low{background:var(--err-bg)!important;color:var(--err-text)!important}
+html body main .feat-revcard .meta,html body main .card .meta{color:#e9e4ff!important}
