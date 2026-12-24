@@ -15,27 +15,31 @@
 <script>
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
-/* Entry starts at the hero — definitively. Chrome on Android can
-   restore the previous scroll position LATE (seconds after load,
-   once async modules lengthen the page), which left the hero
-   scrolled off and the progress/course cards filling the screen.
-   Manual restoration alone did not stop it on the user's phone,
-   so a top guard re-asserts scrollY=0 for the first 15 seconds:
-   every 100ms, on every DOM mutation and resize, and on
-   DOMContentLoaded / load / pageshow. It stops the moment the
-   user genuinely touches, wheels, keys or presses — programmatic
-   scrolls never stop it — so it never fights the user's own
-   scrolling or a tap that navigates elsewhere. Deep links
-   (#chapter=, #tool=, #sim=, #lab=, #periodic=, #test=,
-   #challenge=) skip the guard entirely; any other stray hash
-   (e.g. #app from the skip link) is cleared so the browser has
-   no anchor to jump to. */
+/* Entry starts at the hero — definitively (v37).
+   Why v36 still failed on the user's phone: the guard stopped on
+   ANY touchstart/pointerdown. A pull-to-refresh (or any tap while
+   the page was still loading) therefore killed the guard BEFORE
+   Chrome Android's late scroll restoration fired, so the restored
+   position (past the hero) stuck. Now:
+   - touchstart/pointerdown/mousedown NEVER stop the guard; they
+     only record where the finger landed.
+   - Scrolling is locked (overflow hidden) until window load + 1s
+     (8s fallback if load hangs), then released exactly at top.
+   - The guard stops only on a genuinely intentional scroll AFTER
+     load completes: a finger swipe up of >24px, wheel-down, or a
+     scroll key — or on a click on an interactive element (real
+     navigation intent; pull-to-refresh produces no click), or
+     after 20 seconds. A downward pull at the top (refresh
+     gesture) never stops it.
+   Deep links (#chapter=, #tool=, ...) skip the guard entirely;
+   any other stray hash is cleared so there is no anchor to jump to. */
 (function(){
   try{history.scrollRestoration='manual';}catch(e){}
   var deep=/^#(chapter|tool|sim|lab|periodic|test|challenge)=/.test(location.hash||'');
   if(deep)return;
   if(location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
-  var until=Date.now()+15000, stopped=false, rafPending=false;
+  var until=Date.now()+20000, stopped=false, loadDone=false, locked=false,
+      rafPending=false, touchStartY=null, observer=null, timer=null;
   function forceTop(){
     if(stopped)return;
     if(window.scrollY||window.pageYOffset||document.documentElement.scrollTop){
@@ -48,54 +52,105 @@
     rafPending=true;
     requestAnimationFrame(function(){rafPending=false;forceTop();});
   }
-  var timer=setInterval(function(){
-    if(Date.now()>until){stop();return;}
+  function lock(){
+    locked=true;
+    try{document.documentElement.classList.add('nucs-entry-lock');}catch(e){}
     forceTop();
-  },100);
-  var observer=null;
+  }
+  function release(){
+    if(!locked)return;
+    locked=false;
+    try{document.documentElement.classList.remove('nucs-entry-lock');}catch(e){}
+    forceTop();
+  }
+  function finishLoad(){
+    if(loadDone)return;
+    loadDone=true;
+    release();
+    forceTop();
+  }
   function stop(){
     if(stopped)return;
     stopped=true;
-    clearInterval(timer);
+    release();
+    if(timer)clearInterval(timer);
     if(observer)observer.disconnect();
-    ['touchstart','touchmove','wheel','keydown','pointerdown','mousedown']
-      .forEach(function(t){window.removeEventListener(t,stop,true);});
+    window.removeEventListener('touchstart',onTouchStart,true);
+    window.removeEventListener('touchmove',onTouchMove,true);
+    window.removeEventListener('wheel',onWheel,true);
+    window.removeEventListener('keydown',onKey,true);
+    window.removeEventListener('click',onClick,true);
     window.removeEventListener('resize',queueForce);
     if(window.visualViewport)window.visualViewport.removeEventListener('resize',queueForce);
   }
-  /* Genuine user input only: capture phase, passive, so the guard
-     yields before any tap/click handler navigates or scrolls. */
-  ['touchstart','touchmove','wheel','keydown','pointerdown','mousedown']
-    .forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:true});});
-  window.addEventListener('resize',queueForce,{passive:true});
-  if(window.visualViewport)window.visualViewport.addEventListener('resize',queueForce,{passive:true});
+  /* Record only — a touch landing (pull-to-refresh, tap while
+     loading) must not disarm the guard. */
+  function onTouchStart(e){
+    try{touchStartY=e.touches&&e.touches[0]?e.touches[0].clientY:null;}catch(err){touchStartY=null;}
+  }
+  function onTouchMove(e){
+    if(!loadDone||touchStartY===null)return;
+    var y=e.touches&&e.touches[0]?e.touches[0].clientY:null;
+    if(y===null)return;
+    /* Finger moved UP >24px = user scrolling down into the page.
+       Finger moving down at the top is pull-to-refresh: keep guard. */
+    if(touchStartY-y>24)stop();
+  }
+  function onWheel(e){
+    if(loadDone&&e.deltaY>0)stop();
+  }
+  function onKey(e){
+    if(!loadDone)return;
+    var t=e.target, tag=t&&t.tagName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
+    if(['ArrowDown','PageDown','End',' ','Spacebar','Tab'].indexOf(e.key)>=0)stop();
+  }
+  function onClick(e){
+    /* Real navigation intent only: a tap on a button/link/field.
+       Taps on empty areas and pull-to-refresh produce no such click. */
+    var t=e.target;
+    if(t&&t.closest&&t.closest('button,a,input,select,textarea,[role="tab"],[onclick]'))stop();
+  }
+  function arm(){
+    stopped=false;loadDone=false;until=Date.now()+20000;
+    lock();
+    if(timer)clearInterval(timer);
+    timer=setInterval(function(){
+      if(Date.now()>until){stop();return;}
+      forceTop();
+    },100);
+    window.addEventListener('touchstart',onTouchStart,{capture:true,passive:true});
+    window.addEventListener('touchmove',onTouchMove,{capture:true,passive:true});
+    window.addEventListener('wheel',onWheel,{capture:true,passive:true});
+    window.addEventListener('keydown',onKey,true);
+    window.addEventListener('click',onClick,true);
+    window.addEventListener('resize',queueForce,{passive:true});
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',queueForce,{passive:true});
+    if(observer)observer.observe(document.documentElement,{childList:true,subtree:true});
+    /* Release the lock 1s after load; 8s fallback if load hangs
+       on a slow connection so the page is never stuck unscrollable.
+       The guard itself keeps watching until 20s / intentional scroll. */
+    if(document.readyState==='complete')setTimeout(finishLoad,1000);
+    else window.addEventListener('load',function(){setTimeout(finishLoad,1000);},{once:true});
+    setTimeout(finishLoad,8000);
+    forceTop();
+  }
   document.addEventListener('DOMContentLoaded',forceTop);
-  window.addEventListener('load',forceTop);
   window.addEventListener('pageshow',function(e){
-    /* bfcache / PWA re-entry: start a fresh guard window at top. */
-    if(e.persisted&&stopped){
-      stopped=false;until=Date.now()+15000;
-      timer=setInterval(function(){
-        if(Date.now()>until){stop();return;}
-        forceTop();
-      },100);
-      ['touchstart','touchmove','wheel','keydown','pointerdown','mousedown']
-        .forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:true});});
-      window.addEventListener('resize',queueForce,{passive:true});
-      if(observer)observer.observe(document.documentElement,{childList:true,subtree:true});
-    }
+    /* bfcache / PWA re-entry: fresh guard window, locked at top. */
+    if(e.persisted)arm();
     forceTop();
   });
-  try{
-    observer=new MutationObserver(queueForce);
-    observer.observe(document.documentElement,{childList:true,subtree:true});
-  }catch(e){}
+  try{observer=new MutationObserver(queueForce);}catch(e){}
   window.__nucsEntryGuardStop=stop;
-  forceTop();
+  window.__nucsEntryGuardState=function(){
+    return {stopped:stopped,loadDone:loadDone,locked:locked,scrollY:window.scrollY};
+  };
+  arm();
 })();
 </script>
-<style>html,body,*{overflow-anchor:none!important}</style>
-<link rel="stylesheet" href="style.css?v=36">
+<style>html,body,*{overflow-anchor:none!important}html.nucs-entry-lock,html.nucs-entry-lock body{overflow:hidden!important}</style>
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
@@ -143,7 +198,7 @@
 <noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
 <!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
      course JSON files are lazy-loaded by app.js when first needed. -->
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 <script>
 /* Home must never be a dead button: if app.js failed to load or a
    stale cached copy left navHome undefined, fall back to a clean
@@ -152,9 +207,9 @@ if(typeof window.navHome!=='function'){
   window.navHome=function(){window.location.href=window.location.pathname;};
 }
 </script>
-<script src="animations.js?v=36" defer></script>
-<script src="parity.js?v=36" defer></script>
-<script src="easy.js?v=36" defer></script>
+<script src="animations.js?v=37" defer></script>
+<script src="parity.js?v=37" defer></script>
+<script src="easy.js?v=37" defer></script>
 <script>
 /* PWA: register the service worker (sw.js + manifest.json ship alongside).
    updateViaCache:'none' + an update check on load/return means a new
@@ -165,20 +220,37 @@ if('serviceWorker' in navigator){
   var hadController=!!navigator.serviceWorker.controller;
   var reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){
+    /* A new worker took over an already-controlled page: reload
+       exactly once, cache-busted to this version, so no stale
+       index.html from the old cache can linger. The session flag
+       (set before reloading) makes a reload loop impossible. */
     if(!hadController||reloading)return;
     reloading=true;
     try{
-      if(sessionStorage.getItem('nucs_sw_reloaded')==='36')return;
-      sessionStorage.setItem('nucs_sw_reloaded','36');
+      if(sessionStorage.getItem('nucs_sw_reloaded')==='37')return;
+      sessionStorage.setItem('nucs_sw_reloaded','37');
     }catch(e){}
-    window.location.reload();
+    var target=window.location.pathname+'?v=37'+(window.location.hash||'');
+    if(window.location.search==='?v=37')window.location.reload();
+    else window.location.replace(target);
   });
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=36',{updateViaCache:'none'})
+    navigator.serviceWorker.register('sw.js?v=37',{updateViaCache:'none'})
       .then(function(reg){
-        reg.update().catch(function(){});
+        function nudge(){
+          reg.update().catch(function(){});
+          if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+        }
+        nudge();
+        reg.addEventListener('updatefound',function(){
+          var nw=reg.installing;
+          if(nw)nw.addEventListener('statechange',function(){
+            if(nw.state==='installed'&&navigator.serviceWorker.controller)
+              nw.postMessage({type:'SKIP_WAITING'});
+          });
+        });
         document.addEventListener('visibilitychange',function(){
-          if(document.visibilityState==='visible')reg.update().catch(function(){});
+          if(document.visibilityState==='visible')nudge();
         });
       }).catch(function(){});
   });
