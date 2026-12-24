@@ -15,8 +15,16 @@
 <script>
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
+/* Entry must start at the hero, never at a restored scroll position:
+   on a slow phone the browser's automatic scroll restoration can fire
+   late (after the today card is injected and the page grows), landing
+   the user mid-page on that card with the hero off-screen. Take manual
+   control before first paint; app.js keeps guarding the top until the
+   user interacts. Deep links (#chapter=, #tool=, ...) are unaffected. */
+try{history.scrollRestoration='manual';}catch(e){}
+window.scrollTo(0,0);
 </script>
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
@@ -64,7 +72,7 @@
 <noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
 <!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
      course JSON files are lazy-loaded by app.js when first needed. -->
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 <script>
 /* Home must never be a dead button: if app.js failed to load or a
    stale cached copy left navHome undefined, fall back to a clean
@@ -73,9 +81,9 @@ if(typeof window.navHome!=='function'){
   window.navHome=function(){window.location.href=window.location.pathname;};
 }
 </script>
-<script src="animations.js?v=32" defer></script>
-<script src="parity.js?v=32" defer></script>
-<script src="easy.js?v=32" defer></script>
+<script src="animations.js?v=33" defer></script>
+<script src="parity.js?v=33" defer></script>
+<script src="easy.js?v=33" defer></script>
 <script>
 /* PWA: register the service worker (sw.js + manifest.json ship alongside).
    updateViaCache:'none' + an update check on load/return means a new
@@ -89,13 +97,13 @@ if('serviceWorker' in navigator){
     if(!hadController||reloading)return;
     reloading=true;
     try{
-      if(sessionStorage.getItem('nucs_sw_reloaded')==='32')return;
-      sessionStorage.setItem('nucs_sw_reloaded','32');
+      if(sessionStorage.getItem('nucs_sw_reloaded')==='33')return;
+      sessionStorage.setItem('nucs_sw_reloaded','33');
     }catch(e){}
     window.location.reload();
   });
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=32',{updateViaCache:'none'})
+    navigator.serviceWorker.register('sw.js?v=33',{updateViaCache:'none'})
       .then(function(reg){
         reg.update().catch(function(){});
         document.addEventListener('visibilitychange',function(){
