@@ -1,6 +1,6 @@
 /* NU Chemistry Study — core app.
    Globals other modules rely on: app, DATA, allCards, esc(), md(), setTab(),
-   showCourses/showCourse/showChapter/showFlashcards/showTools.
+   showCourses/showCourse/showChapter/showFlashcards (showTools lives in tools.js).
    Phone/slow-connection first: only this file loads up front. Course JSON
    (~150-220 KB each) and module scripts (lab/sims/periodic/tests/study/
    features) are fetched on first use and then cached. */
@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=13')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=14')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=13'),loadScript('premium.js?v=13')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=14'),loadScript('premium.js?v=14')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -519,82 +519,6 @@ function gradeCard(know){
 function moveCard(d){if(!deck.length)return;cardIdx=(cardIdx+d+deck.length)%deck.length;cardFlipped=false;renderCard();}
 function shuffleCards(){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}cardIdx=0;cardFlipped=false;deckGrades={};renderCard();}
 
-/* ---------- Study tools ---------- */
-const ELEMENTS=[[1,'H','হাইড্রোজেন',1.008],[2,'He','হিলিয়াম',4.003],[3,'Li','লিথিয়াম',6.94],[4,'Be','বেরিলিয়াম',9.012],[5,'B','বোরন',10.81],[6,'C','কার্বন',12.011],[7,'N','নাইট্রোজেন',14.007],[8,'O','অক্সিজেন',15.999],[9,'F','ফ্লোরিন',18.998],[10,'Ne','নিয়ন',20.18],[11,'Na','সোডিয়াম',22.99],[12,'Mg','ম্যাগনেসিয়াম',24.305],[13,'Al','অ্যালুমিনিয়াম',26.982],[14,'Si','সিলিকন',28.085],[15,'P','ফসফরাস',30.974],[16,'S','সালফার',32.06],[17,'Cl','ক্লোরিন',35.45],[18,'Ar','আর্গন',39.948],[19,'K','পটাশিয়াম',39.098],[20,'Ca','ক্যালসিয়াম',40.078],[21,'Sc','স্ক্যান্ডিয়াম',44.956],[22,'Ti','টাইটানিয়াম',47.867],[23,'V','ভ্যানাডিয়াম',50.942],[24,'Cr','ক্রোমিয়াম',51.996],[25,'Mn','ম্যাঙ্গানিজ',54.938],[26,'Fe','আয়রন',55.845],[27,'Co','কোবাল্ট',58.933],[28,'Ni','নিকেল',58.693],[29,'Cu','কপার',63.546],[30,'Zn','জিংক',65.38],[31,'Ga','গ্যালিয়াম',69.723],[32,'Ge','জার্মেনিয়াম',72.63],[33,'As','আর্সেনিক',74.922],[34,'Se','সেলেনিয়াম',78.971],[35,'Br','ব্রোমিন',79.904],[36,'Kr','ক্রিপ্টন',83.798],[47,'Ag','সিলভার',107.87],[53,'I','আয়োডিন',126.9],[56,'Ba','বেরিয়াম',137.33],[78,'Pt','প্লাটিনাম',195.08],[79,'Au','গোল্ড',196.97],[80,'Hg','মার্কারি',200.59],[82,'Pb','লেড',207.2],[92,'U','ইউরেনিয়াম',238.03]];
-const FORMULAS=[['pH','pH = −log[H⁺]'],['pOH','pOH = −log[OH⁻], 25°C-এ pH + pOH = 14'],['বাফার সমীকরণ','pH = pKa + log([লবণ]/[অম্ল])'],['সাম্য ধ্রুবক','Kc = [উৎপাদ]/[বিক্রিয়ক] (সহগ ঘাত হিসেবে)'],['Kp ও Kc','Kp = Kc(RT)^Δn'],['আদর্শ গ্যাস','PV = nRT'],['মোল সংখ্যা','n = ভর (g) / মোলার ভর (g/mol)'],['ঘনমাত্রা','M = মোল / আয়তন (L)'],['লঘুকরণ','M₁V₁ = M₂V₂'],['তাপ','q = mcΔT'],['গিবস শক্তি','ΔG = ΔH − TΔS'],['নের্নস্ট সমীকরণ','E = E° − (0.0592/n) log Q (25°C)'],['হারের সূত্র','rate = k[A]^m[B]^n'],['অর্ধায়ু (প্রথম ক্রম)','t½ = 0.693/k'],['শতকরা ফলন','(প্রকৃত ফলন/তাত্ত্বিক ফলন) × 100%']];
-function showTools(){
-  navGo('tools','স্টাডি টুলস',()=>showTools());
-  navToken++;setTab('tools');
-  const enter=fn=>' onkeydown="if(event.key===\'Enter\')'+fn+'()"';
-  app.innerHTML='<h2>স্টাডি টুলস</h2>'+
-  '<div class="tool"><h3>pH ক্যালকুলেটর</h3><p><label for="hConc">[H⁺] ঘনমাত্রা (mol/L), যেমন 0.001 বা 1e-5</label></p><input id="hConc" inputmode="decimal" placeholder="0.001"'+enter('calcPH')+'><button type="button" onclick="calcPH()">pH বের করুন</button><div class="result" id="phOut" aria-live="polite"></div></div>'+
-  '<div class="tool"><h3>সমীকরণ ব্যালান্সার</h3><p><label for="eqIn">সমীকরণ, যেমন: H2 + O2 -&gt; H2O অথবা CH4 + O2 -&gt; CO2 + H2O</label></p><input id="eqIn" style="width:min(480px,100%)" placeholder="H2 + O2 -> H2O"'+enter('balanceEq')+'><button type="button" onclick="balanceEq()">ব্যালান্স করুন</button><div class="result" id="eqOut" aria-live="polite"></div></div>'+
-  '<div class="tool"><h3>মোলার ভর ক্যালকুলেটর</h3><p><label for="mmIn">সংকেত, যেমন H2SO4, Ca(OH)2, C6H12O6</label></p><input id="mmIn" placeholder="H2SO4"'+enter('calcMM')+'><button type="button" onclick="calcMM()">মোলার ভর</button><div class="result" id="mmOut" aria-live="polite"></div></div>'+
-  '<div class="tool"><h3>সূত্রের শিট</h3>'+FORMULAS.map(f=>'<p><b>'+esc(f[0])+':</b> '+esc(f[1])+'</p>').join('')+'</div>'+
-  '<div class="tool"><h3>পর্যায় সারণি (প্রধান মৌল)</h3><p class="meta">সব ১১৮টি মৌলের জন্য ওপরে “পর্যায় সারণি” ট্যাব দেখুন।</p><div class="elements">'+ELEMENTS.map(e=>'<div class="el"><small>'+bn(e[0])+'</small><b>'+e[1]+'</b><small>'+e[2]+'</small><small>'+e[3]+'</small></div>').join('')+'</div></div>';
-  scrollToContent();
-}
-function calcPH(){
-  const v=parseFloat(document.getElementById('hConc').value);
-  const out=document.getElementById('phOut');
-  if(!v||v<=0){out.textContent='সঠিক ধনাত্মক ঘনমাত্রা দিন।';return;}
-  const ph=-Math.log10(v);
-  out.textContent='pH = '+ph.toFixed(2)+' · pOH = '+(14-ph).toFixed(2)+' · দ্রবণটি '+(ph<7?'অম্লীয়':ph>7?'ক্ষারীয়':'নিরপেক্ষ');
-}
-function parseFormula(f){
-  let i=0;const counts={};
-  function parseGroup(){
-    const local={};
-    while(i<f.length&&f[i]!==')'){
-      if(f[i]==='('){i++;const inner=parseGroup();i++;let num='';while(i<f.length&&/\d/.test(f[i]))num+=f[i++];const m=num?parseInt(num):1;for(const k in inner)local[k]=(local[k]||0)+inner[k]*m;}
-      else if(/[A-Z]/.test(f[i])){let el=f[i++];if(i<f.length&&/[a-z]/.test(f[i]))el+=f[i++];let num='';while(i<f.length&&/\d/.test(f[i]))num+=f[i++];local[el]=(local[el]||0)+(num?parseInt(num):1);}
-      else i++;
-    }
-    return local;
-  }
-  const r=parseGroup();for(const k in r)counts[k]=r[k];return counts;
-}
-function calcMM(){
-  const f=document.getElementById('mmIn').value.trim();const out=document.getElementById('mmOut');
-  if(!f){out.textContent='সংকেত লিখুন।';return;}
-  const mass={};ELEMENTS.forEach(e=>mass[e[1]]=e[3]);
-  const counts=parseFormula(f);let total=0;const parts=[];
-  for(const el in counts){if(!(el in mass)){out.textContent='এই ক্যালকুলেটরে '+el+' মৌলের ভর নেই।';return;}total+=mass[el]*counts[el];parts.push(el+'×'+counts[el]);}
-  out.textContent=f+' এর মোলার ভর ≈ '+total.toFixed(2)+' g/mol ('+parts.join(', ')+')';
-}
-function gcd(a,b){return b?gcd(b,a%b):a;}
-function balanceEq(){
-  const out=document.getElementById('eqOut');
-  const raw=document.getElementById('eqIn').value.replace(/→|=/g,'->');
-  const sides=raw.split('->');if(sides.length!==2){out.textContent='সমীকরণে -> ব্যবহার করুন, যেমন H2 + O2 -> H2O';return;}
-  const left=sides[0].split('+').map(s=>s.trim().replace(/^\d+\s*/,''));const right=sides[1].split('+').map(s=>s.trim().replace(/^\d+\s*/,''));
-  const species=[...left,...right];const parsed=species.map(parseFormula);
-  const els=[...new Set(parsed.flatMap(p=>Object.keys(p)))];
-  const n=species.length;
-  const A=els.map(el=>parsed.map((p,idx)=>(idx<left.length?1:-1)*(p[el]||0)));
-  const rows=A.length;let pivots=[];let r=0;const M=A.map(row=>row.map(v=>[v,1]));
-  const frac=(a,b)=>{if(b<0){a=-a;b=-b;}const g=gcd(Math.abs(a),b)||1;return[a/g,b/g];};
-  const sub=(x,y)=>frac(x[0]*y[1]-y[0]*x[1],x[1]*y[1]);const mul=(x,y)=>frac(x[0]*y[0],x[1]*y[1]);const div=(x,y)=>frac(x[0]*y[1],x[1]*y[0]);
-  for(let c=0;c<n&&r<rows;c++){
-    let piv=-1;for(let i=r;i<rows;i++)if(M[i][c][0]!==0){piv=i;break;}
-    if(piv<0)continue;
-    [M[r],M[piv]]=[M[piv],M[r]];
-    const pv=M[r][c];for(let j=c;j<n;j++)M[r][j]=div(M[r][j],pv);
-    for(let i=0;i<rows;i++){if(i!==r&&M[i][c][0]!==0){const factor=M[i][c];for(let j=c;j<n;j++)M[i][j]=sub(M[i][j],mul(factor,M[r][j]));}}
-    pivots.push(c);r++;
-  }
-  const free=[...Array(n).keys()].filter(c=>!pivots.includes(c));
-  if(free.length!==1){out.textContent='এই সমীকরণটি ব্যালান্স করা যাচ্ছে না, সংকেতগুলো যাচাই করুন।';return;}
-  const x=Array(n).fill(null);x[free[0]]=[1,1];
-  pivots.forEach((c,idx)=>{x[c]=frac(-M[idx][free[0]][0],M[idx][free[0]][1]);});
-  let lcm=1;x.forEach(v=>{lcm=lcm*v[1]/gcd(lcm,v[1]);});
-  const coef=x.map(v=>v[0]*lcm/v[1]);
-  if(coef.some(v=>v<=0)){out.textContent='এই সমীকরণটি ব্যালান্স করা যাচ্ছে না, সংকেতগুলো যাচাই করুন।';return;}
-  let g=0;coef.forEach(v=>g=gcd(g,v));const final=coef.map(v=>v/g);
-  const fmt=(arr,off)=>arr.map((s,k)=>(final[off+k]>1?final[off+k]:'')+s).join(' + ');
-  out.textContent=fmt(left,0)+' → '+fmt(right,left.length);
-}
-
 /* ---------- Tab navigation (lazy module scripts) ---------- */
 function setTab(name){
   currentView=name||currentView;
@@ -618,20 +542,20 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=13',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=13',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=13',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=13',fn:'showTests',data:true},
-  study:{src:'study.js?v=13',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=13',fn:'showPlanner',data:true}
+  lab:{src:'lab.js?v=14',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=14',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=14',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=14',fn:'showTests',data:true},
+  study:{src:'study.js?v=14',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=14',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=14',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
   if(v==='flashcards'){showFlashcards();return;}
-  if(v==='tools'){showTools();return;}
   const m=MODULE_VIEWS[v];if(!m){showCourses();return;}
   const VIEW_LABELS={lab:'ভার্চুয়াল ল্যাব',sims:'সিমুলেটর',periodic:'পর্যায় সারণি',
-    tests:'মডেল টেস্ট',study:'প্রশ্ন ব্যাংক ও Alexa',planner:'আমার পড়া'};
+    tests:'মডেল টেস্ট',study:'প্রশ্ন ব্যাংক ও Alexa',planner:'আমার পড়া',tools:'স্টাডি টুলস'};
   navGo('view:'+v,VIEW_LABELS[v]||v,()=>openView(v));
   const token=++navToken;setTab(v);loadingView('লোড হচ্ছে…');
   try{

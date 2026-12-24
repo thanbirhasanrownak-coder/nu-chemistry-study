@@ -1,4 +1,4 @@
-/* NU Chemistry Study — premium layer (v13)
+/* NU Chemistry Study — premium layer (v14)
    Focus timer, bookmarks, continue-reading, reading comfort controls,
    daily fact, achievement badges, keyboard shortcuts. All client-side. */
 (function(){
