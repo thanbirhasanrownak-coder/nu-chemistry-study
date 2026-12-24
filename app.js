@@ -116,12 +116,128 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>loadScript('features.js').catch(()=>null);
+const ensureFeatures=()=>loadScript('features.js').then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
     '<button type="button" id="retryBtn">আবার চেষ্টা করুন</button></div>';
   const b=document.getElementById('retryBtn');if(b)b.addEventListener('click',retryFn);
+}
+
+
+/* ---------- In-app navigation history: sticky Home/Back bar ----------
+   Every page/section registers an entry {key,label,restore,scroll}.
+   The bar stays visible while scrolling, Back steps one entry back,
+   Home returns to the course list, and browser Back/Forward are kept
+   in sync through history.pushState/popstate. */
+let navEntries=[{key:'home',label:'হোম',restore:()=>showCourses(),scroll:0}];
+let navPos=0,navSuppress=false;
+function navPaint(){
+  const back=document.getElementById('navBackBtn');
+  const cur=document.getElementById('navCurrent');
+  if(back)back.disabled=navPos<=0;
+  if(cur)cur.textContent=navEntries[navPos]?navEntries[navPos].label:'হোম';
+}
+function navGo(key,label,restore,opts){
+  if(navSuppress)return;
+  const cur=navEntries[navPos];
+  if(cur&&cur.key===key){cur.label=label;cur.restore=restore;navPaint();return;}
+  if(opts&&opts.replacePrefix&&cur&&cur.key.startsWith(opts.replacePrefix)){
+    cur.key=key;cur.label=label;cur.restore=restore;navPaint();return;
+  }
+  if(cur)cur.scroll=window.scrollY||0;
+  navEntries=navEntries.slice(0,navPos+1);
+  navEntries.push({key,label,restore,scroll:0});
+  navPos++;
+  try{history.pushState({nucsPos:navPos},'');}catch(e){}
+  navPaint();
+}
+function navRename(label){
+  const cur=navEntries[navPos];if(cur){cur.label=label;navPaint();}
+}
+function navRestore(entry){
+  if(!entry)return;
+  navSuppress=true;
+  try{entry.restore();}finally{navSuppress=false;}
+  navPaint();
+  if(entry.scroll>0)setTimeout(()=>window.scrollTo(0,entry.scroll),380);
+}
+function navBack(){
+  if(navPos<=0)return;
+  const before=navPos;
+  try{history.back();}catch(e){}
+  /* Fallback if popstate does not fire (e.g. history was replaced). */
+  setTimeout(()=>{
+    if(navPos===before&&navPos>0){navPos--;navRestore(navEntries[navPos]);}
+  },350);
+}
+function navHome(){
+  if(navEntries[navPos]&&navEntries[navPos].key==='home'){
+    window.scrollTo({top:0,behavior:'smooth'});return;
+  }
+  showCourses();
+}
+window.addEventListener('popstate',e=>{
+  const pos=e.state&&typeof e.state.nucsPos==='number'?e.state.nucsPos:null;
+  if(pos===null){
+    if(/#challenge=/.test(location.hash))return; /* challenge handler owns it */
+    if(navPos!==0){navPos=0;navRestore(navEntries[0]);}
+    return;
+  }
+  if(pos!==navPos&&navEntries[pos]){navPos=pos;navRestore(navEntries[pos]);}
+});
+try{history.replaceState({nucsPos:0},'');}catch(e){}
+
+/* Wrap a module's section-opening function so entering that section
+   registers a history entry; restore re-opens it via the original. */
+function navWrap(name,make){
+  const orig=window[name];
+  if(typeof orig!=='function'||orig.__nucsNav)return;
+  const wrapped=function(...args){
+    if(!navSuppress){
+      const spec=make(args,orig);
+      if(spec)navGo(spec.key,spec.label,spec.restore);
+    }
+    return orig.apply(this,args);
+  };
+  wrapped.__nucsNav=true;
+  window[name]=wrapped;
+}
+const NAV_LAB_LABELS={titration:'টাইট্রেশন',mixing:'বিকারক মেশানো',unknown:'অজ্ঞাত লবণ',
+  calc:'দ্রবণ ক্যালকুলেটর',notebook:'ল্যাব নোটবুক',catalogue:'প্র্যাকটিক্যাল ক্যাটালগ'};
+const NAV_SIM_LABELS={ph:'pH ও বাফার',gas:'গ্যাসের সূত্র',cell:'ড্যানিয়েল কোষ',
+  mol:'অণু ল্যাব ও VSEPR',crystal:'স্ফটিক গঠন',balance:'সমীকরণ ব্যালান্সার'};
+const NAV_STU_LABELS={flow:'গুণগত বিশ্লেষণ',questions:'প্রশ্নব্যাংক',formulas:'সূত্রের শিট',
+  import:'নোট ইমপোর্ট',alexa:'Alexa'};
+function navWrapModules(){
+  const showLabOrig=window.showLab,showPeriodicOrig=window.showPeriodic,
+        showTestsOrig=window.showTests,showPlannerOrig=window.showPlanner;
+  navWrap('labShowSection',(a,orig)=>({key:'lab:'+a[0],
+    label:'ভার্চুয়াল ল্যাব · '+(NAV_LAB_LABELS[a[0]]||a[0]),
+    restore:()=>{if(!document.getElementById('labContent')&&showLabOrig)showLabOrig();orig(a[0]);}}));
+  navWrap('labPracOpen',(a,orig)=>({key:'lab:prac:'+a[0],label:'প্র্যাকটিক্যাল',
+    restore:()=>{if(showLabOrig)showLabOrig();
+      if(typeof window.labShowSection==='function')window.labShowSection('catalogue');
+      orig(a[0]);}}));
+  navWrap('simSetTab',(a,orig)=>({key:'sims:'+a[0],
+    label:'সিমুলেটর · '+(NAV_SIM_LABELS[a[0]]||a[0]),restore:()=>orig(a[0])}));
+  navWrap('stuSetSub',(a,orig)=>({key:'study:'+a[0],
+    label:'প্রশ্ন ব্যাংক ও Alexa · '+(NAV_STU_LABELS[a[0]]||a[0]),restore:()=>orig(a[0])}));
+  navWrap('perSelect',(a,orig)=>({key:'periodic:el:'+a[0],label:'পর্যায় সারণি · মৌল '+bn(a[0]),
+    restore:()=>{if(showPeriodicOrig)showPeriodicOrig();orig(a[0]);}}));
+  navWrap('perSetView',(a,orig)=>({key:'periodic:view:'+a[0],
+    label:'পর্যায় সারণি · '+(a[0]==='list'?'তালিকা':'সারণি'),
+    restore:()=>{if(showPeriodicOrig)showPeriodicOrig();orig(a[0]);}}));
+  const testRestore=()=>{if(showTestsOrig)showTestsOrig();};
+  navWrap('tstStartExam',(a,orig)=>({key:'tests:exam:'+a[0],label:'মডেল টেস্ট',restore:testRestore}));
+  navWrap('tstStartQuiz',(a,orig)=>({key:'tests:quiz',label:'কুইজ',restore:()=>orig()}));
+  navWrap('tstStartSrs',(a,orig)=>({key:'tests:srs',label:'দৈনিক রিভিশন',restore:()=>orig()}));
+  navWrap('tstStartViva',(a,orig)=>({key:'tests:viva',label:'ভাইভা অনুশীলন',restore:()=>orig()}));
+  navWrap('featRevision',(a,orig)=>({key:'revision:'+a[0]+':'+a[1],label:'রিভিশন শিট',
+    restore:()=>orig(a[0],a[1])}));
+  navWrap('featChallengeStart',(a,orig)=>({key:'challenge',label:'বন্ধুদের চ্যালেঞ্জ',
+    restore:()=>{if(!document.getElementById('challengeOut')&&showPlannerOrig)showPlannerOrig();
+      orig(a[0],a[1]);}}));
 }
 
 /* ---------- Home: progress, weak topics, courses ---------- */
@@ -143,6 +259,7 @@ async function openWeak(title){
   }catch(e){if(token===navToken)errorView(()=>openWeak(title));}
 }
 function showCourses(){
+  navGo('home','হোম',()=>showCourses());
   navToken++;setTab('courses');
   const totalCh=COURSE_META.reduce((a,c)=>a+c.chapters,0);
   const detailed=allLoaded
@@ -173,6 +290,7 @@ function showCourses(){
   window.scrollTo(0,0);
 }
 async function showCourse(i){
+  navGo('course:'+i,COURSE_META[i]?COURSE_META[i].title:'কোর্স',()=>showCourse(i));
   const token=++navToken;setTab('courses');loadingView('কোর্স লোড হচ্ছে…');
   try{
     const c=await loadCourse(i);if(token!==navToken)return;
@@ -184,11 +302,13 @@ async function showCourse(i){
   }catch(e){if(token===navToken)errorView(()=>showCourse(i));}
 }
 async function showChapter(i,j){
+  navGo('chapter:'+i+':'+j,'অধ্যায় '+bn(j+1),()=>showChapter(i,j));
   const token=++navToken;setTab('courses');loadingView('অধ্যায় লোড হচ্ছে…');
   try{
     const [c]=await Promise.all([loadCourse(i),ensureFeatures()]);
     if(token!==navToken)return;
     const ch=c.chapters[j];if(!ch){showCourse(i);return;}
+    navRename(ch.title);
     if(typeof featAward==='function')featAward(5,'chapter-'+i+'-'+j);
     const prev=j>0?'<button type="button" onclick="showChapter('+i+','+(j-1)+')">← আগের অধ্যায়</button>':'<span></span>';
     const next=j<c.chapters.length-1?'<button type="button" onclick="showChapter('+i+','+(j+1)+')">পরের অধ্যায় →</button>':'<span></span>';
@@ -208,6 +328,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/[০-৯]/g,d=>'০১২৩�
 async function doSearch(){
   const qRaw=document.getElementById('searchInput').value.trim();
   if(!qRaw){showCourses();return;}
+  navGo('search:'+qRaw,'খোঁজা: '+qRaw,()=>doSearch(),{replacePrefix:'search:'});
   const token=++navToken;setTab('');loadingView('সব নোটে খোঁজা হচ্ছে…');
   try{await loadAll();}catch(e){if(token===navToken)errorView(doSearch);return;}
   if(token!==navToken)return;
@@ -243,6 +364,7 @@ function buildDeck(){
   cardIdx=0;cardFlipped=false;
 }
 async function showFlashcards(){
+  navGo('flashcards','ফ্ল্যাশকার্ড',()=>showFlashcards());
   const token=++navToken;setTab('flashcards');loadingView('ফ্ল্যাশকার্ড লোড হচ্ছে…');
   try{await loadAll();}catch(e){if(token===navToken)errorView(showFlashcards);return;}
   if(token!==navToken)return;
@@ -279,6 +401,7 @@ function shuffleCards(){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math
 const ELEMENTS=[[1,'H','হাইড্রোজেন',1.008],[2,'He','হিলিয়াম',4.003],[3,'Li','লিথিয়াম',6.94],[4,'Be','বেরিলিয়াম',9.012],[5,'B','বোরন',10.81],[6,'C','কার্বন',12.011],[7,'N','নাইট্রোজেন',14.007],[8,'O','অক্সিজেন',15.999],[9,'F','ফ্লোরিন',18.998],[10,'Ne','নিয়ন',20.18],[11,'Na','সোডিয়াম',22.99],[12,'Mg','ম্যাগনেসিয়াম',24.305],[13,'Al','অ্যালুমিনিয়াম',26.982],[14,'Si','সিলিকন',28.085],[15,'P','ফসফরাস',30.974],[16,'S','সালফার',32.06],[17,'Cl','ক্লোরিন',35.45],[18,'Ar','আর্গন',39.948],[19,'K','পটাশিয়াম',39.098],[20,'Ca','ক্যালসিয়াম',40.078],[21,'Sc','স্ক্যান্ডিয়াম',44.956],[22,'Ti','টাইটানিয়াম',47.867],[23,'V','ভ্যানাডিয়াম',50.942],[24,'Cr','ক্রোমিয়াম',51.996],[25,'Mn','ম্যাঙ্গানিজ',54.938],[26,'Fe','আয়রন',55.845],[27,'Co','কোবাল্ট',58.933],[28,'Ni','নিকেল',58.693],[29,'Cu','কপার',63.546],[30,'Zn','জিংক',65.38],[31,'Ga','গ্যালিয়াম',69.723],[32,'Ge','জার্মেনিয়াম',72.63],[33,'As','আর্সেনিক',74.922],[34,'Se','সেলেনিয়াম',78.971],[35,'Br','ব্রোমিন',79.904],[36,'Kr','ক্রিপ্টন',83.798],[47,'Ag','সিলভার',107.87],[53,'I','আয়োডিন',126.9],[56,'Ba','বেরিয়াম',137.33],[78,'Pt','প্লাটিনাম',195.08],[79,'Au','গোল্ড',196.97],[80,'Hg','মার্কারি',200.59],[82,'Pb','লেড',207.2],[92,'U','ইউরেনিয়াম',238.03]];
 const FORMULAS=[['pH','pH = −log[H⁺]'],['pOH','pOH = −log[OH⁻], 25°C-এ pH + pOH = 14'],['বাফার সমীকরণ','pH = pKa + log([লবণ]/[অম্ল])'],['সাম্য ধ্রুবক','Kc = [উৎপাদ]/[বিক্রিয়ক] (সহগ ঘাত হিসেবে)'],['Kp ও Kc','Kp = Kc(RT)^Δn'],['আদর্শ গ্যাস','PV = nRT'],['মোল সংখ্যা','n = ভর (g) / মোলার ভর (g/mol)'],['ঘনমাত্রা','M = মোল / আয়তন (L)'],['লঘুকরণ','M₁V₁ = M₂V₂'],['তাপ','q = mcΔT'],['গিবস শক্তি','ΔG = ΔH − TΔS'],['নের্নস্ট সমীকরণ','E = E° − (0.0592/n) log Q (25°C)'],['হারের সূত্র','rate = k[A]^m[B]^n'],['অর্ধায়ু (প্রথম ক্রম)','t½ = 0.693/k'],['শতকরা ফলন','(প্রকৃত ফলন/তাত্ত্বিক ফলন) × 100%']];
 function showTools(){
+  navGo('tools','স্টাডি টুলস',()=>showTools());
   navToken++;setTab('tools');
   const enter=fn=>' onkeydown="if(event.key===\'Enter\')'+fn+'()"';
   app.innerHTML='<h2>স্টাডি টুলস</h2>'+
@@ -371,9 +494,13 @@ async function openView(v){
   if(v==='flashcards'){showFlashcards();return;}
   if(v==='tools'){showTools();return;}
   const m=MODULE_VIEWS[v];if(!m){showCourses();return;}
+  const VIEW_LABELS={lab:'ভার্চুয়াল ল্যাব',sims:'সিমুলেটর',periodic:'পর্যায় সারণি',
+    tests:'মডেল টেস্ট',study:'প্রশ্ন ব্যাংক ও Alexa',planner:'আমার পড়া'};
+  navGo('view:'+v,VIEW_LABELS[v]||v,()=>openView(v));
   const token=++navToken;setTab(v);loadingView('লোড হচ্ছে…');
   try{
     await Promise.all([loadScript(m.src),m.data?loadAll():Promise.resolve()]);
+    navWrapModules();
     if(token!==navToken)return;
     if(typeof window[m.fn]==='function')window[m.fn]();
     else errorView(()=>openView(v));
@@ -447,4 +574,5 @@ window.addEventListener('hashchange',openChallengeFromHash);
 
 /* ---------- Init: home renders instantly, no data fetch needed ---------- */
 showCourses();
+navPaint();
 openChallengeFromHash();

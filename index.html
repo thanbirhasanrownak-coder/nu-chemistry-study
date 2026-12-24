@@ -6,7 +6,7 @@
 <title>NU Chemistry Study — জাতীয় বিশ্ববিদ্যালয় রসায়ন</title>
 <meta name="description" content="জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়নের বাংলা স্টাডি সাইট: ১২টি কোর্স, ৯১টি অধ্যায়ের বিস্তারিত নোট, ফ্ল্যাশকার্ড, ভার্চুয়াল ল্যাব, সিমুলেটর ও মডেল টেস্ট।">
 <meta name="theme-color" content="#7c3aed">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='12' fill='%23db2777'/%3E%3Cg fill='none' stroke='%237c3aed' stroke-width='5'%3E%3Cellipse cx='50' cy='50' rx='46' ry='18'/%3E%3Cellipse cx='50' cy='50' rx='46' ry='18' transform='rotate(60 50 50)'/%3E%3Cellipse cx='50' cy='50' rx='46' ry='18' transform='rotate(120 50 50)'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23db2777'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M25 5h14M28 5v16L15.5 48a5 5 0 0 0 4.4 7h24.2a5 5 0 0 0 4.4-7L36 21V5' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 39h22l4.6 9.4a3.4 3.4 0 0 1-3 4.6H19.4a3.4 3.4 0 0 1-3-4.6z' fill='url(%23g)'/%3E%3Ccircle cx='27' cy='46' r='2.4' fill='%23fff'/%3E%3Ccircle cx='35' cy='49' r='1.8' fill='%23fff'/%3E%3Ccircle cx='32' cy='42.5' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
 <script>
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
@@ -15,6 +15,7 @@
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
+<div class="topbar" role="navigation" aria-label="হোম ও পেছনে যাওয়ার বার"><button type="button" id="navBackBtn" class="topbar-btn" onclick="navBack()" aria-label="আগের পেজে ফিরুন" disabled><span class="topbar-arrow" aria-hidden="true">←</span><span class="topbar-btn-text">পেছনে</span></button><button type="button" id="navHomeBtn" class="topbar-btn topbar-home" onclick="navHome()" aria-label="হোমে ফিরুন"><svg class="logo logo-small" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="flaskGradBar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#db2777"/></linearGradient></defs><path d="M25 5h14M28 5v16L15.5 48a5 5 0 0 0 4.4 7h24.2a5 5 0 0 0 4.4-7L36 21V5" fill="rgba(255,255,255,.35)" stroke="url(#flaskGradBar)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path class="flask-liquid" d="M21 39h22l4.6 9.4a3.4 3.4 0 0 1-3 4.6H19.4a3.4 3.4 0 0 1-3-4.6z" fill="url(#flaskGradBar)"/><circle class="bubble b1" cx="27" cy="47" r="2.4" fill="#fff" opacity=".9"/><circle class="bubble b2" cx="35" cy="50" r="1.8" fill="#fff" opacity=".85"/><circle class="bubble b3" cx="32" cy="43" r="1.5" fill="#fff" opacity=".9"/><path d="M50 8l1.2 3.2L54.5 12.4l-3.3 1.2L50 16.8l-1.2-3.2-3.3-1.2 3.3-1.2z" fill="#f59e0b"/></svg><span class="topbar-btn-text">হোম</span></button><span id="navCurrent" class="topbar-current" aria-live="polite">হোম</span></div>
 <header class="hero">
   <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="ডার্ক মোড চালু করুন">🌙 ডার্ক</button>
   <div class="atom-wrap" aria-hidden="true">
@@ -30,7 +31,7 @@
     <span class="chip c4">C₆H₆</span>
   </div>
   <div class="badge">জাতীয় বিশ্ববিদ্যালয় · রসায়ন · প্রথম বর্ষ</div>
-  <h1>NU Chemistry Study</h1>
+  <div class="brand"><svg class="logo logo-big" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="flaskGradHero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#db2777"/></linearGradient></defs><path d="M25 5h14M28 5v16L15.5 48a5 5 0 0 0 4.4 7h24.2a5 5 0 0 0 4.4-7L36 21V5" fill="rgba(255,255,255,.35)" stroke="url(#flaskGradHero)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path class="flask-liquid" d="M21 39h22l4.6 9.4a3.4 3.4 0 0 1-3 4.6H19.4a3.4 3.4 0 0 1-3-4.6z" fill="url(#flaskGradHero)"/><circle class="bubble b1" cx="27" cy="47" r="2.4" fill="#fff" opacity=".9"/><circle class="bubble b2" cx="35" cy="50" r="1.8" fill="#fff" opacity=".85"/><circle class="bubble b3" cx="32" cy="43" r="1.5" fill="#fff" opacity=".9"/><path d="M50 8l1.2 3.2L54.5 12.4l-3.3 1.2L50 16.8l-1.2-3.2-3.3-1.2 3.3-1.2z" fill="#f59e0b"/></svg><h1>NU Chemistry Study</h1></div>
   <p class="tagline">১২টি কোর্সের ৯১টি অধ্যায়ের বিস্তারিত বাংলা নোট, ফ্ল্যাশকার্ড আর স্টাডি টুলস এক জায়গায়।</p>
   <form class="searchbar" id="searchForm" role="search">
     <label class="sr-only" for="searchInput">সব অধ্যায়ের নোটে খুঁজুন</label>
