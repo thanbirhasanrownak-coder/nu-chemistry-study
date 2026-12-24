@@ -1174,3 +1174,8 @@ html body .anim-overlay,html[data-theme="dark"] body .anim-overlay,
 html[data-theme="light"] body .anim-overlay,html.eye-comfort body .anim-overlay{
   background:transparent!important;background-image:none!important;
   border:none!important;box-shadow:none!important;border-radius:0!important}
+
+/* Final contrast guards: pastel/amber chips keep dark text in both modes */
+html body main .per-big{color:#1e1b4b!important}
+html body main .flash-label-q{color:#451a03!important}
+html body main .flash-label-a{color:#065f46!important}

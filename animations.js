@@ -412,9 +412,11 @@
     var cfg = TEACH[sc.id];
     var playBtn = panel.querySelector('.teach-play');
     var cap = panel.querySelector('.teach-caption');
-    function syncPlay() { playBtn.textContent = sc.playing ? '⏸ থামান' : '▶ চালান'; }
+    function syncPlay() { if (!playBtn) return; playBtn.textContent = sc.id === 'simCellCanvas'
+      ? (sc.playing ? '⏸ অ্যানিমেশন থামাও' : '▶ অ্যানিমেশন চালাও')
+      : (sc.playing ? '⏸ থামান' : '▶ চালান'); }
     syncPlay();
-    playBtn.addEventListener('click', function () { sc.playing = !sc.playing; syncPlay(); kick(); });
+    if (playBtn) playBtn.addEventListener('click', function () { sc.playing = !sc.playing; syncPlay(); kick(); });
     panel.querySelectorAll('.teach-sp').forEach(function (b) {
       b.addEventListener('click', function () {
         sc.speed = parseFloat(b.dataset.sp);
@@ -422,7 +424,7 @@
         kick();
       });
     });
-    panel.querySelector('.teach-steps').addEventListener('click', function () {
+    var stepsBtn = panel.querySelector('.teach-steps'); if (stepsBtn) stepsBtn.addEventListener('click', function () {
       sc.step = (sc.step + 1) % (cfg.steps.length + 1);
       if (sc.step >= cfg.steps.length) sc.step = -1;
       if (sc.step < 0) { cap.hidden = true; this.textContent = '👣 ধাপে ধাপে বুঝুন'; }
@@ -474,7 +476,7 @@
     } else {
       wrap.parentNode.insertBefore(panel, wrap.nextSibling);
     }
-    wireTeachPanel(panel, sc);
+    wireTeachPanel(sc.id === 'simCellCanvas' ? wrap.parentNode : panel, sc);
     if (sc.id === 'simCellCanvas') {
       var pb = document.querySelector('.teach-cell-top .teach-play');
       if (pb) pb.textContent = sc.playing ? '⏸ অ্যানিমেশন থামাও' : '▶ অ্যানিমেশন চালাও';
@@ -497,7 +499,7 @@
       el.classList.remove('teach-pulse'); void el.offsetWidth; el.classList.add('teach-pulse');
     });
     panel.querySelectorAll('.teach-sp').forEach(function (b) { b.style.display = 'none'; });
-    panel.querySelector('.teach-steps').addEventListener('click', function () {
+    var stepsBtn = panel.querySelector('.teach-steps'); if (stepsBtn) stepsBtn.addEventListener('click', function () {
       idx = (idx + 1) % (cfg.steps.length + 1);
       if (idx >= cfg.steps.length) idx = -1;
       if (idx < 0) { cap.hidden = true; this.textContent = '👣 ধাপে ধাপে বুঝুন'; }
