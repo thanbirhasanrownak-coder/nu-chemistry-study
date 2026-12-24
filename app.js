@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=33')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=34')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=33'),loadScript('premium.js?v=33')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=34'),loadScript('premium.js?v=34')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<div class="skel-wrap" role="status" aria-label="'+esc(msg||'লোড হচ্ছে')+'"><p class="loading skel-msg">'+esc(msg||'লোড হচ্ছে…')+'</p><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div></div>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -568,13 +568,13 @@ function scrollToContent(){
   try{window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'});}catch(e){window.scrollTo(0,Math.max(0,y));}
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=33',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=33',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=33',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=33',fn:'showTests',data:true},
-  study:{src:'study.js?v=33',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=33',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=33',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=34',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=34',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=34',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=34',fn:'showTests',data:true},
+  study:{src:'study.js?v=34',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=34',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=34',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
@@ -709,8 +709,16 @@ window.addEventListener('hashchange',openChallengeFromHash);
     if(currentView!=='courses'||navPos!==0){active=false;return;}
     if(window.scrollY!==0)scrollTopInstant();
   };
-  [0,60,150,300,600,1000,1600,2400,3400].forEach(ms=>setTimeout(assertTop,ms));
+  [0,60,150,300,600,1000,1600,2400,3400,5000,7000,9000].forEach(ms=>setTimeout(assertTop,ms));
   window.addEventListener('load',assertTop);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(assertTop).catch(()=>{});
+  /* Any async module injecting into #app (today card, streak banner,
+     premium section) re-asserts the top immediately, so a late
+     insertion/restoration can never leave the viewport on the card.
+     Stops permanently on first user interaction (see stop above). */
+  const guardObs=new MutationObserver(()=>{if(active)assertTop();else guardObs.disconnect();});
+  guardObs.observe(app,{childList:true,subtree:false});
+  setTimeout(()=>guardObs.disconnect(),10000);
   window.addEventListener('pageshow',e=>{
     /* bfcache restore / PWA re-entry: home starts at the hero again. */
     if(e.persisted&&currentView==='courses'&&navPos===0){
