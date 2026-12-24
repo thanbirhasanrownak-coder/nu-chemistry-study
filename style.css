@@ -974,3 +974,24 @@ html body main .lab-err,html body main .th-error{
 html body main .th-note,html body main .feat-info,html body main .tst-setup-info{
   color:var(--text)!important}
 html body main .sim-note b,html body main .stu-note b,html body main .lab-warn b{color:inherit!important}
+/* Control cards + sliders v17: card surface and its labels always
+   come as a readable pair (deep card + light label in dark mode). */
+html body main .sim-control,html body main .lab-readout,html body main .lab-result,
+html body main .lab-step,html body main .stu-ans,html body main .feat-ans{
+  background:var(--surface-soft)!important;color:var(--text)!important;border-color:var(--border-soft)!important}
+html body main .sim-control label,html body main .lab-label,
+html body main .th-field label,html body main .feat-wrap label{
+  color:var(--heading)!important}
+html body main input[type="range"]{accent-color:#7c3aed}
+html body main input[type="range"]::-webkit-slider-runnable-track{
+  height:8px;border-radius:99px;background:var(--track);border:1px solid var(--border)}
+html body main input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;
+  background:linear-gradient(135deg,#2563eb,#7c3aed 55%,#db2777);
+  border:3px solid var(--surface-solid);box-shadow:0 3px 10px rgba(46,16,101,.45);cursor:pointer}
+html body main input[type="range"]::-moz-range-track{
+  height:8px;border-radius:99px;background:var(--track);border:1px solid var(--border)}
+html body main input[type="range"]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:linear-gradient(135deg,#2563eb,#7c3aed 55%,#db2777);
+  border:3px solid var(--surface-solid);box-shadow:0 3px 10px rgba(46,16,101,.45);cursor:pointer}
