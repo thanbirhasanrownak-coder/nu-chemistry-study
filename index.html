@@ -19,14 +19,24 @@
   <nav class="tabs">
     <button data-view="courses" class="tab active">কোর্সসমূহ</button>
     <button data-view="flashcards" class="tab">ফ্ল্যাশকার্ড</button>
+    <button data-view="lab" class="tab">ভার্চুয়াল ল্যাব</button>
+    <button data-view="sims" class="tab">সিমুলেটর</button>
+    <button data-view="periodic" class="tab">পর্যায় সারণি</button>
+    <button data-view="tests" class="tab">মডেল টেস্ট</button>
+    <button data-view="study" class="tab">প্রশ্ন ব্যাংক ও Alexa</button>
     <button data-view="tools" class="tab">স্টাডি টুলস</button>
   </nav>
 </header>
 <main id="app"><p class="loading">লোড হচ্ছে…</p></main>
 <footer>
-  <p>এটি NU Chemistry Study-র public static সংস্করণ। Alexa AI সহকারী ও সংরক্ষিত অগ্রগতি (saved progress) ব্যক্তিগত Muse সাইটেই থাকে, কারণ GitHub Pages-এ backend/AI চালানো যায় না।</p>
+  <p>এটি NU Chemistry Study-র public static সংস্করণ। ভার্চুয়াল ল্যাব, সিমুলেটর, মডেল টেস্টসহ প্রায় সব ফিচারই এখানে ব্রাউজারে চলে এবং অগ্রগতি আপনার ব্রাউজারেই (localStorage) সংরক্ষিত থাকে। শুধু বিল্ট-ইন Alexa AI ব্যক্তিগত Muse সাইটেই থাকে, কারণ GitHub Pages-এ backend/AI চালানো যায় না; Alexa ট্যাবে নিজের Gemini API key দিলে এখানেও চ্যাট করা যাবে।</p>
   <p>নোটগুলো মূল লেখা, পাঠ্যবই থেকে হুবহু নেওয়া নয়।</p>
 </footer>
 <script src="app.js"></script>
+<script src="lab.js"></script>
+<script src="sims.js"></script>
+<script src="periodic.js"></script>
+<script src="tests.js"></script>
+<script src="study.js"></script>
 </body>
 </html>

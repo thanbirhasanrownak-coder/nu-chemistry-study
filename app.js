@@ -157,8 +157,14 @@ function balanceEq(){
 }
 function setTab(name){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));}
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-  if(t.dataset.view==='courses')showCourses();
-  else if(t.dataset.view==='flashcards')showFlashcards();
+  const v=t.dataset.view;
+  if(v==='courses')showCourses();
+  else if(v==='flashcards')showFlashcards();
+  else if(v==='lab'&&typeof showLab==='function')showLab();
+  else if(v==='sims'&&typeof showSims==='function')showSims();
+  else if(v==='periodic'&&typeof showPeriodic==='function')showPeriodic();
+  else if(v==='tests'&&typeof showTests==='function')showTests();
+  else if(v==='study'&&typeof showStudy==='function')showStudy();
   else showTools();
 }));
 document.getElementById('searchBtn').addEventListener('click',doSearch);
