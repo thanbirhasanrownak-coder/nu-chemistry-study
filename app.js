@@ -80,7 +80,7 @@ function md(t){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=10')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=11')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -116,7 +116,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>loadScript('features.js?v=10').then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>loadScript('features.js?v=11').then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -482,12 +482,12 @@ function setTab(name){
   });
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=10',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=10',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=10',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=10',fn:'showTests',data:true},
-  study:{src:'study.js?v=10',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=10',fn:'showPlanner',data:true}
+  lab:{src:'lab.js?v=11',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=11',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=11',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=11',fn:'showTests',data:true},
+  study:{src:'study.js?v=11',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=11',fn:'showPlanner',data:true}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
