@@ -12,7 +12,53 @@ function labE(s){
   });
 }
 function labEl(id){return document.getElementById(id);}
-function labNum(v,d){var n=Number(v);return isFinite(n)?n.toFixed(d==null?2:d):'—';}
+function labBn(v){return String(v==null?'':v).replace(/[0-9]/g,function(c){return '০১২৩৪৫৬৭৮৯'[+c];});}
+function labNum(v,d){var n=Number(v);return isFinite(n)?labBn(n.toFixed(d==null?2:d)):'—';}
+/* রাসায়নিক সংকেত/সমীকরণ সাজানো: Na2CO3 -> Na<sub>2</sub>CO<sub>3</sub>,
+   Cu2+/SO4^2-/NH4+ -> ঊর্ধ্বলিপি আধান, সহগ (2HCl, ·5H2O) স্বাভাবিক থাকে,
+   আলাদা পরিমাপের সংখ্যা বাংলায় (25 mL -> ২৫ mL)। html=false হলে ইউনিকোড
+   সাব/সুপারস্ক্রিপ্ট (select-এর option-এর জন্য, যেখানে HTML চলে না)। */
+function labFmtCore(input,html){
+  var str=String(input==null?'':input);
+  var subD='₀₁₂₃₄₅₆₇₈₉',supD='⁰¹²³⁴⁵⁶⁷⁸⁹';
+  function sub(t){return html?'<sub>'+labE(t)+'</sub>':t.split('').map(function(c){return /[0-9]/.test(c)?subD[+c]:(c==='n'?'ₙ':c);}).join('');}
+  function sup(t){return html?'<sup>'+labE(t)+'</sup>':t.split('').map(function(c){return /[0-9]/.test(c)?supD[+c]:(c==='+'?'⁺':'⁻');}).join('');}
+  function esc(t){return html?labE(t):t;}
+  var anionTail=/(NO3|HCO3|HSO4|ClO3|ClO4|MnO4|CrO4|SO4|CO3|SCN|OH|Cl|Br)$/;
+  var ionTail=/(NH4|Na|K|Ag|H|Cl|Br|F|I|OH|SCN|Cu|Fe|Zn|Ca|Pb|Ba|Mg|Al|NO3|SO4|CO3)$/;
+  var out='',i=0;
+  while(i<str.length){
+    var rest=str.slice(i),m;
+    if(rest.indexOf('->')===0){out+='→';i+=2;continue;}
+    if((m=rest.match(/^\^(\d*[+-])/))){out+=sup(m[1]);i+=m[0].length;continue;}
+    if((m=rest.match(/^\d+/))){
+      var digits=m[0],prev=i>0?str[i-1]:'',next=str[i+digits.length]||'';
+      var before=str.slice(0,i);
+      if(/[A-Za-z)\]]/.test(prev)){
+        if(next==='+'&&!/NH$/.test(before)){out+=sup(digits+'+');i+=digits.length+1;continue;}
+        if(next==='-'&&anionTail.test(before)&&!/^[\u0980-\u09FF]/.test(str[i+digits.length+1]||'')){out+=sup(digits+'-');i+=digits.length+1;continue;}
+        if(/(cm|dm)$/.test(before)&&digits==='3'){out+=sup(digits);i+=digits.length;continue;}
+        out+=sub(digits);i+=digits.length;continue;
+      }
+      /* সহগ: সংখ্যাটি সরাসরি সংকেতের গায়ে লেগে থাকলে (2HCl, ·5H2O) লাতিনই থাকে */
+      if(/[A-Z(\[]/.test(next)&&(i===0||/[\s+·(=→]/.test(prev))){out+=digits;i+=digits.length;continue;}
+      out+=labBn(digits);i+=digits.length;continue;
+    }
+    var ch=str[i];
+    if(ch==='+'||ch==='-'){
+      var before2=str.slice(0,i),after=str[i+1]||'';
+      var isCharge=(ionTail.test(before2)||/[\])]$/.test(before2))&&!/^[\u0980-\u09FF]/.test(after);
+      if(isCharge&&(after===''||/[\s),.;:।\]]/.test(after))){out+=sup(ch);i++;continue;}
+      out+=esc(ch);i++;continue;
+    }
+    if(ch==='n'&&i>0&&str[i-1]===')'){out+=sub('n');i++;continue;}
+    if(ch==='c'&&i>0&&str[i-1]==='K'&&/(^|[\s(=])K$/.test(str.slice(0,i))){out+=html?'<sub>c</sub>':'c';i++;continue;}
+    out+=esc(ch);i++;
+  }
+  return out;
+}
+function labFmt(s){return labFmtCore(s,true);}
+function labFmtPlain(s){return labFmtCore(s,false);}
 function labStoreGet(key,fallback){
   try{var raw=localStorage.getItem(key);if(raw==null)return fallback;var v=JSON.parse(raw);return v==null?fallback:v;}
   catch(e){return fallback;}
@@ -56,14 +102,21 @@ var labCSS=[
 '.lab-readout small{display:block;color:#6d28d9;font-weight:700}',
 '.lab-readout b{font-size:1.25rem;color:#4c1d95}',
 '.lab-canvas{width:100%;height:auto;background:#fff;border:2px solid #ddd6fe;border-radius:14px;display:block}',
-'.lab-flaskwrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end;justify-content:center;padding:10px 0}',
-'.lab-burette{width:34px;height:190px;border:3px solid #a78bfa;border-radius:8px 8px 14px 14px;position:relative;background:rgba(255,255,255,.7);overflow:hidden}',
-'.lab-burette-fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#93c5fd,#2563eb);transition:height .3s}',
-'.lab-cap{text-align:center;font-weight:700;color:#3730a3;font-size:.9rem;margin-top:6px}',
-'.lab-tubes{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;justify-content:center;padding:12px 0}',
-'.lab-tube{width:64px;height:150px;border:3px solid #a78bfa;border-top:none;border-radius:0 0 32px 32px;position:relative;overflow:hidden;background:rgba(255,255,255,.65)}',
-'.lab-tube-fill{position:absolute;left:0;right:0;bottom:0;height:62%;transition:background .4s}',
-'.lab-plus{font-size:1.6rem;font-weight:800;color:#7c3aed;padding-bottom:56px}',
+'.lab-wrap sub,.lab-wrap sup{font-size:.68em;line-height:0}',
+'.lab-eq sub,.lab-eq sup{font-size:.7em}',
+'.lab-tit-stage{max-width:400px;margin:6px auto 0;text-align:center}',
+'.lab-tit-svg{width:100%;height:auto;display:block}',
+'.lab-tit-caps{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:400px;margin:2px auto 0}',
+'.lab-cap{text-align:center;font-weight:700;color:#3730a3;font-size:.92rem;line-height:1.6}',
+'.lab-cap small{display:block;color:#6d28d9;font-weight:600}',
+'.lab-drop{animation:labDropFall 1.6s ease-in infinite;transform-box:fill-box;transform-origin:center}',
+'@keyframes labDropFall{0%{transform:translateY(0);opacity:0}25%{opacity:1}75%{transform:translateY(16px);opacity:1}100%{transform:translateY(20px);opacity:0}}',
+'@media(prefers-reduced-motion:reduce){.lab-drop{animation:none}}',
+'.lab-tubes{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;justify-content:center;padding:12px 0 4px}',
+'.lab-tube-col{width:112px;text-align:center}',
+'.lab-tube-svg{width:92px;height:auto;display:block;margin:0 auto}',
+'.lab-plus{font-size:1.6rem;font-weight:800;color:#7c3aed;padding-top:58px}',
+'.lab-empty{border:2px dashed #c4b5fd;border-radius:14px;padding:16px;margin:12px 0;text-align:center;color:#6d28d9;background:rgba(245,243,255,.6);line-height:1.8}',
 '.lab-progress{height:12px;background:#ede9fe;border-radius:999px;overflow:hidden;margin:8px 0}',
 '.lab-progress-fill{height:100%;background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777);transition:width .3s}',
 '.lab-step{background:#f5f3ff;border:2px solid #ddd6fe;border-radius:16px;padding:18px;font-size:1.05rem;min-height:96px}',
@@ -80,7 +133,7 @@ var labCSS=[
 '.lab-list li{margin:4px 0}',
 '.lab-small{font-size:.92rem;color:#475569}',
 '.lab-guess-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}',
-'@media(max-width:560px){.lab-card{padding:16px}.lab-input{width:100%}.lab-select{width:100%}.lab-btn,.lab-btn2{flex:1 1 42%;min-height:44px}.lab-tab{flex:1 1 42%;min-height:44px}.lab-readouts{grid-template-columns:repeat(2,1fr)}.lab-flaskwrap{gap:10px}.lab-tubes{gap:6px}.lab-tube{width:52px;height:128px}.lab-plus{padding-bottom:44px;font-size:1.25rem}.lab-grid,.lab-grid2{grid-template-columns:1fr}}'
+'@media(max-width:560px){.lab-card{padding:16px}.lab-input{width:100%}.lab-select{width:100%}.lab-btn,.lab-btn2{flex:1 1 42%;min-height:44px}.lab-tab{flex:1 1 42%;min-height:44px}.lab-readouts{grid-template-columns:repeat(2,1fr)}.lab-tubes{gap:4px}.lab-tube-col{width:88px}.lab-tube-svg{width:74px}.lab-plus{padding-top:46px;font-size:1.25rem}.lab-tit-caps{gap:6px}.lab-grid,.lab-grid2{grid-template-columns:1fr}}'
 ].join('\n');
 
 var labState={
@@ -192,16 +245,74 @@ function labTitEqVol(){
 function labTitColour(ph){
   var t=labState.tit;
   if(t.indicator==='phenol'){
-    if(ph<8.2)return {fill:'rgba(219,234,254,0.55)',label:'বর্ণহীন (ফেনলফথ্যালিন অম্লীয়/নিরপেক্ষে বর্ণহীন)'};
-    if(ph<10)return {fill:'rgba(244,114,182,0.55)',label:'হালকা গোলাপি — এন্ডপয়েন্ট! 🎉'};
-    return {fill:'rgba(219,39,119,0.8)',label:'গাঢ় গোলাপি — এন্ডপয়েন্ট পেরিয়ে গেছে'};
+    if(ph<8.2)return {fill:'rgba(125,211,252,0.5)',surface:'#38bdf8',label:'বর্ণহীন (ফেনলফথ্যালিন অম্লীয়/নিরপেক্ষে বর্ণহীন)'};
+    if(ph<10)return {fill:'rgba(244,114,182,0.75)',surface:'#db2777',label:'হালকা গোলাপি — এন্ডপয়েন্ট! 🎉'};
+    return {fill:'rgba(219,39,119,0.9)',surface:'#9d174d',label:'গাঢ় গোলাপি — এন্ডপয়েন্ট পেরিয়ে গেছে'};
   }
-  if(ph<3.1)return {fill:'rgba(220,38,38,0.65)',label:'লাল (মিথাইল অরেঞ্জ অম্লীয়ে লাল)'};
-  if(ph<4.4)return {fill:'rgba(249,115,22,0.7)',label:'কমলা — এন্ডপয়েন্টের কাছাকাছি'};
-  return {fill:'rgba(250,204,21,0.75)',label:'হলুদ — এন্ডপয়েন্ট পেরিয়ে গেছে'};
+  if(ph<3.1)return {fill:'rgba(220,38,38,0.82)',surface:'#991b1b',label:'লাল (মিথাইল অরেঞ্জ অম্লীয়ে লাল)'};
+  if(ph<4.4)return {fill:'rgba(249,115,22,0.88)',surface:'#c2410c',label:'কমলা — এন্ডপয়েন্টের কাছাকাছি'};
+  return {fill:'rgba(234,179,8,0.88)',surface:'#a16207',label:'হলুদ — এন্ডপয়েন্ট পেরিয়ে গেছে'};
 }
 function labTitThreshold(){
   return labState.tit.indicator==='phenol'?8.2:4.4;
+}
+
+/* বুরেট ঠিক ফ্লাস্কের মুখের উপরে (একই কেন্দ্ররেখা x=190): দাগ, ট্যাপ, ফোঁটা,
+   স্ট্যান্ড ও ক্ল্যাম্পসহ। ফ্লাস্কের তরল নির্দেশকের রঙে স্পষ্ট দেখা যায়। */
+function labTitStageSVG(t,col,buretteLeft){
+  var cx=190;
+  var menY=36+Math.min(t.added,50)*3.6; /* 0 mL দাগ y=36, 50 mL দাগ y=216 */
+  var liqY=392-Math.min(t.added,45)*0.55;
+  var half=22+(liqY-350)*60/64;
+  var g='';
+  for(var v=0;v<=50;v+=2){
+    var y=36+v*3.6, major=(v%10===0), mid=(v%10===5);
+    g+='<line x1="177" y1="'+y+'" x2="'+(major?193:mid?189:185)+'" y2="'+y+'" stroke="#5b21b6" stroke-width="'+(major?1.8:1)+'"/>';
+    if(major)g+='<text x="170" y="'+(y+4)+'" text-anchor="end" font-size="11" font-weight="700" fill="#4c1d95">'+labBn(v)+'</text>';
+  }
+  var bubbles='';
+  [[-34,14,4],[-12,26,3],[16,18,5],[36,28,3],[2,34,2.5]].forEach(function(b){
+    bubbles+='<circle cx="'+(cx+b[0])+'" cy="'+(liqY+b[1])+'" r="'+b[2]+'" fill="rgba(255,255,255,.65)"/>';
+  });
+  return '<svg class="lab-tit-svg" viewBox="0 0 380 452" role="img" aria-label="স্ট্যান্ডে বুরেট, নিচে কনিক্যাল ফ্লাস্ক">'+
+  '<defs>'+
+    '<linearGradient id="labBurLiq" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7dd3fc"/><stop offset=".5" stop-color="#bae6fd"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>'+
+    '<linearGradient id="labGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(255,255,255,.85)"/><stop offset=".5" stop-color="rgba(237,233,254,.25)"/><stop offset="1" stop-color="rgba(255,255,255,.7)"/></linearGradient>'+
+    '<clipPath id="labFlaskClip"><path d="M168 312 V350 L108 414 a12 12 0 0 0 11 16 h142 a12 12 0 0 0 11-16 L212 350 V312 Z"/></clipPath>'+
+    '<clipPath id="labBurClip"><path d="M174 24 V232 L183 248 h14 L206 232 V24 Z"/></clipPath>'+
+  '</defs>'+
+  /* বেঞ্চ ও স্ট্যান্ড */
+  '<line x1="24" y1="432" x2="356" y2="432" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/>'+
+  '<rect x="34" y="422" width="92" height="10" rx="5" fill="#7c3aed"/>'+
+  '<rect x="54" y="34" width="7" height="392" rx="3" fill="#6d28d9"/>'+
+  '<rect x="46" y="78" width="22" height="20" rx="4" fill="#4c1d95"/>'+
+  '<rect x="61" y="84" width="113" height="7" rx="3" fill="#6d28d9"/>'+
+  '<path d="M172 76 a18 14 0 1 0 36 0" fill="none" stroke="#4c1d95" stroke-width="5"/>'+
+  /* বুরেটের তরল ও দাগ */
+  '<path d="M174 24 V232 L183 248 h14 L206 232 V24 Z" fill="url(#labGlass)"/>'+
+  '<rect x="174" y="'+menY+'" width="32" height="'+(248-menY)+'" fill="url(#labBurLiq)" opacity=".85" clip-path="url(#labBurClip)"/>'+
+  '<ellipse cx="'+cx+'" cy="'+menY+'" rx="15" ry="3" fill="#0284c7" opacity=".8"/>'+
+  g+
+  '<path d="M174 24 V232 L183 248 h14 L206 232 V24" fill="none" stroke="#7c3aed" stroke-width="3"/>'+
+  '<rect x="166" y="14" width="48" height="11" rx="5" fill="none" stroke="#7c3aed" stroke-width="3"/>'+
+  '<line x1="182" y1="40" x2="182" y2="210" stroke="rgba(255,255,255,.8)" stroke-width="4" stroke-linecap="round"/>'+
+  /* ট্যাপ (stopcock) ও নজল */
+  '<rect x="170" y="246" width="40" height="17" rx="5" fill="#7c3aed"/>'+
+  '<circle cx="'+cx+'" cy="254" r="5" fill="#ede9fe"/>'+
+  '<line x1="210" y1="254" x2="234" y2="242" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>'+
+  '<circle cx="237" cy="241" r="7" fill="#db2777"/>'+
+  '<path d="M183 263 h14 l-3 24 a4 4 0 0 1 -8 0 Z" fill="url(#labGlass)" stroke="#7c3aed" stroke-width="2.5"/>'+
+  (t.added>0
+    ? '<path class="lab-drop" d="M190 292 c5 7 7 11 7 15 a7 7 0 1 1 -14 0 c0-4 2-8 7-15Z" fill="#38bdf8"/>'
+    : '<path d="M190 290 c4 6 6 9 6 12 a6 6 0 1 1 -12 0 c0-3 2-6 6-12Z" fill="#7dd3fc" opacity=".85"/>')+
+  /* ফ্লাস্ক ও তার তরল */
+  '<rect x="96" y="'+liqY+'" width="188" height="'+(432-liqY)+'" fill="'+col.fill+'" clip-path="url(#labFlaskClip)"/>'+
+  '<g clip-path="url(#labFlaskClip)">'+bubbles+'</g>'+
+  '<ellipse cx="'+cx+'" cy="'+liqY+'" rx="'+Math.max(20,half-5)+'" ry="5" fill="'+col.surface+'" opacity=".55"/>'+
+  '<path d="M168 312 V350 L108 414 a12 12 0 0 0 11 16 h142 a12 12 0 0 0 11-16 L212 350 V312" fill="none" stroke="#7c3aed" stroke-width="3.5"/>'+
+  '<ellipse cx="'+cx+'" cy="312" rx="27" ry="6" fill="rgba(237,233,254,.6)" stroke="#7c3aed" stroke-width="3"/>'+
+  '<path d="M150 366 L126 410" stroke="rgba(255,255,255,.75)" stroke-width="6" stroke-linecap="round"/>'+
+  '</svg>';
 }
 
 function labRenderTitration(box){
@@ -212,7 +323,7 @@ function labRenderTitration(box){
   var buretteLeft=Math.max(0,50-t.added);
   var html='';
   html+='<div class="lab-card"><h3>টাইট্রেশন: HCl (ফ্লাস্কে) + NaOH (বুরেটে)</h3>';
-  html+='<p>কনিক্যাল ফ্লাস্কে <b>'+labNum(t.acidVol,0)+' mL HCl</b> ও কয়েক ফোঁটা নির্দেশক আছে। বুরেট থেকে NaOH যোগ করে এন্ডপয়েন্ট (রঙের স্থায়ী পরিবর্তন) খুঁজুন। এন্ডপয়েন্টের কাছে <b>ফোঁটা ফোঁটা (0.05 mL)</b> করে যোগ করুন।</p>';
+  html+='<p>কনিক্যাল ফ্লাস্কে <b>'+labNum(t.acidVol,0)+' mL HCl</b> ও কয়েক ফোঁটা নির্দেশক আছে। বুরেট থেকে NaOH যোগ করে এন্ডপয়েন্ট (রঙের স্থায়ী পরিবর্তন) খুঁজুন। এন্ডপয়েন্টের কাছে <b>ফোঁটা ফোঁটা (০.০৫ mL)</b> করে যোগ করুন।</p>';
   html+='<div class="lab-row">'+
     '<button class="lab-btn2'+(t.mode==='unknown'?' lab-active':'')+'" onclick="labTitSetMode(\'unknown\')">🎲 অজ্ঞাত ঘনমাত্রা মোড</button>'+
     '<button class="lab-btn2'+(t.mode==='known'?' lab-active':'')+'" onclick="labTitSetMode(\'known\')">📖 জানা ঘনমাত্রা মোড</button>'+
@@ -231,17 +342,13 @@ function labRenderTitration(box){
     '<button class="lab-btn2'+(t.indicator==='phenol'?' lab-active':'')+'" onclick="labTitSetIndicator(\'phenol\')">ফেনলফথ্যালিন (বর্ণহীন → গোলাপি)</button>'+
     '<button class="lab-btn2'+(t.indicator==='methyl'?' lab-active':'')+'" onclick="labTitSetIndicator(\'methyl\')">মিথাইল অরেঞ্জ (লাল → হলুদ)</button></div>';
 
-  /* বুরেট + ফ্লাস্কের ছবি */
-  html+='<div class="lab-flaskwrap">'+
-    '<div><div class="lab-burette"><div class="lab-burette-fill" style="height:'+(buretteLeft/50*100)+'%"></div></div>'+
-    '<div class="lab-cap">বুরেট: NaOH<br>বাকি '+labNum(buretteLeft,2)+' mL</div></div>'+
-    '<div><svg width="170" height="190" viewBox="0 0 170 190" role="img" aria-label="কনিক্যাল ফ্লাস্ক">'+
-      '<defs><clipPath id="labFlaskClip"><path d="M70 8 h30 v42 l46 108 a10 10 0 0 1 -9 14 h-104 a10 10 0 0 1 -9 -14 l46 -108 z"/></clipPath></defs>'+
-      '<rect x="15" y="112" width="140" height="66" fill="'+col.fill+'" clip-path="url(#labFlaskClip)"/>'+
-      '<path d="M70 8 h30 v42 l46 108 a10 10 0 0 1 -9 14 h-104 a10 10 0 0 1 -9 -14 l46 -108 z" fill="none" stroke="#a78bfa" stroke-width="3"/>'+
-      '</svg><div class="lab-cap">কনিক্যাল ফ্লাস্ক: '+labNum(t.acidVol,0)+' mL HCl + নির্দেশক</div></div>'+
+  /* বুরেট + ফ্লাস্ক: একই কেন্দ্ররেখায় সাজানো, দুই পাশে সমান প্রস্থের লেবেল */
+  html+='<div class="lab-tit-stage">'+labTitStageSVG(t,col,buretteLeft)+'</div>'+
+    '<div class="lab-tit-caps">'+
+      '<div class="lab-cap">বুরেট — NaOH<small>বাকি '+labNum(buretteLeft,2)+' mL</small></div>'+
+      '<div class="lab-cap">কনিক্যাল ফ্লাস্ক — HCl<small>'+labNum(t.acidVol,0)+' mL + নির্দেশক</small></div>'+
     '</div>';
-  html+='<p style="text-align:center"><span class="lab-badge">ফ্লাস্কের রঙ: '+labE(col.label)+'</span></p>';
+  html+='<p style="text-align:center"><span class="lab-badge">ফ্লাস্কের রঙ: '+labFmt(col.label)+'</span></p>';
 
   html+='<div class="lab-readouts">'+
     '<div class="lab-readout"><small>যোগ করা NaOH</small><b>'+labNum(t.added,2)+' mL</b></div>'+
@@ -251,21 +358,21 @@ function labRenderTitration(box){
     '</div>';
 
   html+='<div class="lab-row">'+
-    '<button class="lab-btn" onclick="labTitAdd(0.05)">💧 ১ ফোঁটা (0.05 mL)</button>'+
-    '<button class="lab-btn" onclick="labTitAdd(1)">+ 1 mL</button>'+
-    '<button class="lab-btn2" onclick="labTitAdd(5)">+ 5 mL (দ্রুত)</button>'+
+    '<button class="lab-btn" onclick="labTitAdd(0.05)">💧 ১ ফোঁটা (০.০৫ mL)</button>'+
+    '<button class="lab-btn" onclick="labTitAdd(1)">+ ১ mL</button>'+
+    '<button class="lab-btn2" onclick="labTitAdd(5)">+ ৫ mL (দ্রুত)</button>'+
     '<button class="lab-btn2" onclick="labTitReset(false)">↺ রিসেট</button>'+
     (t.mode==='unknown'?'<button class="lab-btn2" onclick="labTitReset(true)">🎲 নতুন অজ্ঞাত নমুনা</button>':'')+
     '</div>';
-  if(t.message)html+='<div class="lab-result lab-warn">'+labE(t.message)+'</div>';
+  if(t.message)html+='<div class="lab-result lab-warn">'+labFmt(t.message)+'</div>';
   if(t.endpointVol!=null){
     html+='<div class="lab-result lab-ok">✅ এন্ডপয়েন্ট শনাক্ত হয়েছে '+labNum(t.endpointVol,2)+' mL NaOH-এ (নির্দেশকের রঙ বদলেছে)। '+
       (t.mode==='known'?'তাত্ত্বিক সমতুল্য আয়তন ছিল '+labNum(labTitEqVol(),2)+' mL — পার্থক্য '+labNum(Math.abs(t.endpointVol-labTitEqVol()),2)+' mL।':'এবার নিচে HCl-এর ঘনমাত্রা হিসাব করে যাচাই করুন।')+'</div>';
   }
 
   html+='<h4>pH বক্ররেখা (যোগ করা NaOH বনাম pH)</h4>'+
-    '<canvas class="lab-canvas" id="labTitCanvas" width="720" height="380"></canvas>'+
-    '<p class="lab-small">ছায়া দেওয়া ব্যান্ডটি নির্দেশকের রঙ বদলের pH পরিসর। খাড়া লাফের মাঝখানেই সমতুল্য বিন্দু (pH 7, শক্তিশালী অম্ল–শক্তিশালী ক্ষার)।</p>';
+    '<canvas class="lab-canvas" id="labTitCanvas" width="760" height="420"></canvas>'+
+    '<p class="lab-small">লেখা-সহ ছায়া দেওয়া ব্যান্ডটি নির্দেশকের রঙ বদলের pH পরিসর; সবুজ ড্যাশ রেখাটি pH ৭ — খাড়া লাফের মাঝখানেই সমতুল্য বিন্দু (শক্তিশালী অম্ল–শক্তিশালী ক্ষার)।</p>';
 
   /* ফলাফল হিসাব যাচাই */
   html+='<h4>ফলাফল হিসাব ও যাচাই</h4>'+
@@ -276,7 +383,7 @@ function labRenderTitration(box){
     '<button class="lab-btn2" onclick="labTitShowCalc()">এন্ডপয়েন্ট থেকে হিসাব দেখুন</button>'+
     (t.mode==='unknown'?'<button class="lab-btn2" onclick="labTitReveal()">উত্তর দেখুন (হাল ছাড়লে)</button>':'')+
     '</div>';
-  if(t.checkMsg)html+='<div class="lab-result '+labE(t.checkClass)+'">'+labE(t.checkMsg)+'</div>';
+  if(t.checkMsg)html+='<div class="lab-result '+labE(t.checkClass)+'">'+labFmt(t.checkMsg)+'</div>';
   if(t.revealed&&t.mode==='unknown'){
     html+='<div class="lab-result lab-warn">প্রকৃত অজ্ঞাত ঘনমাত্রা ছিল '+labNum(t.unknownConc,3)+' mol/L। তাত্ত্বিক সমতুল্য আয়তন = '+labNum(labTitEqVol(),2)+' mL। নতুন নমুনা নিয়ে আবার চেষ্টা করুন।</div>';
   }
@@ -398,55 +505,105 @@ function labDrawTitCurve(){
   var t=labState.tit;
   var ctx=cv.getContext('2d');
   if(!ctx)return;
-  var W=cv.width||720,H=cv.height||380;
-  var padL=56,padR=18,padT=18,padB=46;
+  var W=cv.width||760,H=cv.height||420;
+  /* বামে pH শিরোনাম+টিকের জন্য যথেষ্ট জায়গা, যাতে লেবেল কাটা না পড়ে */
+  var padL=78,padR=26,padT=36,padB=60;
   var xMax=50,yMax=14;
   function X(v){return padL+(W-padL-padR)*v/xMax;}
   function Y(ph){return padT+(H-padT-padB)*(1-ph/yMax);}
   ctx.clearRect(0,0,W,H);
-  /* নির্দেশক ব্যান্ড */
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#faf9ff';ctx.fillRect(padL,padT,W-padL-padR,H-padT-padB);
+  /* নির্দেশকের রঙ বদলের ব্যান্ড (সমতুল্য অঞ্চল) — সীমানা ও লেবেলসহ */
   var band=t.indicator==='phenol'?[8.2,10]:[3.1,4.4];
-  ctx.fillStyle=t.indicator==='phenol'?'rgba(244,114,182,0.18)':'rgba(249,115,22,0.20)';
+  var bandName=t.indicator==='phenol'?'ফেনলফথ্যালিনের রঙ বদলের পরিসর':'মিথাইল অরেঞ্জের রঙ বদলের পরিসর';
+  ctx.fillStyle=t.indicator==='phenol'?'rgba(244,114,182,0.32)':'rgba(249,115,22,0.34)';
   ctx.fillRect(padL,Y(band[1]),W-padL-padR,Y(band[0])-Y(band[1]));
-  /* গ্রিড ও অক্ষ */
-  ctx.strokeStyle='#ddd6fe';ctx.fillStyle='#3730a3';ctx.lineWidth=1;
-  ctx.font='16px system-ui,sans-serif';ctx.textAlign='right';
-  [0,3.5,7,10.5,14].forEach(function(ph){
+  ctx.strokeStyle=t.indicator==='phenol'?'#db2777':'#ea580c';
+  ctx.setLineDash([6,4]);ctx.lineWidth=1.6;
+  [band[0],band[1]].forEach(function(ph){
     ctx.beginPath();ctx.moveTo(padL,Y(ph));ctx.lineTo(W-padR,Y(ph));ctx.stroke();
-    ctx.fillText(String(ph),padL-8,Y(ph)+4);
   });
-  ctx.textAlign='center';
-  [0,10,20,30,40,50].forEach(function(v){
+  ctx.setLineDash([]);
+  /* গ্রিড: প্রধান রেখা গাঢ়, মাঝের রেখা হালকা কিন্তু স্পষ্ট */
+  ctx.font='bold 15px system-ui,sans-serif';
+  for(var ph=0;ph<=14;ph+=1){
+    var majorY=(ph%2===0);
+    ctx.strokeStyle=majorY?'#b79ced':'#ddd0f7';ctx.lineWidth=majorY?1.4:1;
+    ctx.beginPath();ctx.moveTo(padL,Y(ph));ctx.lineTo(W-padR,Y(ph));ctx.stroke();
+    if(majorY){ctx.fillStyle='#312e81';ctx.textAlign='right';ctx.fillText(labBn(ph),padL-10,Y(ph)+5);}
+  }
+  for(var v=0;v<=50;v+=5){
+    var majorX=(v%10===0);
+    ctx.strokeStyle=majorX?'#b79ced':'#ddd0f7';ctx.lineWidth=majorX?1.4:1;
     ctx.beginPath();ctx.moveTo(X(v),padT);ctx.lineTo(X(v),H-padB);ctx.stroke();
-    ctx.fillText(String(v),X(v),H-padB+20);
-  });
-  ctx.strokeStyle='#7c3aed';ctx.lineWidth=2;
+    if(majorX){ctx.fillStyle='#312e81';ctx.textAlign='center';ctx.fillText(labBn(v),X(v),H-padB+22);}
+  }
+  /* অক্ষ ও শিরোনাম */
+  ctx.strokeStyle='#5b21b6';ctx.lineWidth=2.6;
   ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,H-padB);ctx.lineTo(W-padR,H-padB);ctx.stroke();
-  ctx.fillStyle='#4c1d95';ctx.font='bold 17px system-ui,sans-serif';
-  ctx.fillText('যোগ করা NaOH (mL)',(padL+W-padR)/2,H-8);
-  ctx.save();ctx.translate(16,(padT+H-padB)/2);ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#4c1d95';ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';
+  ctx.fillText('যোগ করা NaOH (mL)',(padL+W-padR)/2,H-12);
+  ctx.save();ctx.translate(24,(padT+H-padB)/2);ctx.rotate(-Math.PI/2);
   ctx.fillText('pH',0,0);ctx.restore();
-  /* pH 7 রেখা */
-  ctx.strokeStyle='rgba(22,163,74,0.55)';ctx.setLineDash([5,5]);ctx.lineWidth=1.5;
+  ctx.textAlign='left';ctx.font='bold 16px system-ui,sans-serif';
+  ctx.fillText('pH বক্ররেখা',padL,22);
+  /* pH ৭ রেখা ও তার লেবেল */
+  ctx.strokeStyle='#16a34a';ctx.setLineDash([7,5]);ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(padL,Y(7));ctx.lineTo(W-padR,Y(7));ctx.stroke();
   ctx.setLineDash([]);
+  ctx.font='bold 14px system-ui,sans-serif';
+  var eqLabel='pH ৭ — সমতুল্য বিন্দু';
+  var eqW=ctx.measureText(eqLabel).width+16;
+  ctx.fillStyle='rgba(240,253,244,.95)';
+  ctx.fillRect(W-padR-eqW-6,Y(7)-26,eqW,21);
+  ctx.strokeStyle='#16a34a';ctx.lineWidth=1.2;ctx.strokeRect(W-padR-eqW-6,Y(7)-26,eqW,21);
+  ctx.fillStyle='#14532d';ctx.textAlign='center';
+  ctx.fillText(eqLabel,W-padR-eqW/2-6,Y(7)-11);
+  /* ব্যান্ডের লেবেল (সাদা পিলের উপর গাঢ় লেখা, ব্যান্ডের ভিতরে ডানদিকে) */
+  var bandLabel=bandName+' (pH '+labBn(band[0])+'–'+labBn(band[1])+')';
+  ctx.font='bold 14px system-ui,sans-serif';
+  var bw=ctx.measureText(bandLabel).width+18;
+  var bx=W-padR-bw-8, by=(Y(band[0])+Y(band[1]))/2-12;
+  ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(bx,by,bw,24);
+  ctx.strokeStyle=t.indicator==='phenol'?'#db2777':'#ea580c';ctx.lineWidth=1.4;ctx.strokeRect(bx,by,bw,24);
+  ctx.fillStyle='#4c1d95';ctx.textAlign='center';
+  ctx.fillText(bandLabel,bx+bw/2,by+17);
   /* রেকর্ড করা বিন্দুর বক্ররেখা */
   var pts=t.points.length?t.points:[[0,labTitPH(0)]];
-  ctx.strokeStyle='#db2777';ctx.lineWidth=3;ctx.lineJoin='round';
+  ctx.strokeStyle='#db2777';ctx.lineWidth=3.4;ctx.lineJoin='round';ctx.lineCap='round';
   ctx.beginPath();
   pts.forEach(function(p,i){if(i===0)ctx.moveTo(X(p[0]),Y(p[1]));else ctx.lineTo(X(p[0]),Y(p[1]));});
   ctx.stroke();
-  ctx.fillStyle='#7c3aed';
-  pts.forEach(function(p){ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),3.5,0,Math.PI*2);ctx.fill();});
+  pts.forEach(function(p){
+    ctx.fillStyle='#7c3aed';ctx.strokeStyle='#fff';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),4,0,Math.PI*2);ctx.fill();ctx.stroke();
+  });
   var last=pts[pts.length-1];
-  ctx.fillStyle='#db2777';
-  ctx.beginPath();ctx.arc(X(last[0]),Y(last[1]),6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#db2777';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(X(last[0]),Y(last[1]),6.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  /* বর্তমান pH-এর লেবেল, কিনারা থেকে ভিতরে রাখা */
+  ctx.font='bold 14px system-ui,sans-serif';
+  var curLabel='pH '+labNum(last[1],2);
+  var cw=ctx.measureText(curLabel).width+14;
+  var cxp=Math.min(Math.max(X(last[0])+10,padL+4),W-padR-cw-4);
+  var cyp=Math.max(padT+4,Y(last[1])-30);
+  ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(cxp,cyp,cw,22);
+  ctx.strokeStyle='#db2777';ctx.lineWidth=1.3;ctx.strokeRect(cxp,cyp,cw,22);
+  ctx.fillStyle='#9d174d';ctx.textAlign='center';
+  ctx.fillText(curLabel,cxp+cw/2,cyp+16);
   if(t.endpointVol!=null){
-    ctx.strokeStyle='rgba(22,163,74,0.8)';ctx.setLineDash([4,4]);ctx.lineWidth=2;
+    ctx.strokeStyle='#16a34a';ctx.setLineDash([5,4]);ctx.lineWidth=2.2;
     ctx.beginPath();ctx.moveTo(X(t.endpointVol),padT);ctx.lineTo(X(t.endpointVol),H-padB);ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle='#166534';ctx.font='bold 16px system-ui,sans-serif';
-    ctx.fillText('এন্ডপয়েন্ট '+labNum(t.endpointVol,2)+' mL',Math.min(X(t.endpointVol)+54,W-70),padT+16);
+    ctx.font='bold 14px system-ui,sans-serif';
+    var epLabel='এন্ডপয়েন্ট '+labNum(t.endpointVol,2)+' mL';
+    var ew=ctx.measureText(epLabel).width+16;
+    var ex=Math.min(Math.max(X(t.endpointVol)-ew/2,padL+4),W-padR-ew-4);
+    ctx.fillStyle='rgba(240,253,244,.96)';ctx.fillRect(ex,padT+6,ew,23);
+    ctx.strokeStyle='#16a34a';ctx.lineWidth=1.3;ctx.strokeRect(ex,padT+6,ew,23);
+    ctx.fillStyle='#14532d';ctx.textAlign='center';
+    ctx.fillText(epLabel,ex+ew/2,padT+22);
   }
 }
 
@@ -734,24 +891,91 @@ function labFindReaction(a,b){
 }
 function labMixOptions(selected){
   return labReagents.map(function(r){
-    return '<option value="'+r.id+'"'+(r.id===selected?' selected':'')+'>'+labE(r.name)+' — '+labE(r.formula)+'</option>';
+    return '<option value="'+r.id+'"'+(r.id===selected?' selected':'')+'>'+labE(labFmtPlain(r.name))+' — '+labE(labFmtPlain(r.formula))+'</option>';
   }).join('');
 }
+/* প্রতিটি বিকারকের নিজস্ব স্পষ্ট রঙ (বর্ণহীনগুলোতেও আলাদা হালকা আভা) */
+function labReagentVisual(r){
+  var map={
+    hcl:['#7dd3fc','liquid'],h2so4:['#67e8f9','liquid'],naoh:['#a5b4fc','liquid'],
+    nh4oh:['#c4b5fd','liquid'],agno3:['#e2e8f0','liquid'],bacl2:['#dbeafe','liquid'],
+    pbno3:['#e7e5e4','liquid'],fecl3:['#d97706','liquid'],cuso4:['#2563eb','liquid'],
+    znso4:['#bae6fd','liquid'],na2co3:['#a5f3fc','liquid'],nahco3:['#d9f99d','liquid'],
+    caco3:['#d6d3d1','solid'],limewater:['#6ee7b7','liquid'],k2cr2o7:['#ea580c','liquid'],
+    kmno4:['#9333ea','liquid'],feso4:['#4ade80','liquid'],ki:['#fde68a','liquid'],
+    kscn:['#fef08a','liquid'],k4fec:['#facc15','liquid'],nh4cl:['#e0e7ff','liquid'],
+    zn:['#94a3b8','solid'],mg:['#cbd5e1','solid'],cu:['#ea580c','solid'],
+    vinegar:['#fde047','liquid'],h2o2:['#93c5fd','liquid'],starch:['#f1f5f9','liquid'],
+    benedict:['#0284c7','liquid'],nacl:['#e2e8f0','liquid'],cacl2:['#a5f3fc','liquid']
+  };
+  return map[r.id]||[r.color,'liquid'];
+}
+function labBoostColor(c){
+  return String(c||'').replace(/rgba\(([^)]+),([0-9.]+)\)/,function(m,rgb,a){
+    return 'rgba('+rgb+','+Math.max(parseFloat(a),0.88)+')';
+  });
+}
+/* রিমসহ টেস্টটিউব: তরলের পৃষ্ঠ, কাচের ঝিলিক; অধঃক্ষেপে তলানি, গ্যাসে বুদবুদ,
+   কঠিনে টুকরো। empty=true হলে খালি টিউব (ফলাফলের অপেক্ষমাণ অবস্থা)। */
+function labTubeSVG(uid,color,kind){
+  var clip='labTubeClip'+uid;
+  var inner='';
+  if(kind==='empty'){
+    inner='<text x="46" y="94" text-anchor="middle" font-size="30" font-weight="800" fill="#c4b5fd">?</text>';
+  }else if(kind==='solid'){
+    inner='<g clip-path="url(#'+clip+')">'+
+      '<ellipse cx="46" cy="140" rx="34" ry="16" fill="'+color+'"/>'+
+      '<circle cx="30" cy="132" r="9" fill="'+color+'" stroke="rgba(71,85,105,.55)" stroke-width="1.5"/>'+
+      '<circle cx="48" cy="126" r="11" fill="'+color+'" stroke="rgba(71,85,105,.55)" stroke-width="1.5"/>'+
+      '<circle cx="64" cy="134" r="8" fill="'+color+'" stroke="rgba(71,85,105,.55)" stroke-width="1.5"/></g>';
+  }else{
+    inner='<g clip-path="url(#'+clip+')">'+
+      '<rect x="10" y="68" width="72" height="90" fill="'+color+'"/>';
+    if(kind==='ppt'){
+      inner+='<rect x="10" y="130" width="72" height="28" fill="rgba(100,116,139,.38)"/>';
+      [[26,138],[40,146],[54,136],[66,144],[34,150],[60,151]].forEach(function(d){
+        inner+='<circle cx="'+d[0]+'" cy="'+d[1]+'" r="3" fill="rgba(71,85,105,.65)"/>';
+      });
+    }
+    if(kind==='gas'){
+      [[30,118,4],[44,100,5],[58,122,3.5],[38,84,3],[62,92,4.5],[50,132,3]].forEach(function(b){
+        inner+='<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+b[2]+'" fill="rgba(255,255,255,.8)" stroke="rgba(76,29,149,.3)"/>';
+      });
+    }
+    inner+='</g><ellipse cx="46" cy="68" rx="33" ry="6" fill="'+color+'" stroke="rgba(76,29,149,.4)" stroke-width="1.4"/>';
+  }
+  return '<svg class="lab-tube-svg" viewBox="0 0 92 168" role="img" aria-label="টেস্টটিউব">'+
+    '<defs><clipPath id="'+clip+'"><path d="M12 16 V114 C12 140 26 156 46 156 C66 156 80 140 80 114 V16 Z"/></clipPath></defs>'+
+    '<path d="M12 16 V114 C12 140 26 156 46 156 C66 156 80 140 80 114 V16" fill="rgba(237,233,254,.35)" '+
+      'stroke="#7c3aed" stroke-width="3"'+(kind==='empty'?' stroke-dasharray="6 5"':'')+'/>'+
+    inner+
+    '<line x1="23" y1="34" x2="23" y2="116" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-linecap="round"/>'+
+    '<ellipse cx="46" cy="16" rx="37" ry="8" fill="rgba(255,255,255,.55)" stroke="#7c3aed" stroke-width="3"'+(kind==='empty'?' stroke-dasharray="6 5"':'')+'/>'+
+    '<ellipse cx="46" cy="16" rx="29" ry="4.5" fill="none" stroke="rgba(124,58,237,.45)" stroke-width="1.6"/>'+
+    '</svg>';
+}
+
 function labRenderMixing(box){
   var m=labState.mix;
   var ra=labReagentById(m.a),rb=labReagentById(m.b);
-  var html='<div class="lab-card"><h3>বিকারক মেশানো ('+labReagents.length+'টি বিকারক, '+(labReagents.length*(labReagents.length-1)/2)+'টি জোড়া)</h3>'+
+  var va=labReagentVisual(ra),vb=labReagentVisual(rb);
+  var resKind='empty',resColor='transparent';
+  if(m.result){
+    resColor=labBoostColor(m.result[3]);
+    resKind=m.result[2].indexOf('ppt')>=0?'ppt':(m.result[2].indexOf('gas')>=0?'gas':'liquid');
+  }
+  var html='<div class="lab-card"><h3>বিকারক মেশানো ('+labBn(labReagents.length)+'টি বিকারক, '+labBn(labReagents.length*(labReagents.length-1)/2)+'টি জোড়া)</h3>'+
     '<p>দুটি বিকারক বেছে "মেশান" চাপুন। সব জোড়ার জন্যই লঘু দ্রবণে কক্ষ-তাপমাত্রার প্রত্যাশিত পর্যবেক্ষণ, সমীকরণ (প্রযোজ্য হলে) এবং অধঃক্ষেপ/গ্যাস/রঙ বদল দেখানো হবে।</p>'+
     '<div class="lab-grid2">'+
     '<label class="lab-label">বিকারক ১<br><select class="lab-select" id="labMixA" onchange="labMixChange()">'+labMixOptions(m.a)+'</select></label>'+
     '<label class="lab-label">বিকারক ২<br><select class="lab-select" id="labMixB" onchange="labMixChange()">'+labMixOptions(m.b)+'</select></label>'+
     '</div>'+
     '<div class="lab-tubes">'+
-      '<div><div class="lab-tube"><div class="lab-tube-fill" style="background:'+ra.color+'"></div></div><div class="lab-cap">'+labE(ra.formula)+'</div></div>'+
+      '<div class="lab-tube-col">'+labTubeSVG('A',va[0],va[1])+'<div class="lab-cap">'+labFmt(ra.formula)+'</div></div>'+
       '<div class="lab-plus">+</div>'+
-      '<div><div class="lab-tube"><div class="lab-tube-fill" style="background:'+rb.color+'"></div></div><div class="lab-cap">'+labE(rb.formula)+'</div></div>'+
+      '<div class="lab-tube-col">'+labTubeSVG('B',vb[0],vb[1])+'<div class="lab-cap">'+labFmt(rb.formula)+'</div></div>'+
       '<div class="lab-plus">→</div>'+
-      '<div><div class="lab-tube"><div class="lab-tube-fill" style="background:'+(m.result?m.result[3]:'rgba(226,232,240,0.6)')+'"></div></div><div class="lab-cap">ফলাফল</div></div>'+
+      '<div class="lab-tube-col">'+labTubeSVG('R',resColor,resKind)+'<div class="lab-cap">ফলাফল'+(m.result?'':'<small>মেশানো হয়নি</small>')+'</div></div>'+
     '</div>'+
     '<div class="lab-row">'+
       '<button class="lab-btn" onclick="labMixNow()">⚗️ মেশান</button>'+
@@ -760,16 +984,18 @@ function labRenderMixing(box){
     '</div>'+
     '<div class="lab-row"><span class="lab-label">জনপ্রিয় জোড়া:</span>'+
       [['fecl3','kscn','FeCl3 + KSCN'],['pbno3','ki','Pb(NO3)2 + KI'],['hcl','na2co3','HCl + Na2CO3'],['cuso4','nh4oh','CuSO4 + NH4OH'],['agno3','nacl','AgNO3 + NaCl'],['zn','cuso4','Zn + CuSO4']].map(function(p){
-        return '<button class="lab-btn2" onclick="labMixPreset(\''+p[0]+'\',\''+p[1]+'\')">'+labE(p[2])+'</button>';
+        return '<button class="lab-btn2" onclick="labMixPreset(\''+p[0]+'\',\''+p[1]+'\')">'+labFmt(p[2])+'</button>';
       }).join('')+
     '</div>';
   if(m.result){
     var r=m.result;
-    html+='<div class="lab-result"><b>পর্যবেক্ষণ:</b> '+labE(r[0])+'</div>';
-    if(r[1]&&r[1]!=='—')html+='<div class="lab-eq">'+labE(r[1])+'</div>';
+    html+='<div class="lab-result"><b>পর্যবেক্ষণ:</b> '+labFmt(r[0])+'</div>';
+    if(r[1]&&r[1]!=='—')html+='<div class="lab-eq">'+labFmt(r[1])+'</div>';
     html+='<p>'+r[2].split(',').map(function(t){
       return '<span class="lab-badge">'+labE(labTypeNames[t]||t)+'</span>';
     }).join('')+'</p>';
+  }else{
+    html+='<div class="lab-empty">এখনো মেশানো হয়নি — উপরে দুটি বিকারক বেছে <b>“মেশান”</b> চাপুন।<br>পর্যবেক্ষণ, সমীকরণ ও ফলাফলের রঙ এখানে আসবে।</div>';
   }
   if(ra.hazard||rb.hazard){
     html+='<p class="lab-small">⚠️ সতর্কতা: নির্বাচিত বিকারকের মধ্যে ক্ষয়কারী/বিষাক্ত পদার্থ আছে (যেমন অম্ল, ক্ষার, লেড/সিলভার লবণ, ডাইক্রোমেট)। বাস্তব ল্যাবে সুরক্ষা চশমা ও গ্লাভস পরুন, মুখে/ত্বকে লাগাবেন না, বর্জ্য নির্দিষ্ট পাত্রে ফেলুন।</p>';
@@ -915,22 +1141,22 @@ function labRenderUnknown(box){
   if(!labState.unk)labState.unk=labUnkFresh(false);
   var u=labState.unk,salt=labUnkSalt();
   var html='<div class="lab-card"><h3>🔍 অজ্ঞাত লবণ শনাক্তকরণ</h3>'+
-    '<p>একটি অজ্ঞাত লবণের নমুনা দেওয়া হয়েছে: <b>'+labE(salt.look)+'</b>। পরীক্ষা বেছে পর্যবেক্ষণ দেখুন, তারপর লবণটি অনুমান করুন। <b>কম পরীক্ষায় সঠিক উত্তর দিলে বেশি পয়েন্ট!</b></p>'+
+    '<p>একটি অজ্ঞাত লবণের নমুনা দেওয়া হয়েছে: <b>'+labFmt(salt.look)+'</b>। পরীক্ষা বেছে পর্যবেক্ষণ দেখুন, তারপর লবণটি অনুমান করুন। <b>কম পরীক্ষায় সঠিক উত্তর দিলে বেশি পয়েন্ট!</b></p>'+
     '<div class="lab-readouts">'+
-      '<div class="lab-readout"><small>স্কোর</small><b>'+u.score+'</b></div>'+
-      '<div class="lab-readout"><small>রাউন্ড</small><b>'+u.rounds+'</b></div>'+
-      '<div class="lab-readout"><small>সঠিক শনাক্ত</small><b>'+u.solvedCount+'</b></div>'+
-      '<div class="lab-readout"><small>এই রাউন্ডে পরীক্ষা</small><b>'+u.used.length+' / '+labUnknownTests.length+'</b></div>'+
+      '<div class="lab-readout"><small>স্কোর</small><b>'+labBn(u.score)+'</b></div>'+
+      '<div class="lab-readout"><small>রাউন্ড</small><b>'+labBn(u.rounds)+'</b></div>'+
+      '<div class="lab-readout"><small>সঠিক শনাক্ত</small><b>'+labBn(u.solvedCount)+'</b></div>'+
+      '<div class="lab-readout"><small>এই রাউন্ডে পরীক্ষা</small><b>'+labBn(u.used.length)+' / '+labBn(labUnknownTests.length)+'</b></div>'+
     '</div>'+
     '<h4>পরীক্ষা বেছে নিন</h4><div class="lab-row">'+
     labUnknownTests.map(function(t){
       var done=u.used.indexOf(t.id)>=0;
       var locked=done||u.solved||u.revealed;
-      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labUnkTest(\''+t.id+'\')"'+(locked?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labE(t.name)+'</button>';
+      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labUnkTest(\''+t.id+'\')"'+(locked?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labFmt(t.name)+'</button>';
     }).join('')+'</div>';
   if(u.log.length){
     html+='<h4>পর্যবেক্ষণের খাতা</h4>'+u.log.map(function(entry){
-      return '<div class="lab-result"><b>'+labE(entry.test)+':</b> '+labE(entry.obs)+'</div>';
+      return '<div class="lab-result"><b>'+labFmt(entry.test)+':</b> '+labFmt(entry.obs)+'</div>';
     }).join('');
   }else{
     html+='<p class="lab-small">এখনো কোনো পরীক্ষা করা হয়নি। প্রথমে লঘু HCl আর NaOH দিয়ে শুরু করা ভালো কৌশল।</p>';
@@ -939,11 +1165,11 @@ function labRenderUnknown(box){
     labUnknownSalts.map(function(s){
       var eliminated=(u.wrong||[]).indexOf(s.id)>=0;
       var locked=eliminated||u.solved||u.revealed;
-      return '<button class="lab-btn2" onclick="labUnkGuess(\''+s.id+'\')"'+(locked?' disabled style="opacity:.5"':'')+'>'+(eliminated?'✗ ':'')+labE(s.formula)+'<br><small>'+labE(s.name)+'</small></button>';
+      return '<button class="lab-btn2" onclick="labUnkGuess(\''+s.id+'\')"'+(locked?' disabled style="opacity:.5"':'')+'>'+(eliminated?'✗ ':'')+labFmt(s.formula)+'<br><small>'+labE(s.name)+'</small></button>';
     }).join('')+'</div>';
-  if(u.feedback)html+='<div class="lab-result '+labE(u.feedbackClass)+'">'+labE(u.feedback)+'</div>';
+  if(u.feedback)html+='<div class="lab-result '+labE(u.feedbackClass)+'">'+labFmt(u.feedback)+'</div>';
   if(u.solved||u.revealed){
-    html+='<div class="lab-result lab-ok"><b>ব্যাখ্যা:</b> '+labE(salt.explain)+'</div>';
+    html+='<div class="lab-result lab-ok"><b>ব্যাখ্যা:</b> '+labFmt(salt.explain)+'</div>';
   }
   html+='<div class="lab-row">'+
     '<button class="lab-btn" onclick="labUnkNew()">🎲 নতুন অজ্ঞাত লবণ</button>'+
@@ -1022,24 +1248,24 @@ var labSubstances=[
 ];
 function labRenderCalc(box){
   box.innerHTML=
-  '<div class="lab-card"><h3>🧮 লঘুকরণ ক্যালকুলেটর (M1V1 = M2V2)</h3>'+
+  '<div class="lab-card"><h3>🧮 লঘুকরণ ক্যালকুলেটর (M<sub>1</sub>V<sub>1</sub> = M<sub>2</sub>V<sub>2</sub>)</h3>'+
   '<p>চারটি মানের মধ্যে <b>যেকোনো একটি ঘর খালি</b> রাখুন — সেটিই হিসাব করে দেওয়া হবে। M = মোলার ঘনমাত্রা (mol/L), V = আয়তন (mL বা L, দুই পাশে একই একক)।</p>'+
-  '<div class="lab-eq">M1 × V1 = M2 × V2</div>'+
+  '<div class="lab-eq">M<sub>1</sub> × V<sub>1</sub> = M<sub>2</sub> × V<sub>2</sub></div>'+
   '<div class="lab-grid2">'+
-    '<label class="lab-label">M1 — প্রাথমিক ঘনমাত্রা (mol/L)<br><input class="lab-input" id="labCalcM1" type="number" step="any" min="0" placeholder="যেমন 1.0"></label>'+
-    '<label class="lab-label">V1 — প্রাথমিক আয়তন<br><input class="lab-input" id="labCalcV1" type="number" step="any" min="0" placeholder="খালি রাখতে পারেন"></label>'+
-    '<label class="lab-label">M2 — কাঙ্ক্ষিত ঘনমাত্রা (mol/L)<br><input class="lab-input" id="labCalcM2" type="number" step="any" min="0" placeholder="যেমন 0.1"></label>'+
-    '<label class="lab-label">V2 — কাঙ্ক্ষিত আয়তন<br><input class="lab-input" id="labCalcV2" type="number" step="any" min="0" placeholder="যেমন 250"></label>'+
+    '<label class="lab-label">M<sub>1</sub> — প্রাথমিক ঘনমাত্রা (mol/L)<br><input class="lab-input" id="labCalcM1" type="number" step="any" min="0" placeholder="যেমন 1.0"></label>'+
+    '<label class="lab-label">V<sub>1</sub> — প্রাথমিক আয়তন<br><input class="lab-input" id="labCalcV1" type="number" step="any" min="0" placeholder="খালি রাখতে পারেন"></label>'+
+    '<label class="lab-label">M<sub>2</sub> — কাঙ্ক্ষিত ঘনমাত্রা (mol/L)<br><input class="lab-input" id="labCalcM2" type="number" step="any" min="0" placeholder="যেমন 0.1"></label>'+
+    '<label class="lab-label">V<sub>2</sub> — কাঙ্ক্ষিত আয়তন<br><input class="lab-input" id="labCalcV2" type="number" step="any" min="0" placeholder="যেমন 250"></label>'+
   '</div>'+
   '<div class="lab-row"><button class="lab-btn" onclick="labCalcDilution()">হিসাব করুন</button></div>'+
   '<div id="labCalcDilOut"></div>'+
-  '<p class="lab-small">উদাহরণ: 1.0 M দ্রবণ থেকে 250 mL 0.1 M দ্রবণ বানাতে V1 খালি রেখে M1=1.0, M2=0.1, V2=250 দিন।</p>'+
+  '<p class="lab-small">উদাহরণ: ১.০ M দ্রবণ থেকে ২৫০ mL ০.১ M দ্রবণ বানাতে V<sub>1</sub> খালি রেখে M<sub>1</sub>=১.০, M<sub>2</sub>=০.১, V<sub>2</sub>=২৫০ দিন।</p>'+
   '</div>'+
   '<div class="lab-card"><h3>⚖️ নির্দিষ্ট মোলারিটির দ্রবণের জন্য প্রয়োজনীয় ভর</h3>'+
   '<div class="lab-eq">ভর (g) = মোলারিটি (mol/L) × আয়তন (L) × মোলার ভর (g/mol)</div>'+
   '<div class="lab-grid2">'+
     '<label class="lab-label">পদার্থ<br><select class="lab-select" id="labCalcSub" onchange="labCalcSubChange()">'+
-      labSubstances.map(function(s,i){return '<option value="'+i+'">'+labE(s[0])+'</option>';}).join('')+
+      labSubstances.map(function(s,i){return '<option value="'+i+'">'+labE(labFmtPlain(s[0]))+'</option>';}).join('')+
     '</select></label>'+
     '<label class="lab-label">মোলার ভর (g/mol)<br><input class="lab-input" id="labCalcMM" type="number" step="any" min="0" value="'+labSubstances[0][1]+'"></label>'+
     '<label class="lab-label">কাঙ্ক্ষিত মোলারিটি (mol/L)<br><input class="lab-input" id="labCalcMolarity" type="number" step="any" min="0" placeholder="যেমন 0.1"></label>'+
@@ -1048,15 +1274,15 @@ function labRenderCalc(box){
   '</div>'+
   '<div class="lab-row"><button class="lab-btn" onclick="labCalcMass()">ভর বের করুন</button></div>'+
   '<div id="labCalcMassOut"></div>'+
-  '<p class="lab-small">পদ্ধতি: হিসাব করা ভর নির্ভুলভাবে ওজন করে আয়তনমাপক ফ্লাস্কে দ্রবীভূত করুন, তারপর দাগ পর্যন্ত পাতিত পানি যোগ করুন। স্ফটিক পানিযুক্ত লবণে (যেমন CuSO4·5H2O) মোলার ভরে স্ফটিক পানির ভরও ধরতে হয়।</p>'+
+  '<p class="lab-small">পদ্ধতি: হিসাব করা ভর নির্ভুলভাবে ওজন করে আয়তনমাপক ফ্লাস্কে দ্রবীভূত করুন, তারপর দাগ পর্যন্ত পাতিত পানি যোগ করুন। স্ফটিক পানিযুক্ত লবণে (যেমন CuSO<sub>4</sub>·5H<sub>2</sub>O) মোলার ভরে স্ফটিক পানির ভরও ধরতে হয়।</p>'+
   '</div>'+
   '<div class="lab-card"><h3>🧪 মোলার ভর ক্যালকুলেটর</h3>'+
-  '<p>যেকোনো সংকেত লিখুন — বন্ধনী ও স্ফটিক পানিসহ। যেমন: H2SO4, Ca(OH)2, K4[Fe(CN)6], CuSO4·5H2O, FeSO4·(NH4)2SO4·6H2O</p>'+
+  '<p>যেকোনো সংকেত লিখুন — বন্ধনী ও স্ফটিক পানিসহ। যেমন: H<sub>2</sub>SO<sub>4</sub>, Ca(OH)<sub>2</sub>, K<sub>4</sub>[Fe(CN)<sub>6</sub>], CuSO<sub>4</sub>·5H<sub>2</sub>O, FeSO<sub>4</sub>·(NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub>·6H<sub>2</sub>O</p>'+
   '<div class="lab-row"><input class="lab-input" id="labMMFormula" style="flex:1 1 220px;width:auto" placeholder="যেমন CuSO4·5H2O">'+
   '<button class="lab-btn" onclick="labCalcMolarMass()">মোলার ভর বের করুন</button></div>'+
   '<div id="labMMOut"></div></div>'+
   '<div class="lab-card"><h3>📊 শতকরা ঘনমাত্রা (% w/v) ও ppm</h3>'+
-  '<div class="lab-eq">% (w/v) = দ্রাবের ভর (g) / দ্রবণের আয়তন (mL) × 100 · ppm ≈ mg/L (লঘু জলীয় দ্রবণে)</div>'+
+  '<div class="lab-eq">% (w/v) = দ্রাবের ভর (g) / দ্রবণের আয়তন (mL) × ১০০ · ppm ≈ mg/L (লঘু জলীয় দ্রবণে)</div>'+
   '<div class="lab-grid2">'+
     '<label class="lab-label">দ্রাবের ভর (g)<br><input class="lab-input" id="labPctMass" type="number" step="any" min="0" placeholder="যেমন 5"></label>'+
     '<label class="lab-label">দ্রবণের আয়তন (mL)<br><input class="lab-input" id="labPctVol" type="number" step="any" min="0" placeholder="যেমন 250"></label>'+
@@ -1075,7 +1301,7 @@ function labCalcDilution(){
   var M1=labCalcVal('labCalcM1'),V1=labCalcVal('labCalcV1'),M2=labCalcVal('labCalcM2'),V2=labCalcVal('labCalcV2');
   var vals={M1:M1,V1:V1,M2:M2,V2:V2};
   var blanks=Object.keys(vals).filter(function(k){return vals[k]===null;});
-  function show(cls,msg){out.innerHTML='<div class="lab-result '+cls+'">'+labE(msg)+'</div>';}
+  function show(cls,msg){out.innerHTML='<div class="lab-result '+cls+'">'+labFmt(msg)+'</div>';}
   if(Object.keys(vals).some(function(k){return vals[k]!==null&&(!(vals[k]>0));})){
     show('lab-err','সব মান ধনাত্মক সংখ্যা হতে হবে।');return;
   }
@@ -1113,7 +1339,7 @@ function labCalcMass(){
   var mm=labCalcVal('labCalcMM'),molarity=labCalcVal('labCalcMolarity'),vol=labCalcVal('labCalcVol');
   var unitEl=labEl('labCalcVolUnit');
   var unit=unitEl?unitEl.value:'mL';
-  function show(cls,msg){out.innerHTML='<div class="lab-result '+cls+'">'+labE(msg)+'</div>';}
+  function show(cls,msg){out.innerHTML='<div class="lab-result '+cls+'">'+labFmt(msg)+'</div>';}
   if(!(mm>0)||!(molarity>0)||!(vol>0)){
     show('lab-err','মোলার ভর, মোলারিটি ও আয়তন — তিনটিই ধনাত্মক সংখ্যা দিন।');return;
   }
@@ -1189,13 +1415,13 @@ function labCalcMolarMass(){
   var out=labEl('labMMOut');if(!out)return;
   var f=(labEl('labMMFormula')||{}).value||'';
   var r=labMolarMass(f);
-  if(r.error){out.innerHTML='<div class="lab-result lab-err">'+labE(r.error)+'</div>';return;}
+  if(r.error){out.innerHTML='<div class="lab-result lab-err">'+labFmt(r.error)+'</div>';return;}
   var pct=Object.keys(r.counts).map(function(el){
     return el+' '+labNum(labAtomicMass[el]*r.counts[el]/r.mass*100,1)+'%';
   }).join(' · ');
-  out.innerHTML='<div class="lab-result lab-ok">✅ '+labE(f.trim())+' এর মোলার ভর ≈ '+labNum(r.mass,2)+' g/mol\n'+
-    'ভাগে ভাগে: '+labE(r.parts.join(' + '))+' = '+labNum(r.mass,3)+' g/mol\n'+
-    'ভর অনুযায়ী শতকরা সংযুতি: '+labE(pct)+'</div>';
+  out.innerHTML='<div class="lab-result lab-ok">✅ '+labFmt(f.trim())+' এর মোলার ভর ≈ '+labNum(r.mass,2)+' g/mol\n'+
+    'ভাগে ভাগে: '+labFmt(r.parts.join(' + '))+' = '+labNum(r.mass,3)+' g/mol\n'+
+    'ভর অনুযায়ী শতকরা সংযুতি: '+labFmt(pct)+'</div>';
 }
 function labCalcPercent(){
   var out=labEl('labPctOut');if(!out)return;
@@ -1249,9 +1475,9 @@ function labNoteRenderList(){
     list.innerHTML='<p class="lab-small">এখনো কোনো নোট নেই। উপরে প্রথম নোটটি লিখুন।</p>';return;
   }
   if(!shown.length){
-    list.innerHTML='<p class="lab-small">খোঁজার সঙ্গে মিলে এমন নোট পাওয়া যায়নি ('+notes.length+'টি নোট আছে)।</p>';return;
+    list.innerHTML='<p class="lab-small">খোঁজার সঙ্গে মিলে এমন নোট পাওয়া যায়নি ('+labBn(notes.length)+'টি নোট আছে)।</p>';return;
   }
-  list.innerHTML='<p class="lab-small">মোট '+notes.length+'টি নোট'+(q?' — '+shown.length+'টি দেখানো হচ্ছে':'')+'</p>'+
+  list.innerHTML='<p class="lab-small">মোট '+labBn(notes.length)+'টি নোট'+(q?' — '+labBn(shown.length)+'টি দেখানো হচ্ছে':'')+'</p>'+
     shown.map(function(n){
       var d=new Date(n.date);
       var dateStr=isNaN(d.getTime())?String(n.date||''):d.toLocaleString('bn-BD');
@@ -1334,7 +1560,7 @@ function labNoteExport(){
     document.body.appendChild(a);a.click();
     document.body.removeChild(a);
     setTimeout(function(){URL.revokeObjectURL(url);},1000);
-    if(msg)msg.textContent='✅ '+notes.length+'টি নোট ডাউনলোড হয়েছে।';
+    if(msg)msg.textContent='✅ '+labBn(notes.length)+'টি নোট ডাউনলোড হয়েছে।';
   }catch(e){
     if(msg)msg.textContent='ডাউনলোড করা যায়নি — নোটগুলো কপি করে রাখুন।';
   }
@@ -1690,24 +1916,24 @@ function labRadicalPanel(p){
   if(!r||r.kind!==kind){r=labRadicalFresh(kind);labState.prac.radical=r;}
   var data=labRadicalData[kind];
   var sample=data.options[r.idx];
-  var html='<h4>🎲 নিজে চেষ্টা করুন: অজ্ঞাত নমুনা ('+labE(data.label)+')</h4>'+
-    '<div class="lab-result">নমুনা: <b>'+labE(sample.look)+'</b>। পরীক্ষা বেছে পর্যবেক্ষণ দেখুন, তারপর মূলকটি অনুমান করুন। "নতুন অজ্ঞাত নমুনা" চাপলে নমুনা বদলে যাবে।</div>'+
+  var html='<h4>🎲 নিজে চেষ্টা করুন: অজ্ঞাত নমুনা ('+labFmt(data.label)+')</h4>'+
+    '<div class="lab-result">নমুনা: <b>'+labFmt(sample.look)+'</b>। পরীক্ষা বেছে পর্যবেক্ষণ দেখুন, তারপর মূলকটি অনুমান করুন। "নতুন অজ্ঞাত নমুনা" চাপলে নমুনা বদলে যাবে।</div>'+
     '<div class="lab-row">'+data.tests.map(function(test){
       var done=r.used.indexOf(test[0])>=0;
       var locked=done||r.solved||r.revealed;
-      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labRadicalTest(\''+test[0]+'\')"'+(locked?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labE(test[1])+'</button>';
+      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labRadicalTest(\''+test[0]+'\')"'+(locked?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labFmt(test[1])+'</button>';
     }).join('')+'</div>';
   if(r.log.length){
     html+=r.log.map(function(e){
-      return '<div class="lab-result"><b>'+labE(e.test)+':</b> '+labE(e.obs)+'</div>';
+      return '<div class="lab-result"><b>'+labFmt(e.test)+':</b> '+labFmt(e.obs)+'</div>';
     }).join('');
   }
   html+='<div class="lab-guess-grid">'+data.options.map(function(o){
       var eliminated=r.wrong.indexOf(o.id)>=0;
       var locked=eliminated||r.solved||r.revealed;
-      return '<button class="lab-btn2" onclick="labRadicalGuess(\''+o.id+'\')"'+(locked?' disabled style="opacity:.5"':'')+'>'+(eliminated?'✗ ':'')+labE(o.formula)+'<br><small>'+labE(o.name)+'</small></button>';
+      return '<button class="lab-btn2" onclick="labRadicalGuess(\''+o.id+'\')"'+(locked?' disabled style="opacity:.5"':'')+'>'+(eliminated?'✗ ':'')+labFmt(o.formula)+'<br><small>'+labE(o.name)+'</small></button>';
     }).join('')+'</div>';
-  if(r.feedback)html+='<div class="lab-result '+labE(r.feedbackClass)+'">'+labE(r.feedback)+'</div>';
+  if(r.feedback)html+='<div class="lab-result '+labE(r.feedbackClass)+'">'+labFmt(r.feedback)+'</div>';
   html+='<div class="lab-row"><button class="lab-btn" onclick="labRadicalNew()">🎲 নতুন অজ্ঞাত নমুনা</button>'+
     (!r.solved&&!r.revealed?'<button class="lab-btn2" onclick="labRadicalReveal()">হাল ছাড়লাম, উত্তর দেখুন</button>':'')+'</div>';
   return html;
@@ -1776,25 +2002,25 @@ function labRenderCatalogue(box){
   var done=labPracDoneMap();
   var doneCount=labPracticals.filter(function(p){return done[p.id];}).length;
   var pct=Math.round(doneCount/labPracticals.length*100);
-  box.innerHTML='<div class="lab-card"><h3>📚 সিমুলেশন ল্যাব ক্যাটালগ — প্রথম বর্ষের '+(labPracticals.length+labSimLinks.length)+'টি প্র্যাকটিক্যাল ও সিমুলেশন</h3>'+
-    '<p>'+labPracticals.length+'টি ধাপে-ধাপে গাইডেড প্র্যাকটিক্যাল (উদ্দেশ্য, যন্ত্রপাতি, ধাপ, পর্যবেক্ষণ, হিসাবের প্রশ্ন, ফলাফল, সতর্কতা ও ভাইভা) এবং '+labSimLinks.length+'টি ইন্টার‌অ্যাক্টিভ সিমুলেটরের লিংক। গাইডেড প্র্যাকটিক্যাল শেষ করে "সম্পন্ন" চিহ্নিত করুন — অগ্রগতি এই ব্রাউজারে সংরক্ষিত থাকে।</p>'+
-    '<p><span class="lab-badge lab-done">গাইডেড সম্পন্ন: '+doneCount+' / '+labPracticals.length+' ('+pct+'%)</span></p>'+
+  box.innerHTML='<div class="lab-card"><h3>📚 সিমুলেশন ল্যাব ক্যাটালগ — প্রথম বর্ষের '+labBn(labPracticals.length+labSimLinks.length)+'টি প্র্যাকটিক্যাল ও সিমুলেশন</h3>'+
+    '<p>'+labBn(labPracticals.length)+'টি ধাপে-ধাপে গাইডেড প্র্যাকটিক্যাল (উদ্দেশ্য, যন্ত্রপাতি, ধাপ, পর্যবেক্ষণ, হিসাবের প্রশ্ন, ফলাফল, সতর্কতা ও ভাইভা) এবং '+labBn(labSimLinks.length)+'টি ইন্টার‌অ্যাক্টিভ সিমুলেটরের লিংক। গাইডেড প্র্যাকটিক্যাল শেষ করে "সম্পন্ন" চিহ্নিত করুন — অগ্রগতি এই ব্রাউজারে সংরক্ষিত থাকে।</p>'+
+    '<p><span class="lab-badge lab-done">গাইডেড সম্পন্ন: '+labBn(doneCount)+' / '+labBn(labPracticals.length)+' ('+labBn(pct)+'%)</span></p>'+
     '<div class="lab-progress"><div class="lab-progress-fill" style="width:'+pct+'%"></div></div>'+
     '</div>'+
-    '<h3 style="color:#4c1d95">ধাপে-ধাপে গাইডেড প্র্যাকটিক্যাল ('+labPracticals.length+'টি)</h3>'+
+    '<h3 style="color:#4c1d95">ধাপে-ধাপে গাইডেড প্র্যাকটিক্যাল ('+labBn(labPracticals.length)+'টি)</h3>'+
     '<div class="lab-grid">'+labPracticals.map(function(p,i){
       return '<div class="lab-prac-card" role="button" tabindex="0" onclick="labPracOpen(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();labPracOpen(\''+p.id+'\')}">'+
-        '<span class="lab-badge">'+labE(p.cat)+'</span>'+
+        '<span class="lab-badge">'+labFmt(p.cat)+'</span>'+
         (done[p.id]?'<span class="lab-badge lab-done">✓ সম্পন্ন</span>':'')+
-        '<h3>'+(i+1)+'. '+labE(p.title)+'</h3>'+
-        '<div class="lab-small">'+labE(p.aim)+'</div></div>';
+        '<h3>'+labBn(i+1)+'. '+labFmt(p.title)+'</h3>'+
+        '<div class="lab-small">'+labFmt(p.aim)+'</div></div>';
     }).join('')+'</div>'+
-    '<h3 style="color:#4c1d95;margin-top:22px">ইন্টার‌অ্যাক্টিভ সিমুলেটর ('+labSimLinks.length+'টি)</h3>'+
+    '<h3 style="color:#4c1d95;margin-top:22px">ইন্টার‌অ্যাক্টিভ সিমুলেটর ('+labBn(labSimLinks.length)+'টি)</h3>'+
     '<div class="lab-grid">'+labSimLinks.map(function(l,i){
       return '<div class="lab-prac-card" role="button" tabindex="0" onclick="labOpenLink(\''+l[3]+'\',\''+l[4]+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();labOpenLink(\''+l[3]+'\',\''+l[4]+'\')}">'+
         '<span class="lab-badge">সিমুলেটর</span>'+
-        '<h3>'+(labPracticals.length+i+1)+'. '+labE(l[0]+' '+l[1])+'</h3>'+
-        '<div class="lab-small">'+labE(l[2])+'</div></div>';
+        '<h3>'+labBn(labPracticals.length+i+1)+'. '+labFmt(l[0]+' '+l[1])+'</h3>'+
+        '<div class="lab-small">'+labFmt(l[2])+'</div></div>';
     }).join('')+'</div>';
 }
 function labPracOpen(id){
@@ -1849,34 +2075,34 @@ function labRenderPractical(box,p){
   var calcVal=labState.prac.calcVal[p.id]||'';
   var html='<div class="lab-card">'+
     '<button class="lab-btn2" onclick="labPracBack()">← ক্যাটালগে ফিরুন</button>'+
-    '<h3 style="margin-top:14px">'+labE(p.title)+' '+(done[p.id]?'<span class="lab-badge lab-done">✓ সম্পন্ন</span>':'')+'</h3>'+
-    '<p><span class="lab-badge">'+labE(p.cat)+'</span></p>'+
-    '<h4>🎯 উদ্দেশ্য</h4><p>'+labE(p.aim)+'</p>'+
+    '<h3 style="margin-top:14px">'+labFmt(p.title)+' '+(done[p.id]?'<span class="lab-badge lab-done">✓ সম্পন্ন</span>':'')+'</h3>'+
+    '<p><span class="lab-badge">'+labFmt(p.cat)+'</span></p>'+
+    '<h4>🎯 উদ্দেশ্য</h4><p>'+labFmt(p.aim)+'</p>'+
     '<div class="lab-grid2">'+
-      '<div><h4>🧰 যন্ত্রপাতি</h4><ul class="lab-list">'+p.app.map(function(x){return '<li>'+labE(x)+'</li>';}).join('')+'</ul></div>'+
-      '<div><h4>⚗️ বিকারক</h4><ul class="lab-list">'+p.reag.map(function(x){return '<li>'+labE(x)+'</li>';}).join('')+'</ul></div>'+
+      '<div><h4>🧰 যন্ত্রপাতি</h4><ul class="lab-list">'+p.app.map(function(x){return '<li>'+labFmt(x)+'</li>';}).join('')+'</ul></div>'+
+      '<div><h4>⚗️ বিকারক</h4><ul class="lab-list">'+p.reag.map(function(x){return '<li>'+labFmt(x)+'</li>';}).join('')+'</ul></div>'+
     '</div>'+
-    '<h4>👣 ধাপে ধাপে নির্দেশনা (ধাপ '+(step+1)+' / '+p.steps.length+')</h4>'+
+    '<h4>👣 ধাপে ধাপে নির্দেশনা (ধাপ '+labBn(step+1)+' / '+labBn(p.steps.length)+')</h4>'+
     '<div class="lab-progress"><div class="lab-progress-fill" style="width:'+stepPct+'%"></div></div>'+
-    '<div class="lab-step"><b>ধাপ '+(step+1)+':</b> '+labE(p.steps[step])+'</div>'+
+    '<div class="lab-step"><b>ধাপ '+labBn(step+1)+':</b> '+labFmt(p.steps[step])+'</div>'+
     '<div class="lab-row">'+
       '<button class="lab-btn2" onclick="labPracStep(-1)"'+(step===0?' disabled style="opacity:.5"':'')+'>← আগের ধাপ</button>'+
       '<button class="lab-btn" onclick="labPracStep(1)"'+(step===p.steps.length-1?' disabled style="opacity:.5"':'')+'>পরের ধাপ →</button>'+
     '</div>'+
     '<details class="lab-details"><summary>সব ধাপ একসঙ্গে দেখুন</summary><ol class="lab-list">'+
-      p.steps.map(function(s){return '<li>'+labE(s)+'</li>';}).join('')+'</ol></details>'+
+      p.steps.map(function(s){return '<li>'+labFmt(s)+'</li>';}).join('')+'</ol></details>'+
     labRadicalPanel(p)+
-    '<h4>👀 প্রত্যাশিত পর্যবেক্ষণ</h4><ul class="lab-list">'+p.obs.map(function(x){return '<li>'+labE(x)+'</li>';}).join('')+'</ul>'+
-    (p.result?'<h4>🏁 ফলাফল</h4><div class="lab-result lab-ok">'+labE(p.result)+'</div>':'')+
-    '<h4>🧮 হিসাবের প্রশ্ন</h4><p>'+labE(p.calc.q)+'</p>'+
+    '<h4>👀 প্রত্যাশিত পর্যবেক্ষণ</h4><ul class="lab-list">'+p.obs.map(function(x){return '<li>'+labFmt(x)+'</li>';}).join('')+'</ul>'+
+    (p.result?'<h4>🏁 ফলাফল</h4><div class="lab-result lab-ok">'+labFmt(p.result)+'</div>':'')+
+    '<h4>🧮 হিসাবের প্রশ্ন</h4><p>'+labFmt(p.calc.q)+'</p>'+
     '<div class="lab-row"><input class="lab-input" id="labPracCalcInput" type="number" step="any" placeholder="আপনার উত্তর" value="'+labE(calcVal)+'">'+
-    '<span class="lab-label">'+labE(p.calc.unit)+'</span>'+
+    '<span class="lab-label">'+labFmt(p.calc.unit)+'</span>'+
     '<button class="lab-btn" onclick="labPracCheck(\''+p.id+'\')">যাচাই করুন</button></div>'+
-    (calcMsg?'<div class="lab-result '+labE(calcMsg.cls)+'">'+labE(calcMsg.msg)+'</div>':'')+
-    '<h4>⚠️ সতর্কতা</h4><ul class="lab-list">'+p.prec.map(function(x){return '<li>'+labE(x)+'</li>';}).join('')+'</ul>'+
+    (calcMsg?'<div class="lab-result '+labE(calcMsg.cls)+'">'+labFmt(calcMsg.msg)+'</div>':'')+
+    '<h4>⚠️ সতর্কতা</h4><ul class="lab-list">'+p.prec.map(function(x){return '<li>'+labFmt(x)+'</li>';}).join('')+'</ul>'+
     '<h4>🎤 ভাইভা প্রশ্ন (উত্তর দেখতে চাপুন)</h4>'+
     p.viva.map(function(v){
-      return '<details class="lab-details"><summary>'+labE(v[0])+'</summary><p>'+labE(v[1])+'</p></details>';
+      return '<details class="lab-details"><summary>'+labFmt(v[0])+'</summary><p>'+labFmt(v[1])+'</p></details>';
     }).join('')+
     '<div class="lab-row" style="margin-top:18px">'+
       '<button class="lab-btn" onclick="labPracToggleDone(\''+p.id+'\')">'+(done[p.id]?'↺ সম্পন্ন চিহ্ন তুলে নিন':'✅ এই প্র্যাকটিক্যাল সম্পন্ন করেছি')+'</button>'+

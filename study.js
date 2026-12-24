@@ -5,7 +5,10 @@
 'use strict';
 
 /* ---------- small helpers (all globals prefixed with stu) ---------- */
-var stuSub = 'flow';
+/* Default landing sub-tab is the question bank (not qualitative analysis).
+   Another module may request a sub-tab before this file first loads via
+   window.__stuWantSub (e.g. features.js quick-revision -> 'formulas'). */
+var stuSub = (typeof window!=='undefined'&&window.__stuWantSub)||'questions';
 var stuQSource = 'all';
 var stuQSection = 'all';
 var stuQCourse = 'all';
@@ -52,6 +55,27 @@ function stuEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
+}
+function stuBn(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
+/* Formula typography: H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, Kp=Kc(RT)^Δn and
+   x^(n-1)/[A]^m -> proper <sup>, CnH2n+2 -> C<sub>n</sub>H<sub>2n+2</sub>.
+   Escapes first, so safe on note/question text. */
+function stuChem(t){
+  var h=stuEsc(t);
+  h=h.replace(/\^\(([^)]+)\)/g,'<sup>$1</sup>');
+  h=h.replace(/\^([A-Za-z0-9+\-−Δ][A-Za-z0-9+\-−Δ]*|[\u0980-\u09FF]+)/g,'<sup>$1</sup>');
+  h=h.replace(/_([A-Za-z0-9]+)/g,'<sub>$1</sub>');
+  h=h.replace(/([A-Z])([0-9]+n(?:[+\-−][0-9]+)?)(?![A-Za-z0-9])/g,'$1<sub>$2</sub>');
+  h=h.replace(/([A-Za-z\]\)])([0-9]+)/g,'$1<sub>$2</sub>');
+  h=h.replace(/\b([A-Z][a-z]?)(n)(?=[A-Z0-9+\-−<]|$)/g,'$1<sub>$2</sub>');
+  h=h.replace(/\bE([kp])\b/g,'E<sub>$1</sub>');
+  h=h.replace(/\bSn\b/g,'S<sub>n</sub>').replace(/ΔT([bf])\b/g,'ΔT<sub>$1</sub>')
+     .replace(/\bpK([abw])\b/g,'pK<sub>$1</sub>');
+  return h;
+}
+function stuEmpty(icon,title,desc,btnHtml){
+  return '<div class="stu-empty"><div class="stu-empty-ic" aria-hidden="true">'+icon+'</div>'+
+    '<b>'+title+'</b><p>'+desc+'</p>'+(btnHtml||'')+'</div>';
 }
 function stuMd(t) {
   if (typeof md === 'function') return md(t);
@@ -156,7 +180,79 @@ function stuInjectCss() {
     '.stu-msg{border-radius:16px;padding:12px 16px;margin:10px 0;max-width:92%}',
     '.stu-msg-user{background:#ede9fe;margin-left:auto}',
     '.stu-msg-ai{background:#fff;border:2px solid #ede9fe;margin-right:auto}',
-    '@media(max-width:560px){.stu-card{padding:16px}.stu-msg{max-width:100%}.stu-formula{flex-direction:column;gap:2px}}'
+    '@media(max-width:560px){.stu-card{padding:16px}.stu-msg{max-width:100%}.stu-formula{flex-direction:column;gap:2px}}',
+    /* ---- v13 ---- */
+    '.stu-card{background:var(--surface,rgba(255,255,255,.9));color:var(--text,#172554)}',
+    '.stu-card h3{color:var(--heading,#4c1d95)}.stu-muted{color:var(--muted,#6d28d9)}',
+    '.stu-q{background:var(--surface,rgba(255,255,255,.92));border-color:var(--border-soft,#ede9fe);color:var(--text,#172554)}',
+    '.stu-ans{background:var(--th-bg,#f5f3ff)}',
+    '.stu-wrap input,.stu-wrap select,.stu-wrap textarea{background:var(--input-bg,#fff);color:var(--text,#172554);border-color:var(--border,#c4b5fd)}',
+    '.stu-wrap select{appearance:none;-webkit-appearance:none;padding-right:42px;font-weight:600;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'14\' height=\'9\' viewBox=\'0 0 14 9\'%3E%3Cpath d=\'M1 1l6 6 6-6\' fill=\'none\' stroke=\'%237c3aed\' stroke-width=\'2.4\' stroke-linecap=\'round\'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}',
+    '.stu-wrap input:focus,.stu-wrap select:focus,.stu-wrap textarea:focus{outline:3px solid rgba(124,58,237,.35);border-color:#7c3aed}',
+    '.stu-btn{background:var(--grad,linear-gradient(90deg,#2563eb,#7c3aed,#db2777));color:#fff;box-shadow:0 8px 20px rgba(124,58,237,.3)}',
+    '.stu-btn2{background:var(--surface,#fff);color:var(--heading,#6d28d9);border:2px solid var(--border,#c4b5fd);box-shadow:none}',
+    '.stu-field{display:flex;flex-direction:column;gap:6px;flex:1 1 180px;min-width:0}',
+    '.stu-field>span{font-weight:800;color:var(--heading,#4c1d95);font-size:.95rem}',
+    '.stu-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end;margin:12px 0}',
+    '.stu-filters .stu-field{flex:none}',
+    '.stu-qactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
+    '.stu-qactions button{flex:1 1 140px;min-height:48px;padding:11px 14px}',
+    '.stu-empty{text-align:center;border:2px dashed var(--border,#c4b5fd);border-radius:18px;padding:24px 18px;margin:10px 0;background:var(--grad-soft,rgba(124,58,237,.06))}',
+    '.stu-empty-ic{font-size:2.1rem;line-height:1.2}.stu-empty b{display:block;font-size:1.08rem;color:var(--heading,#4c1d95);margin:6px 0}',
+    '.stu-empty p{margin:0 auto 14px;max-width:520px;color:var(--muted,#6d28d9);font-weight:600}',
+    '.stu-statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}',
+    '.stu-stat{background:var(--grad-soft,rgba(124,58,237,.07));border:1px solid var(--border-soft,#ddd6fe);border-radius:14px;padding:10px 6px;text-align:center}',
+    '.stu-stat b{display:block;font-size:1.3rem;color:var(--heading,#4c1d95)}.stu-stat span{font-size:.85rem;font-weight:700;color:var(--muted,#6d28d9)}',
+    /* flowchart: centered column, connector arrows, group color dots */
+    '.stu-flow{max-width:720px;margin:0 auto;align-items:center}',
+    '.stu-step{width:100%;background:var(--surface,linear-gradient(135deg,#eef2ff,#fdf4ff));color:var(--text,#172554);border-color:var(--border,#c4b5fd);text-align:left}',
+    '.stu-step-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+    '.stu-dot{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(30,27,75,.35)}',
+    '.stu-arrow{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 0;color:#7c3aed;text-align:center}',
+    '.stu-arrow .stu-arrow-line{width:3px;height:16px;border-radius:3px;background:linear-gradient(180deg,#2563eb,#7c3aed,#db2777)}',
+    '.stu-arrow .stu-arrow-head{font-size:1.05rem;line-height:.8}',
+    '.stu-arrow .stu-arrow-label{font-size:.9rem;font-weight:800;color:var(--muted,#6d28d9);background:var(--th-bg,#ede9fe);border-radius:999px;padding:2px 14px;margin:3px 0}',
+    '.stu-detail{width:100%;box-sizing:border-box;background:var(--surface,#fff);border-color:var(--border,#c4b5fd)}',
+    '.stu-legend{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:10px 0;font-weight:700;font-size:.92rem}',
+    '.stu-legend span{display:inline-flex;align-items:center;gap:7px}',
+    /* Alexa chat bubbles with avatar */
+    '.stu-chatbox{display:flex;flex-direction:column;gap:12px;background:var(--grad-soft,rgba(124,58,237,.06));border:1px solid var(--border-soft,#ddd6fe);border-radius:20px;padding:16px;margin:12px 0;max-height:560px;overflow-y:auto}',
+    '.stu-msgrow{display:flex;gap:10px;align-items:flex-end;max-width:92%}',
+    '.stu-msgrow-user{align-self:flex-end;flex-direction:row-reverse}',
+    '.stu-msgrow-ai{align-self:flex-start}',
+    '.stu-avatar{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#fff;background:var(--grad,linear-gradient(135deg,#2563eb,#7c3aed,#db2777));box-shadow:0 6px 16px rgba(124,58,237,.35)}',
+    '.stu-avatar-user{background:linear-gradient(135deg,#059669,#0ea5e9)}',
+    '.stu-bubble{border-radius:20px;padding:12px 16px;line-height:1.75;box-shadow:0 6px 18px rgba(30,27,75,.1);overflow-wrap:break-word;min-width:0}',
+    '.stu-bubble b.stu-who{display:block;font-size:.85rem;margin-bottom:3px}',
+    '.stu-msgrow-ai .stu-bubble{background:var(--surface-solid,#fff);color:var(--text,#172554);border:1px solid var(--border-soft,#ede9fe);border-bottom-left-radius:6px}',
+    '.stu-msgrow-user .stu-bubble{background:var(--grad,linear-gradient(135deg,#2563eb,#7c3aed,#db2777));color:#fff;border-bottom-right-radius:6px}',
+    '.stu-msgrow-user .stu-bubble p{margin:0}.stu-bubble p{margin:4px 0}',
+    '.stu-typing{display:inline-flex;gap:5px;padding:4px 2px}.stu-typing i{width:8px;height:8px;border-radius:50%;background:#a78bfa;animation:stuBlink 1.1s infinite}',
+    '.stu-typing i:nth-child(2){animation-delay:.18s}.stu-typing i:nth-child(3){animation-delay:.36s}',
+    '@keyframes stuBlink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}',
+    '.stu-keyrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}',
+    '.stu-keyrow .stu-field{flex:none}',
+    /* formula sheet */
+    '.stu-formula{align-items:center;background:var(--surface,#fff);border-color:var(--border-soft,#ede9fe)}',
+    '.stu-formula code{font-family:inherit;font-weight:700;color:var(--text,#172554);background:var(--th-bg,#f5f3ff);border-radius:10px;padding:6px 12px}',
+    '.stu-formula .stu-btn2{flex:none}',
+    'sub,sup{font-size:.72em}',
+    /* study-tools calculators (markup lives in app.js showTools; style it here) */
+    '#app:has(>.tool){display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}',
+    '#app:has(>.tool)>h2{grid-column:1/-1;text-align:center;color:var(--heading,#4c1d95);margin:4px 0}',
+    '#app>.tool{margin:0;display:flex;flex-direction:column}',
+    '#app>.tool h3{margin-top:0;color:var(--heading,#4c1d95)}',
+    '#app>.tool label{font-weight:800;color:var(--heading,#4c1d95)}',
+    '#app>.tool input,#app>.tool select{width:100%!important;box-sizing:border-box;margin:8px 0;padding:13px 14px;border:2px solid var(--border,#c4b5fd);border-radius:14px;font-size:1rem;font-weight:600;background:var(--input-bg,#fff);color:var(--text,#172554);font-family:inherit}',
+    '#app>.tool input:focus,#app>.tool select:focus{outline:3px solid rgba(124,58,237,.35);border-color:#7c3aed}',
+    '#app>.tool>button{width:100%;margin-top:2px;background:var(--grad,linear-gradient(90deg,#2563eb,#7c3aed,#db2777));color:#fff;box-shadow:0 8px 20px rgba(124,58,237,.3)}',
+    '#app>.tool .result{margin-top:14px;min-height:56px;display:flex;align-items:center;border:2px dashed var(--border,#c4b5fd);border-radius:14px;padding:12px 16px;background:var(--grad-soft,rgba(124,58,237,.06));color:var(--text,#172554)}',
+    '#app>.tool .result:empty::before{content:"ফলাফল এখানে দেখা যাবে…";color:var(--muted,#6d28d9);font-weight:600}',
+    '#app>.tool:nth-child(5),#app>.tool:nth-child(6){grid-column:1/-1}',
+    '#app>.tool:nth-child(5){display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}',
+    '#app>.tool:nth-child(5) h3{grid-column:1/-1}',
+    '#app>.tool:nth-child(5) p{margin:6px 0;background:var(--th-bg,#f5f3ff);border-radius:10px;padding:8px 12px}',
+    '@media(max-width:760px){#app:has(>.tool){grid-template-columns:1fr}#app>.tool:nth-child(5){grid-template-columns:1fr}.stu-statrow{grid-template-columns:1fr 1fr}.stu-msgrow{max-width:100%}.stu-keyrow{grid-template-columns:1fr}}'
   ].join('\n');
   document.head.appendChild(s);
 }
@@ -166,8 +262,8 @@ function showStudy(keepScroll) {
   stuInjectCss();
   if (typeof setTab === 'function') setTab('study');
   var tabs = [
-    ['flow', 'গুণগত বিশ্লেষণ'],
     ['questions', 'প্রশ্নব্যাংক'],
+    ['flow', 'গুণগত বিশ্লেষণ'],
     ['formulas', 'সূত্রের শিট'],
     ['import', 'নোট ইমপোর্ট'],
     ['alexa', 'Alexa']
@@ -255,34 +351,43 @@ var stuFlames = [
   ['বোরেট', 'সবুজ', '#16a34a']
 ];
 
+var stuGroupColors = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#059669', '#0ea5e9'];
 function stuRenderFlow(body) {
   var html = '<div class="stu-card"><h3>ক্যাটায়ন গ্রুপ বিশ্লেষণের ফ্লোচার্ট</h3>' +
-    '<p>মূল দ্রবণ থেকে শুরু করে ধাপে ধাপে গ্রুপ বিকারক যোগ করা হয়। প্রতিটি ধাপে অধঃক্ষেপ আলাদা করে পরিস্রুত নিয়ে পরের ধাপে যাওয়া হয়। যেকোনো ধাপে চাপ দিলে বিস্তারিত খুলবে।</p>' +
-    '<div class="stu-flow"><div class="stu-step" style="cursor:default;text-align:center"><b>শুরু: নমুনার দ্রবণ</b><br><span class="stu-muted">NH₄⁺ পরীক্ষা আলাদাভাবে মূল নমুনা থেকেই করুন</span></div>';
+    '<p>মূল দ্রবণ থেকে শুরু করে ধাপে ধাপে গ্রুপ বিকারক যোগ করা হয়। প্রতিটি ধাপে অধঃক্ষেপ আলাদা করে পরিস্রুত নিয়ে পরের ধাপে যাওয়া হয়। তীরের ওপরের লেবেলটাই ওই ধাপের বিকারক; যেকোনো ধাপে চাপ দিলে বিস্তারিত খুলবে।</p>' +
+    '<div class="stu-legend">' + stuCationGroups.map(function (g, idx) {
+      return '<span><i class="stu-dot" style="background:' + stuGroupColors[idx % stuGroupColors.length] +
+        '"></i>' + stuEsc(g.g) + '</span>';
+    }).join('') + '</div>' +
+    '<div class="stu-flow"><div class="stu-step" style="cursor:default;text-align:center"><b>🧪 শুরু: নমুনার দ্রবণ</b><br><span class="stu-muted">NH<sub>4</sub><sup>+</sup> পরীক্ষা আলাদাভাবে মূল নমুনা থেকেই করুন</span></div>';
   stuCationGroups.forEach(function (g, idx) {
-    html += '<div class="stu-arrow">↓ <span style="font-size:.9rem">' + stuEsc(g.reagent) + '</span></div>' +
-      '<button class="stu-step" onclick="stuToggle(\'stuGrp' + idx + '\')">' +
-      '<b>' + stuEsc(g.g) + '</b> — ' + stuEsc(g.ions) + '<br>' +
-      '<span>অধঃক্ষেপ: ' + stuEsc(g.ppt) + '</span><br>' +
+    var color = stuGroupColors[idx % stuGroupColors.length];
+    html += '<div class="stu-arrow" aria-hidden="true"><span class="stu-arrow-line"></span>' +
+      '<span class="stu-arrow-label">+ ' + stuChem(g.reagent) + '</span>' +
+      '<span class="stu-arrow-line"></span><span class="stu-arrow-head">▼</span></div>' +
+      '<button class="stu-step" style="border-left:8px solid ' + color + '" onclick="stuToggle(\'stuGrp' + idx + '\')">' +
+      '<span class="stu-step-head"><i class="stu-dot" style="background:' + color + '"></i>' +
+      '<b>' + stuEsc(g.g) + '</b><span>' + stuChem(g.ions) + '</span></span>' +
+      '<span>অধঃক্ষেপ: ' + stuChem(g.ppt) + '</span><br>' +
       '<span class="stu-muted">বিস্তারিত দেখতে চাপ দিন ▾</span></button>' +
       /* Detail lives outside the button: inside, any click on the
          text (even to select it) toggled it shut again. */
       '<div class="stu-detail" id="stuGrp' + idx + '">' +
-      '<b>নিশ্চিতকরণ পরীক্ষা:</b> ' + stuEsc(g.detail) + '<br>' +
-      '<b>কেন এই বিকারক:</b> ' + stuEsc(g.why) + '</div>';
+      '<b>নিশ্চিতকরণ পরীক্ষা:</b> ' + stuChem(g.detail) + '<br>' +
+      '<b>কেন এই বিকারক:</b> ' + stuChem(g.why) + '</div>';
   });
   html += '</div><div class="stu-note"><b>মনে রাখুন:</b> গ্রুপ II-এর পর H₂S পুরোপুরি ফুটিয়ে তাড়াতে হয়, নইলে গ্রুপ III-তে সালফাইড অধঃক্ষেপ বিভ্রান্তি তৈরি করে। প্রতিটি গ্রুপের অধঃক্ষেপ ধুয়ে নেওয়া জরুরি।</div></div>';
 
   html += '<div class="stu-card"><h3>অ্যানায়ন পরীক্ষা</h3><div class="stu-tablewrap"><table class="stu-table">' +
     '<tr><th>অ্যানায়ন</th><th>বিকারক</th><th>পর্যবেক্ষণ</th><th>নিশ্চিতকরণ</th></tr>' +
     stuAnions.map(function (a) {
-      return '<tr>' + a.map(function (c) { return '<td>' + stuEsc(c) + '</td>'; }).join('') + '</tr>';
+      return '<tr>' + a.map(function (c) { return '<td>' + stuChem(c) + '</td>'; }).join('') + '</tr>';
     }).join('') + '</table></div></div>';
 
   html += '<div class="stu-card"><h3>শিখা পরীক্ষার রং</h3><div class="stu-tablewrap"><table class="stu-table" style="min-width:320px">' +
     '<tr><th>আয়ন</th><th>শিখার রং</th></tr>' +
     stuFlames.map(function (f) {
-      return '<tr><td>' + stuEsc(f[0]) + '</td><td><span class="stu-swatch" style="background:' +
+      return '<tr><td>' + stuChem(f[0]) + '</td><td><span class="stu-swatch" style="background:' +
         stuEsc(f[2]) + '"></span>' + stuEsc(f[1]) + '</td></tr>';
     }).join('') + '</table></div>' +
     '<p class="stu-muted">প্লাটিনাম তার গাঢ় HCl-এ ডুবিয়ে বুনসেন শিখার অদীপ্ত অংশে ধরুন। Na⁺-এর তীব্র হলুদ রং K⁺-এর বেগুনি ঢেকে দিতে পারে — তখন কোবাল্ট কাচ ব্যবহার করুন।</p></div>';
@@ -373,7 +478,7 @@ function stuRenderQuestions(body) {
   own.forEach(function (q, idx) {
     all.push({ source: 'own',
       course: q.subject || 'আমার প্রশ্ন',
-      chapter: 'নিজে যোগ করা' + (q.year ? ' · বছর: ' + q.year : ''),
+      chapter: 'নিজে যোগ করা' + (q.year ? ' · বছর: ' + stuBn(q.year) : ''),
       section: q.section || '—', text: q.text || '',
       answer: q.answer || '', ownIdx: idx });
   });
@@ -397,43 +502,48 @@ function stuRenderQuestions(body) {
     'এগুলো জাতীয় বিশ্ববিদ্যালয়ের অফিসিয়াল বিগত বছরের প্রশ্নপত্র নয়। অধ্যায়ের নোট থেকে নেওয়া প্রশ্নের সঙ্গে উত্তরের ইঙ্গিত দেওয়া আছে। ' +
     'আপনার কাছে আসল বিগত প্রশ্ন থাকলে নিচের ফর্মে নিজে যোগ করে রাখতে পারবেন (শুধু আপনার ব্রাউজারে সংরক্ষিত হবে)। ' +
     '★ চিহ্ন দেওয়া প্রশ্নগুলো প্রশ্নের ধরন দেখে গুরুত্বপূর্ণ হিসেবে বাছাই করা অনুশীলনী প্রশ্ন, বিগত বছরে কতবার এসেছে তার হিসাব নয়।</div>' +
-    '<p class="stu-muted">মোট ' + all.length + 'টি প্রশ্ন (নোট থেকে ' + noteQs.length +
-    'টি, প্রস্তুত অনুশীলনী ' + stuPrepared.length + 'টি, আপনার যোগ করা ' + own.length + 'টি)' +
-    (data.length ? '' : ' — কোর্সের তথ্য এখনো লোড হয়নি, তাই নোটের প্রশ্ন দেখা যাচ্ছে না।') + '</p>' +
-    '<div class="stu-row">' +
-    '<select onchange="stuQSource=this.value;stuQShown=40;stuRefresh()">' +
+    '<div class="stu-statrow">' +
+      '<div class="stu-stat"><b>' + stuBn(all.length) + '</b><span>মোট প্রশ্ন</span></div>' +
+      '<div class="stu-stat"><b>' + stuBn(noteQs.length) + '</b><span>নোট থেকে</span></div>' +
+      '<div class="stu-stat"><b>' + stuBn(stuPrepared.length) + '</b><span>প্রস্তুত অনুশীলনী</span></div>' +
+      '<div class="stu-stat"><b>' + stuBn(own.length) + '</b><span>আপনার যোগ করা</span></div></div>' +
+    (data.length ? '' : '<p class="stu-muted">কোর্সের তথ্য এখনো লোড হয়নি, তাই নোটের প্রশ্ন দেখা যাচ্ছে না।</p>') +
+    '<div class="stu-filters">' +
+    '<label class="stu-field"><span>উৎস</span><select onchange="stuQSource=this.value;stuQShown=40;stuRefresh()">' +
       [['all', 'সব উৎস'], ['notes', 'অধ্যায়ের নোট থেকে'], ['prepared', 'প্রস্তুত অনুশীলনী'], ['own', 'আমার যোগ করা']]
-      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQSource === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<select onchange="stuQSection=this.value;stuQShown=40;stuRefresh()">' +
+      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQSource === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="stu-field"><span>বিভাগ</span><select onchange="stuQSection=this.value;stuQShown=40;stuRefresh()">' +
       [['all', 'সব বিভাগ'], ['ক', 'ক-বিভাগ (অতি সংক্ষিপ্ত)'], ['খ', 'খ-বিভাগ (সংক্ষিপ্ত)'], ['গ', 'গ-বিভাগ (রচনামূলক)']]
-      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQSection === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<select onchange="stuQCourse=this.value;stuQShown=40;stuRefresh()"><option value="all">সব কোর্স/বিষয়</option>' +
+      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQSection === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="stu-field"><span>কোর্স/বিষয়</span><select onchange="stuQCourse=this.value;stuQShown=40;stuRefresh()"><option value="all">সব কোর্স/বিষয়</option>' +
       courses.map(function (c) {
         return '<option value="' + stuEsc(c) + '"' + (stuQCourse === c ? ' selected' : '') + '>' + stuEsc(c) + '</option>';
-      }).join('') + '</select>' +
-    '<select onchange="stuQStar=this.value;stuQShown=40;stuRefresh()">' +
+      }).join('') + '</select></label>' +
+    '<label class="stu-field"><span>গুরুত্ব</span><select onchange="stuQStar=this.value;stuQShown=40;stuRefresh()">' +
       [['all', 'সব প্রশ্ন'], ['star', '★ গুরুত্বপূর্ণ'], ['mine', '★ আমার স্টার দেওয়া']]
-      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQStar === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<input type="search" placeholder="প্রশ্ন খুঁজুন…" value="' + stuEsc(stuQSearch) +
-      '" oninput="stuQSearch=this.value;stuQShown=40;stuRefreshQList()">' +
+      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQStar === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="stu-field"><span>খুঁজুন</span><input type="search" placeholder="প্রশ্ন খুঁজুন…" value="' + stuEsc(stuQSearch) +
+      '" oninput="stuQSearch=this.value;stuQShown=40;stuRefreshQList()"></label>' +
     '</div><div id="stuQList">' + stuQListHtml(filtered) + '</div></div>';
 
   html += '<div class="stu-card"><h3>নিজের বিগত প্রশ্ন যোগ করুন</h3>' +
     '<p class="stu-muted">যোগ করা প্রশ্ন শুধু এই ব্রাউজারের localStorage-এ থাকে; অন্য কেউ দেখতে পায় না।</p>' +
-    '<div class="stu-row"><input id="stuQYear" placeholder="বছর (যেমন ২০২৩)">' +
-    '<input id="stuQSubject" placeholder="বিষয়/কোর্স (যেমন ভৌত রসায়ন)">' +
-    '<select id="stuQSec"><option value="ক">ক-বিভাগ</option><option value="খ">খ-বিভাগ</option><option value="গ">গ-বিভাগ</option></select></div>' +
-    '<textarea id="stuQText" placeholder="প্রশ্নটি লিখুন…"></textarea>' +
-    '<textarea id="stuQAns" placeholder="উত্তর বা উত্তরের রূপরেখা (ঐচ্ছিক)…" style="margin-top:8px"></textarea>' +
+    '<div class="stu-filters"><label class="stu-field"><span>বছর</span><input id="stuQYear" placeholder="যেমন ২০২৩"></label>' +
+    '<label class="stu-field"><span>বিষয়/কোর্স</span><input id="stuQSubject" placeholder="যেমন ভৌত রসায়ন"></label>' +
+    '<label class="stu-field"><span>বিভাগ</span><select id="stuQSec"><option value="ক">ক-বিভাগ</option><option value="খ">খ-বিভাগ</option><option value="গ">গ-বিভাগ</option></select></label></div>' +
+    '<label class="stu-field"><span>প্রশ্ন</span><textarea id="stuQText" placeholder="প্রশ্নটি লিখুন…"></textarea></label>' +
+    '<label class="stu-field" style="margin-top:10px"><span>উত্তর / রূপরেখা (ঐচ্ছিক)</span><textarea id="stuQAns" placeholder="উত্তর বা উত্তরের রূপরেখা…"></textarea></label>' +
     '<input type="hidden" id="stuQEditIdx" value="-1">' +
     '<div class="stu-row"><button class="stu-btn" id="stuQAddBtn" onclick="stuAddQuestion()">প্রশ্ন যোগ করুন</button></div>' +
     '<div id="stuQMsg"></div></div>';
   body.innerHTML = html;
 }
 function stuQListHtml(filtered) {
-  if (!filtered.length) return '<p class="stu-muted">এই ফিল্টারে কোনো প্রশ্ন মিলল না।</p>';
+  if (!filtered.length) return stuEmpty('🔍', 'এই ফিল্টারে কোনো প্রশ্ন মিলল না',
+    'ফিল্টার বা খোঁজার শব্দ বদলে দেখুন, অথবা সব ফিল্টার মুছে পুরো প্রশ্নব্যাংক আবার দেখুন।',
+    '<button class="stu-btn" onclick="stuQSource=\'all\';stuQSection=\'all\';stuQCourse=\'all\';stuQStar=\'all\';stuQSearch=\'\';stuQShown=40;stuRefresh()">সব ফিল্টার মুছুন</button>');
   var show = filtered.slice(0, stuQShown);
-  var html = '<p class="stu-muted">দেখানো হচ্ছে ' + show.length + ' / ' + filtered.length + 'টি</p>';
+  var html = '<p class="stu-muted">দেখানো হচ্ছে ' + stuBn(show.length) + ' / ' + stuBn(filtered.length) + 'টি প্রশ্ন</p>';
   html += show.map(function (q, idx) {
     var id = 'stuAns' + idx;
     var mine = stuIsMyStar(q);
@@ -442,7 +552,7 @@ function stuQListHtml(filtered) {
       '<span class="stu-tag">' + stuEsc(q.section) + '-বিভাগ</span>' +
       '<span class="stu-tag">' + stuEsc(q.course) + '</span>' +
       (q.chapter ? '<span class="stu-tag">' + stuEsc(q.chapter) + '</span>' : '') +
-      '<p style="margin:8px 0">' + stuEsc(q.text) + '</p><div class="stu-row" style="margin:0">' +
+      '<p style="margin:8px 0">' + stuChem(q.text) + '</p><div class="stu-qactions">' +
       '<button class="stu-btn stu-btn2" onclick="stuToggleStar(\'' + stuStarKey(q) + '\')">' +
       (mine ? '★ স্টার তুলুন' : '☆ স্টার দিন') + '</button>';
     if (q.answer) {
@@ -460,8 +570,9 @@ function stuQListHtml(filtered) {
     if (q.answer) h += '<div class="stu-ans" id="' + id + '">' + stuMd(q.answer) + '</div>';
     return h + '</div>';
   }).join('');
-  if (filtered.length > stuQShown) {
-    html += '<div class="stu-row"><button class="stu-btn" onclick="stuQShown+=40;stuRefresh()">আরও প্রশ্ন দেখুন</button></div>';
+    if (filtered.length > stuQShown) {
+    html += '<div class="stu-qactions"><button class="stu-btn" onclick="stuQShown+=40;stuRefresh()">আরও প্রশ্ন দেখুন (বাকি ' +
+      stuBn(filtered.length - stuQShown) + 'টি)</button></div>';
   }
   return html;
 }
@@ -630,21 +741,36 @@ function stuFormulaCount() {
 var stuFormulaGroup = 'all';
 function stuRenderFormulas(body) {
   body.innerHTML = '<div class="stu-card"><h3>বিস্তারিত সূত্রের শিট</h3>' +
-    '<p class="stu-muted">মোট ' + stuFormulaCount() + 'টি সূত্র, ' +
-    Object.keys(stuFormulas).length + 'টি ভাগে। খুঁজতে নিচে লিখুন।</p>' +
-    '<div class="stu-row"><input type="search" id="stuFormulaQ" placeholder="সূত্র খুঁজুন… যেমন pH, সমাকলন, বাইনারি" value="' +
-    stuEsc(stuFormulaSearch) + '" oninput="stuFormulaSearch=this.value;stuPaintFormulas()">' +
-    '<select onchange="stuFormulaGroup=this.value;stuPaintFormulas()">' +
+    '<p class="stu-muted">মোট ' + stuBn(stuFormulaCount()) + 'টি সূত্র, ' +
+    stuBn(Object.keys(stuFormulas).length) + 'টি ভাগে। খুঁজতে নিচে লিখুন; কপি বাটনে সূত্রটি সাধারণ লেখা হিসেবে কপি হবে।</p>' +
+    '<div class="stu-filters"><label class="stu-field"><span>সূত্র খুঁজুন</span><input type="search" id="stuFormulaQ" placeholder="যেমন pH, সমাকলন, বাইনারি" value="' +
+    stuEsc(stuFormulaSearch) + '" oninput="stuFormulaSearch=this.value;stuPaintFormulas()"></label>' +
+    '<label class="stu-field"><span>ভাগ</span><select onchange="stuFormulaGroup=this.value;stuPaintFormulas()">' +
     '<option value="all">সব ভাগ</option>' +
     Object.keys(stuFormulas).map(function (g) {
       return '<option value="' + stuEsc(g) + '"' +
         (stuFormulaGroup === g ? ' selected' : '') + '>' + stuEsc(g) + '</option>';
-    }).join('') + '</select></div>' +
+    }).join('') + '</select></label></div>' +
     '<div id="stuFormulaList"></div></div>';
   stuPaintFormulas();
 }
+function stuPlainFormula(t) {
+  /* Plain-text copy with unicode super/subscripts instead of caret notation. */
+  var sup = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹',
+    '+':'⁺','-':'⁻','−':'⁻','n':'ⁿ','m':'ᵐ','r':'ʳ','x':'ˣ','Δ':'Δ' };
+  var sub = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','n':'ₙ' };
+  function map(str, table) {
+    return str.split('').map(function (c) { return table[c] || c; }).join('');
+  }
+  return String(t || '')
+    .replace(/\^\(([^)]+)\)/g, function (_, g) { return map(g, sup); })
+    .replace(/\^([A-Za-z0-9+\-−Δ]+)/g, function (_, g) { return map(g, sup); })
+    .replace(/([A-Z])([0-9]+n(?:[+\-−][0-9]+)?)(?![A-Za-z0-9])/g,
+      function (_, a, g) { return a + map(g.replace('+','₊').replace(/[\-−]/,'₋'), sub); })
+    .replace(/([A-Za-z\]\)])([0-9]+)/g, function (_, a, g) { return a + map(g, sub); });
+}
 function stuCopyFormula(btn) {
-  var text = btn.getAttribute('data-copy') || '';
+  var text = stuPlainFormula(btn.getAttribute('data-copy') || '');
   function done() { btn.textContent = '✓ কপি হয়েছে'; }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(done, function () {});
@@ -667,15 +793,17 @@ function stuPaintFormulas() {
     });
     if (!items.length) return;
     shown += items.length;
-    html += '<h4 style="color:#6d28d9;margin:18px 0 6px">' + stuEsc(group) +
-      ' (' + items.length + 'টি)</h4>' + items.map(function (f) {
-        return '<div class="stu-formula"><b>' + stuEsc(f[0]) + '</b><code>' + stuEsc(f[1]) +
+    html += '<h4 style="color:var(--muted,#6d28d9);margin:18px 0 6px">' + stuEsc(group) +
+      ' (' + stuBn(items.length) + 'টি)</h4>' + items.map(function (f) {
+        return '<div class="stu-formula"><b>' + stuChem(f[0]) + '</b><code>' + stuChem(f[1]) +
           '</code><button class="stu-btn stu-btn2" data-copy="' + stuEsc(f[0] + ': ' + f[1]) +
           '" onclick="stuCopyFormula(this)">কপি</button></div>';
       }).join('');
   });
-  box.innerHTML = (q ? '<p class="stu-muted">' + shown + 'টি সূত্র মিলেছে</p>' : '') +
-    (html || '<p class="stu-muted">কোনো সূত্র মিলল না। অন্য শব্দ দিয়ে চেষ্টা করুন।</p>');
+  box.innerHTML = (q ? '<p class="stu-muted">' + stuBn(shown) + 'টি সূত্র মিলেছে</p>' : '') +
+    (html || stuEmpty('🧮', 'কোনো সূত্র মিলল না',
+      'অন্য শব্দ দিয়ে চেষ্টা করুন, অথবা খোঁজা মুছে সব সূত্র আবার দেখুন।',
+      '<button class="stu-btn" onclick="stuFormulaSearch=\'\';stuFormulaGroup=\'all\';stuRefresh()">সব সূত্র দেখুন</button>'));
 }
 
 /* ================================================================
@@ -734,12 +862,12 @@ function stuAnalyseHtml(text) {
   var st = stuTextStats(text);
   var terms = stuKeyTerms(text, 15);
   var matches = stuMatchChapters(text, 5);
-  var html = '<div class="stu-ok"><b>বিশ্লেষণ:</b> ' + st.words + 'টি শব্দ · ' + st.chars +
-    'টি অক্ষর · ' + st.lines + 'টি লাইন · প্রায় ' + st.sentences + 'টি বাক্য · পড়তে প্রায় ' +
-    st.minutes + ' মিনিট</div>';
+  var html = '<div class="stu-ok"><b>বিশ্লেষণ:</b> ' + stuBn(st.words) + 'টি শব্দ · ' + stuBn(st.chars) +
+    'টি অক্ষর · ' + stuBn(st.lines) + 'টি লাইন · প্রায় ' + stuBn(st.sentences) + 'টি বাক্য · পড়তে প্রায় ' +
+    stuBn(st.minutes) + ' মিনিট</div>';
   if (terms.length) {
     html += '<p><b>মূল শব্দ (ঘনঘন এসেছে):</b><br>' + terms.map(function (t) {
-      return '<span class="stu-tag">' + stuEsc(t[0]) + ' ×' + t[1] + '</span>';
+      return '<span class="stu-tag">' + stuEsc(t[0]) + ' ×' + stuBn(t[1]) + '</span>';
     }).join('') + '</p>';
   }
   if (!stuData().length) {
@@ -748,7 +876,7 @@ function stuAnalyseHtml(text) {
     html += '<h4 style="color:#6d28d9">সম্ভাব্য মিলে যাওয়া অধ্যায় (মিলের স্কোর অনুযায়ী)</h4>' +
       matches.map(function (m) {
         return '<div class="stu-q"><b>' + stuEsc(m.chapter) + '</b> ' +
-          '<span class="stu-tag">স্কোর ' + m.score + '</span><br>' +
+          '<span class="stu-tag">স্কোর ' + stuBn(m.score) + '</span><br>' +
           '<span class="stu-muted">' + stuEsc(m.course) + '</span><br>' +
           '<span class="stu-muted">মিলে যাওয়া শব্দ: ' + stuEsc(m.hits.join(', ')) + '</span>' +
           '<div class="stu-row" style="margin:8px 0 0"><button class="stu-btn stu-btn2" ' +
@@ -770,8 +898,8 @@ function stuRenderImport(body) {
     '<p>আপনার নোটের লেখা বসান বা টেক্সট ফাইল আপলোড করুন — সাইট শব্দ মিলিয়ে বলবে এটি সম্ভবত কোন কোর্স/অধ্যায়ের সঙ্গে মেলে। সবকিছু আপনার ব্রাউজারেই হয়, কোথাও পাঠানো হয় না।</p>' +
     '<div class="stu-note"><b>PDF ও ছবি সম্পর্কে সৎ কথা:</b> এই static (শুধু ব্রাউজারভিত্তিক) সংস্করণ PDF বা ছবি থেকে লেখা বের করতে পারে না। ' +
     'PDF থেকে লেখা কপি করে নিচে বসান, অথবা ছবির লেখা টাইপ/OCR করে বসান। .txt, .md, .csv, .json ফাইল সরাসরি পড়া যায়।</div>' +
-    '<input id="stuImpTitle" placeholder="নোটের শিরোনাম (ঐচ্ছিক)">' +
-    '<textarea id="stuImpText" placeholder="এখানে নোটের লেখা বসান…" style="margin-top:8px;min-height:160px"></textarea>' +
+    '<label class="stu-field"><span>নোটের শিরোনাম (ঐচ্ছিক)</span><input id="stuImpTitle" placeholder="শিরোনাম লিখুন"></label>' +
+    '<label class="stu-field" style="margin-top:10px"><span>নোটের লেখা</span><textarea id="stuImpText" placeholder="এখানে নোটের লেখা বসান…" style="min-height:160px"></textarea></label>' +
     '<div class="stu-row"><input type="file" id="stuImpFile" accept=".txt,.md,.csv,.json,.pdf,image/*" onchange="stuReadFile(this)">' +
     '<button class="stu-btn" onclick="stuAnalyseImport()">বিশ্লেষণ করুন</button>' +
     '<button class="stu-btn stu-btn2" onclick="stuSaveImport()">সংরক্ষণ করুন</button></div>' +
@@ -780,19 +908,21 @@ function stuRenderImport(body) {
   html += '<div class="stu-card"><h3>YouTube / ওয়েব লিংক</h3>' +
     '<div class="stu-note"><b>সৎ কথা:</b> GitHub Pages-এর static সাইট কোনো লিংক খুলে ভিডিও বা ওয়েবপেজের ভেতরের লেখা পড়তে/বিশ্লেষণ করতে পারে না — এর জন্য backend লাগে। ' +
     'তবে ভিডিও বা পেজের <b>শিরোনাম ও বিবরণ</b> কপি করে নিচে বসালে শব্দ মিলিয়ে সম্ভাব্য অধ্যায় সাজেস্ট করা যাবে।</div>' +
-    '<input id="stuLinkUrl" placeholder="লিংক (শুধু নিজের রেফারেন্সের জন্য সংরক্ষিত হবে)">' +
-    '<textarea id="stuLinkText" placeholder="ভিডিও/পেজের শিরোনাম ও বিবরণ এখানে বসান…" style="margin-top:8px"></textarea>' +
+    '<label class="stu-field"><span>লিংক (শুধু নিজের রেফারেন্সের জন্য সংরক্ষিত হবে)</span><input id="stuLinkUrl" placeholder="https://…"></label>' +
+    '<label class="stu-field" style="margin-top:10px"><span>ভিডিও/পেজের শিরোনাম ও বিবরণ</span><textarea id="stuLinkText" placeholder="শিরোনাম ও বিবরণ এখানে বসান…"></textarea></label>' +
     '<div class="stu-row"><button class="stu-btn" onclick="stuAnalyseLink()">শিরোনাম দিয়ে অধ্যায় মেলান</button></div>' +
     '<div id="stuLinkOut"></div></div>';
 
-  html += '<div class="stu-card"><h3>সংরক্ষিত ইমপোর্ট (' + imports.length + 'টি)</h3>';
+  html += '<div class="stu-card"><h3>সংরক্ষিত ইমপোর্ট (' + stuBn(imports.length) + 'টি)</h3>';
   if (!imports.length) {
-    html += '<p class="stu-muted">এখনো কিছু সংরক্ষণ করা হয়নি। সংরক্ষিত নোট শুধু এই ব্রাউজারের localStorage-এ থাকে।</p>';
+    html += stuEmpty('🗂', 'এখনো কিছু সংরক্ষণ করা হয়নি',
+      'ওপরে নোটের লেখা বসিয়ে “সংরক্ষণ করুন” চাপলেই তা এখানে থাকবে। সংরক্ষিত নোট শুধু এই ব্রাউজারের localStorage-এ থাকে।',
+      '<button class="stu-btn" onclick="document.getElementById(\'stuImpText\').focus()">নোট বসাতে যান</button>');
   } else {
     html += imports.map(function (im, idx) {
       var when = im.added ? new Date(im.added).toLocaleString('bn-BD') : '';
       return '<div class="stu-q"><b>' + stuEsc(im.title || 'শিরোনামহীন নোট') + '</b><br>' +
-        '<span class="stu-muted">' + stuEsc(when) + ' · ' + (im.words || 0) + 'টি শব্দ' +
+        '<span class="stu-muted">' + stuEsc(when) + ' · ' + stuBn(im.words || 0) + 'টি শব্দ' +
         (im.topMatch ? ' · সম্ভাব্য অধ্যায়: ' + stuEsc(im.topMatch) : '') + '</span>' +
         (im.url ? '<br><span class="stu-muted">লিংক: ' + stuEsc(im.url) + '</span>' : '') +
         '<div class="stu-row" style="margin:8px 0 0">' +
@@ -818,7 +948,7 @@ function stuReadFile(input) {
     return;
   }
   if (file.size > 2 * 1024 * 1024) {
-    out.innerHTML = '<div class="stu-warn">ফাইলটি 2 MB-এর বেশি বড়। ছোট অংশ কপি করে বসান।</div>';
+    out.innerHTML = '<div class="stu-warn">ফাইলটি ২ MB-এর বেশি বড়। ছোট অংশ কপি করে বসান।</div>';
     return;
   }
   var reader = new FileReader();
@@ -842,7 +972,7 @@ var stuImportMaxChars = 200000;
 function stuCapImportText(text, out) {
   if (text.length <= stuImportMaxChars) return text;
   if (out) out.innerHTML = '<div class="stu-note">লেখাটি অনেক বড় — প্রথম ' +
-    stuImportMaxChars + ' অক্ষর সংরক্ষণ করা হচ্ছে, যাতে ব্রাউজারের স্টোরেজ ভরে না যায়।</div>';
+    stuBn(stuImportMaxChars) + ' অক্ষর সংরক্ষণ করা হচ্ছে, যাতে ব্রাউজারের স্টোরেজ ভরে না যায়।</div>';
   return text.slice(0, stuImportMaxChars);
 }
 function stuSaveImport() {
@@ -919,8 +1049,8 @@ function stuRenderAlexa(body) {
     '<div class="stu-note"><b>সৎ কথা:</b> GitHub Pages শুধু static ফাইল পরিবেশন করে; এখানে backend নেই, তাই ব্যক্তিগত সাইটের বিল্ট-ইন Alexa AI এই public সংস্করণে চালানো যায় না। ' +
     'এর বদলে দুটি উপায় আছে: <b>(১) অফলাইন মোড</b> — আপনার প্রশ্নের শব্দ মিলিয়ে সাইটের নোট থেকেই সেরা অংশ খুঁজে দেখানো হয়; ' +
     '<b>(২) নিজের API key</b> — চাইলে আপনার নিজের ফ্রি Gemini API key বসিয়ে সরাসরি Google-এর সঙ্গে চ্যাট করতে পারবেন।</div>' +
-    '<h4 style="color:#6d28d9">অফলাইন মোড: নোট থেকে খুঁজুন</h4>' +
-    '<div class="stu-row"><input id="stuAskOffline" placeholder="প্রশ্ন লিখুন… যেমন: বাফার দ্রবণ কীভাবে কাজ করে?">' +
+    '<h4 style="color:var(--muted,#6d28d9)">অফলাইন মোড: নোট থেকে খুঁজুন</h4>' +
+    '<div class="stu-keyrow"><label class="stu-field"><span>আপনার প্রশ্ন</span><input id="stuAskOffline" placeholder="যেমন: বাফার দ্রবণ কীভাবে কাজ করে?"></label>' +
     '<button class="stu-btn" onclick="stuAskOffline()">নোটে খুঁজুন</button></div>' +
     '<div id="stuOfflineOut"></div></div>';
 
@@ -931,30 +1061,61 @@ function stuRenderAlexa(body) {
     (hasKey
       ? '<div class="stu-ok">আপনার key এই ব্রাউজারে সংরক্ষিত আছে (নিরাপত্তার জন্য দেখানো হচ্ছে না)।</div>' +
         '<div class="stu-row"><button class="stu-btn stu-btn-danger" onclick="stuDeleteKey()">সংরক্ষিত key মুছে ফেলুন</button></div>'
-      : '<div class="stu-row"><input type="password" id="stuKeyIn" placeholder="আপনার Gemini API key বসান" autocomplete="off">' +
+      : '<div class="stu-keyrow"><label class="stu-field"><span>Gemini API key (লুকানো থাকবে)</span>' +
+        '<input type="password" id="stuKeyIn" placeholder="আপনার Gemini API key বসান" autocomplete="off" spellcheck="false"></label>' +
+        '<button class="stu-btn2" type="button" onclick="stuToggleKeyView(this)" aria-label="key দেখান বা লুকান">👁 দেখুন</button>' +
         '<button class="stu-btn" onclick="stuSaveKey()">key সংরক্ষণ করুন</button></div>') +
     '<div id="stuKeyMsg"></div>' +
-    '<h4 style="color:#6d28d9">Alexa-কে জিজ্ঞেস করুন</h4>' +
-    '<div id="stuChatBox">' + stuChatHtml() + '</div>' +
-    '<textarea id="stuChatIn" placeholder="আপনার প্রশ্ন লিখুন… (বাংলায় উত্তর পাবেন; Enter চাপলেই পাঠানো হবে)"></textarea>' +
-    '<div class="stu-row"><button class="stu-btn" id="stuSendBtn" onclick="stuSendChat()">পাঠান</button>' +
+    '<h4 style="color:var(--muted,#6d28d9)">Alexa-কে জিজ্ঞেস করুন</h4>' +
+    '<div id="stuChatBox" class="stu-chatbox" aria-live="polite">' + stuChatHtml() + '</div>' +
+    '<label class="stu-field"><span>আপনার প্রশ্ন</span><textarea id="stuChatIn" placeholder="প্রশ্ন লিখুন… (বাংলায় উত্তর পাবেন; Enter চাপলেই পাঠানো হবে, নতুন লাইনের জন্য Shift+Enter)"></textarea></label>' +
+    '<div class="stu-qactions"><button class="stu-btn" id="stuSendBtn" onclick="stuSendChat()">পাঠান ➤</button>' +
     '<button class="stu-btn stu-btn2" onclick="stuClearChat()">চ্যাট মুছুন</button></div>' +
     '<p class="stu-muted">উত্তর Google Gemini থেকে আসে; ফ্রি সীমা ও মডেলের প্রাপ্যতা Google-এর ওপর নির্ভর করে। চ্যাটের ইতিহাস সংরক্ষণ করা হয় না।</p></div>';
   body.innerHTML = html;
   var off = stuEl('stuAskOffline');
   if (off) off.addEventListener('keydown', function (e) { if (e.key === 'Enter') stuAskOffline(); });
+  stuScrollChat();
   var chatIn = stuEl('stuChatIn');
   if (chatIn) chatIn.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); stuSendChat(); }
   });
 }
+function stuScrollChat() {
+  var box = stuEl('stuChatBox');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+function stuToggleKeyView(btn) {
+  var inp = stuEl('stuKeyIn');
+  if (!inp) return;
+  var show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? '🙈 লুকান' : '👁 দেখুন';
+}
+function stuSuggest(q) {
+  var off = stuEl('stuAskOffline');
+  if (off) { off.value = q; stuAskOffline(); off.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
 function stuChatHtml() {
-  if (!stuChat.length) return '<p class="stu-muted">এখনো কোনো প্রশ্ন করা হয়নি।</p>';
+  if (!stuChat.length) {
+    return '<div class="stu-msgrow stu-msgrow-ai"><div class="stu-avatar" aria-hidden="true">🤖</div>' +
+      '<div class="stu-bubble"><b class="stu-who">Alexa</b>' +
+      '<p>আসসালামু আলাইকুম! আমি Alexa। রসায়নের যেকোনো প্রশ্ন করুন — অফলাইনে নোট থেকে খুঁজতে ওপরের বাক্সটি ব্যবহার করুন, ' +
+      'আর সরাসরি চ্যাটের জন্য নিজের Gemini API key বসান।</p>' +
+      '<div class="stu-qactions">' +
+      '<button class="stu-btn2" onclick="stuSuggest(\'বাফার দ্রবণ কীভাবে কাজ করে?\')">বাফার দ্রবণ কীভাবে কাজ করে?</button>' +
+      '<button class="stu-btn2" onclick="stuSuggest(\'SN1 ও SN2 বিক্রিয়ার পার্থক্য\')">SN1 ও SN2-এর পার্থক্য</button>' +
+      '<button class="stu-btn2" onclick="stuSuggest(\'pH নির্ণয়ের গাণিতিক সমস্যা\')">pH-এর গাণিতিক সমস্যা</button>' +
+      '</div></div></div>';
+  }
   return stuChat.map(function (m) {
-    return '<div class="stu-msg ' + (m.role === 'user' ? 'stu-msg-user' : 'stu-msg-ai') + '">' +
-      '<b>' + (m.role === 'user' ? 'আপনি' : 'Alexa') + ':</b>' +
-      (m.role === 'user' ? '<p style="margin:6px 0">' + stuEsc(m.text) + '</p>' : stuMd(m.text)) +
-      '</div>';
+    var user = m.role === 'user';
+    return '<div class="stu-msgrow ' + (user ? 'stu-msgrow-user' : 'stu-msgrow-ai') + '">' +
+      '<div class="stu-avatar' + (user ? ' stu-avatar-user' : '') + '" aria-hidden="true">' +
+      (user ? '🧑‍🎓' : '🤖') + '</div>' +
+      '<div class="stu-bubble"><b class="stu-who">' + (user ? 'আপনি' : 'Alexa') + '</b>' +
+      (user ? '<p>' + stuEsc(m.text) + '</p>' : stuMd(m.text)) +
+      '</div></div>';
   }).join('');
 }
 function stuOfflineSearch(question) {
@@ -1012,7 +1173,7 @@ function stuAskOffline() {
   }
   out.innerHTML = '<p class="stu-muted">নোট থেকে সবচেয়ে মিলে যাওয়া অংশগুলো:</p>' + hits.map(function (h) {
     return '<div class="stu-q"><b>' + stuEsc(h.chapter) + '</b><br>' +
-      '<span class="stu-muted">' + stuEsc(h.course) + '</span><p>' + stuEsc(h.excerpt) + '</p>' +
+      '<span class="stu-muted">' + stuEsc(h.course) + '</span><p>' + stuChem(h.excerpt) + '</p>' +
       (h.i >= 0 ? '<button class="stu-btn stu-btn2" onclick="stuOpenChapter(' + h.i + ',' + h.j + ')">পুরো অধ্যায় খুলুন</button>' : '') +
       '</div>';
   }).join('');
@@ -1049,12 +1210,16 @@ function stuSendChat() {
       'key ছাড়া অফলাইন মোডে নোট থেকে খুঁজতে পারেন।' });
     input.value = '';
     stuEl('stuChatBox').innerHTML = stuChatHtml();
+    stuScrollChat();
     return;
   }
   stuChat.push({ role: 'user', text: q });
   input.value = '';
   stuEl('stuChatBox').innerHTML = stuChatHtml() +
-    '<div class="stu-msg stu-msg-ai"><b>Alexa:</b><p style="margin:6px 0">ভাবছি…</p></div>';
+    '<div class="stu-msgrow stu-msgrow-ai"><div class="stu-avatar" aria-hidden="true">🤖</div>' +
+    '<div class="stu-bubble"><b class="stu-who">Alexa</b>' +
+    '<span class="stu-typing" aria-label="Alexa ভাবছে"><i></i><i></i><i></i></span></div></div>';
+  stuScrollChat();
   stuBusy = true;
   var btn = stuEl('stuSendBtn');
   if (btn) btn.disabled = true;
@@ -1137,8 +1302,10 @@ function stuSendChat() {
   }).then(function () {
     stuBusy = false;
     var box = stuEl('stuChatBox');
-    if (box) box.innerHTML = stuChatHtml();
+    if (box) { box.innerHTML = stuChatHtml(); stuScrollChat(); }
     var b = stuEl('stuSendBtn');
     if (b) b.disabled = false;
   });
 }
+/* Exposed for reuse / verification. */
+window.stuChem=stuChem;window.stuBn=stuBn;

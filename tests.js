@@ -14,6 +14,49 @@ function tstData(){return (typeof DATA!=='undefined'&&Array.isArray(DATA))?DATA:
 function tstCards(){return (typeof allCards!=='undefined'&&Array.isArray(allCards))?allCards:[];}
 function tstFmtTime(sec){sec=Math.max(0,Math.ceil(sec));var m=Math.floor(sec/60),s=sec%60;
   return tstBn(m)+':'+tstBn(s<10?'0'+s:s);}
+/* Formula typography: H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, Kp=Kc(RT)^Δn -> proper
+   superscript, x^(n-1)/[A]^m -> <sup>. Escapes first, so safe for note text. */
+function tstChem(t){
+  var h=tstEsc(t);
+  h=h.replace(/\^\(([^)]+)\)/g,'<sup>$1</sup>');
+  h=h.replace(/\^([A-Za-z0-9+\-−Δ][A-Za-z0-9+\-−Δ]*|[\u0980-\u09FF]+)/g,'<sup>$1</sup>');
+  h=h.replace(/_([A-Za-z0-9]+)/g,'<sub>$1</sub>');
+  h=h.replace(/([A-Z])([0-9]+n(?:[+\-−][0-9]+)?)(?![A-Za-z0-9])/g,'$1<sub>$2</sub>');
+  h=h.replace(/([A-Za-z\]\)])([0-9]+)/g,'$1<sub>$2</sub>');
+  h=h.replace(/\b([A-Z][a-z]?)(n)(?=[A-Z0-9+\-−<]|$)/g,'$1<sub>$2</sub>');
+  h=h.replace(/\bSn\b/g,'S<sub>n</sub>').replace(/ΔT([bf])\b/g,'ΔT<sub>$1</sub>')
+     .replace(/\bpK([abw])\b/g,'pK<sub>$1</sub>');
+  return h;
+}
+function tstEmpty(icon,title,desc,btnHtml){
+  return '<div class="tst-empty"><div class="tst-empty-ic" aria-hidden="true">'+icon+'</div>'+
+    '<b>'+title+'</b><p>'+desc+'</p>'+(btnHtml||'')+'</div>';
+}
+/* Mistake notebook feed: features.js ("আমার পড়া") reads nucs_mistakes.
+   Entry: {q,mine,correct,course,chapter,source,date,count}; deduped by
+   question+correct answer, newest first, capped at 200. */
+function tstRecordMistakes(qs,answers,source){
+  var list=tstLSGet('nucs_mistakes',[]);if(!Array.isArray(list))list=[];
+  var added=0;
+  (qs||[]).forEach(function(q,i){
+    if(!q||answers[i]===q.answer)return;
+    var correct=(q.options&&q.options[q.answer])||'';
+    var mine=(answers[i]==null||!q.options)?'':(q.options[answers[i]]||'');
+    var at=-1;
+    for(var k=0;k<list.length;k++){if(list[k].q===q.q&&list[k].correct===correct){at=k;break;}}
+    var entry=at>=0?list.splice(at,1)[0]:{q:q.q,correct:correct,count:0};
+    entry.mine=mine;entry.course=q.course||'';entry.chapter=q.chapter||'';
+    entry.source=source||'মডেল টেস্ট';entry.date=new Date().toISOString();
+    entry.count=(entry.count||0)+1;list.unshift(entry);added++;
+  });
+  tstLSSet('nucs_mistakes',list.slice(0,200));
+  return added;
+}
+function tstRecordMistakeCard(card,source){
+  if(!card||!card.front)return;
+  tstRecordMistakes([{q:card.front,options:['মনে ছিল না',card.back||''],answer:1,
+    course:card.course||'',chapter:card.chapter||''}],[0],source||'দৈনিক রিভিশন');
+}
 
 /* ---------------- Viva questions (prepared, with model answers) ---------------- */
 var tstViva=[
@@ -353,18 +396,18 @@ function tstRenderExam(){
     var q=ex.qs[idx];
     section='ক-বিভাগ · MCQ · ১ নম্বর';
     body='<p class="tst-meta">'+tstEsc(q.course)+' · '+tstEsc(q.chapter)+'</p>'+
-      '<div class="tst-q">'+tstEsc(q.q)+'</div>'+
+      '<div class="tst-q">'+tstChem(q.q)+'</div>'+
       q.options.map(function(op,k){
         return '<button type="button" id="tst-opt-'+k+'" class="tst-opt'+(ex.answers[idx]===k?' tst-opt-sel':'')+'" '+
           (ex.paused?'disabled ':'')+'onclick="tstAnswer('+k+')">'+
-          '<span class="tst-opt-letter">'+'কখগঘ'[k]+'</span> '+tstEsc(op)+'</button>';
+          '<span class="tst-opt-letter">'+'কখগঘ'[k]+'</span> '+tstChem(op)+'</button>';
       }).join('');
   }else{
     var w=ex.written[idx-ex.qs.length];
     section=w.type==='short'?'খ-বিভাগ · সংক্ষিপ্ত প্রশ্ন · ৪ নম্বর':'গ-বিভাগ · রচনামূলক প্রশ্ন · ১০ নম্বর';
     body='<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+
       ' (লিখে জমা দেওয়ার পর নোটের সঙ্গে মিলিয়ে নিজে নম্বর বসাতে পারবেন)</p>'+
-      '<div class="tst-q">'+tstEsc(w.prompt)+'</div>'+
+      '<div class="tst-q">'+tstChem(w.prompt)+'</div>'+
       '<textarea class="tst-textarea" rows="'+(w.type==='short'?5:10)+'" placeholder="এখানে উত্তর লিখুন…" '+
       (ex.paused?'disabled ':'')+'oninput="tstWrittenInput(this.value)">'+
       tstEsc(ex.writtenAns[idx-ex.qs.length]||'')+'</textarea>';
@@ -413,20 +456,21 @@ function tstSubmitExam(auto){
     correct:correct,wrong:wrong,skipped:skipped,score:score,weak:weak,
     marksTotal:marks.total,marksObtained:score});
   tstLSSet('nucs_testhistory',history.slice(0,50));
+  var mistakeCount=tstRecordMistakes(ex.qs,ex.answers,ex.label);
   if(typeof featAward==='function')featAward(20+correct*2);
   var pct=ex.qs.length?Math.round(score/ex.qs.length*100):0;
   var review=ex.qs.map(function(q,i){
     var mine=ex.answers[i],ok=mine===q.answer;
     return '<div class="tst-review '+(ok?'tst-ok':'tst-bad')+'">'+
-      '<p><b>'+tstBn(i+1)+'.</b> '+tstEsc(q.q)+'</p>'+
+      '<p><b>'+tstBn(i+1)+'.</b> '+tstChem(q.q)+'</p>'+
       '<p class="tst-meta">'+tstEsc(q.course)+' · '+tstEsc(q.chapter)+'</p>'+
-      (mine==null?'<p>আপনি উত্তর দেননি।</p>':'<p>আপনার উত্তর: '+tstEsc(q.options[mine])+(ok?' ✓':' ✗')+'</p>')+
-      (ok?'':'<p><b>সঠিক উত্তর:</b> '+tstEsc(q.options[q.answer])+'</p>')+'</div>';
+      (mine==null?'<p>আপনি উত্তর দেননি।</p>':'<p>আপনার উত্তর: '+tstChem(q.options[mine])+(ok?' ✓':' ✗')+'</p>')+
+      (ok?'':'<p><b>সঠিক উত্তর:</b> '+tstChem(q.options[q.answer])+'</p>')+'</div>';
   }).join('');
   var writtenReview=ex.written.map(function(w,i){
     var max=w.type==='short'?4:10;
     return '<div class="tst-review"><p><b>'+(w.type==='short'?'খ-বিভাগ সংক্ষিপ্ত':'গ-বিভাগ রচনামূলক')+' '+
-      tstBn(i+1)+'.</b> '+tstEsc(w.prompt)+'</p>'+
+      tstBn(i+1)+'.</b> '+tstChem(w.prompt)+'</p>'+
       '<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+' · পূর্ণ নম্বর '+tstBn(max)+'</p>'+
       '<p><b>আপনার লেখা:</b> '+tstEsc((ex.writtenAns[i]||'').trim()||'(লেখা হয়নি)')+'</p>'+
       '<p class="tst-note">অধ্যায়ের নোটের সঙ্গে মিলিয়ে সৎভাবে নিজের নম্বর বসান: '+
@@ -445,7 +489,8 @@ function tstSubmitExam(auto){
     (ex.written.length?'<p class="tst-note">খ ও গ-বিভাগের নম্বর নিচে নিজে বসালে মোট স্কোর ও ইতিহাস হালনাগাদ হবে।</p>':'')+
     (weak.length?'<p><b>দুর্বল বিষয় (ভুল হয়েছে যেসব অধ্যায়ে):</b> '+weak.map(tstEsc).join(' · ')+'</p>'
       :'<p>কোনো ভুল হয়নি — দুর্বল বিষয় নেই। 🎉</p>')+
-    '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button></div></div>'+
+    (mistakeCount?'<p class="tst-note">📓 ভুল হওয়া '+tstBn(mistakeCount)+'টি প্রশ্ন <b>ভুলের খাতায়</b> যোগ হয়েছে — “আমার পড়া” ট্যাবে গিয়ে আবার অনুশীলন করতে পারবেন।</p>':'')+
+    '<div class="tst-nav tst-nav-center"><button type="button" class="tst-btn" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button>'+(mistakeCount&&typeof openView==='function'?'<button type="button" class="tst-btn2" onclick="openView(\'planner\')">ভুলের খাতা দেখুন</button>':'')+'</div></div>'+
     '<h3>প্রশ্নভিত্তিক পর্যালোচনা</h3>'+review+writtenReview;
   window.scrollTo(0,0);
 }
@@ -472,6 +517,7 @@ function tstRenderQuiz(){
   var qz=tstQuiz;
   if(qz.idx>=qz.qs.length){
     if(!qz.awarded){qz.awarded=true;
+      tstRecordMistakes(qz.qs,qz.answers,'কুইজ');
       if(typeof featAward==='function')featAward(10+qz.score*2);}
     var weakMap={};
     qz.qs.forEach(function(q,i){
@@ -480,10 +526,10 @@ function tstRenderQuiz(){
     var review=qz.qs.map(function(q,i){
       var mine=qz.answers[i],ok=mine===q.answer;
       return '<div class="tst-review '+(ok?'tst-ok':'tst-bad')+'">'+
-        '<p><b>'+tstBn(i+1)+'.</b> '+tstEsc(q.q)+'</p>'+
+        '<p><b>'+tstBn(i+1)+'.</b> '+tstChem(q.q)+'</p>'+
         '<p class="tst-meta">'+tstEsc(q.course)+' · '+tstEsc(q.chapter)+'</p>'+
-        '<p>আপনার উত্তর: '+tstEsc(q.options[mine])+(ok?' ✓':' ✗')+'</p>'+
-        (ok?'':'<p><b>সঠিক উত্তর:</b> '+tstEsc(q.options[q.answer])+'</p>')+'</div>';
+        '<p>আপনার উত্তর: '+tstChem(q.options[mine])+(ok?' ✓':' ✗')+'</p>'+
+        (ok?'':'<p><b>সঠিক উত্তর:</b> '+tstChem(q.options[q.answer])+'</p>')+'</div>';
     }).join('');
     document.getElementById('tst-root').innerHTML=
       '<h2>কুইজ শেষ!</h2><div class="tst-panel tst-result"><p class="tst-score">'+
@@ -501,15 +547,15 @@ function tstRenderQuiz(){
     '<h2>কুইজ</h2><p class="tst-note">নোট থেকে তৈরি অনুশীলন প্রশ্ন · সময়ের বাধ্যবাধকতা নেই · স্কোর: '+
     tstBn(qz.score)+' / '+tstBn(qz.idx)+'</p>'+
     '<p class="tst-meta">প্রশ্ন '+tstBn(qz.idx+1)+' / '+tstBn(qz.qs.length)+' · '+tstEsc(q.chapter)+'</p>'+
-    '<div class="tst-q">'+tstEsc(q.q)+'</div>'+
+    '<div class="tst-q">'+tstChem(q.q)+'</div>'+
     q.options.map(function(op,k){
       var cls='tst-opt';
       if(qz.chosen!=null){if(k===q.answer)cls+=' tst-opt-right';else if(k===qz.chosen)cls+=' tst-opt-wrong';}
       return '<button type="button" class="'+cls+'" '+(qz.chosen!=null?'disabled':'')+
-        ' onclick="tstQuizAnswer('+k+')"><span class="tst-opt-letter">'+'কখগঘ'[k]+'</span> '+tstEsc(op)+'</button>';
+        ' onclick="tstQuizAnswer('+k+')"><span class="tst-opt-letter">'+'কখগঘ'[k]+'</span> '+tstChem(op)+'</button>';
     }).join('')+
     (qz.chosen!=null?'<p class="'+(qz.chosen===q.answer?'tst-feedback-ok':'tst-feedback-bad')+'">'+
-      (qz.chosen===q.answer?'✓ সঠিক!':'✗ ভুল। সঠিক উত্তর: '+tstEsc(q.options[q.answer]))+'</p>'+
+      (qz.chosen===q.answer?'✓ সঠিক!':'✗ ভুল। সঠিক উত্তর: '+tstChem(q.options[q.answer]))+'</p>'+
       '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstQuizNext()">'+
       (qz.idx+1>=qz.qs.length?'ফলাফল দেখুন':'পরের প্রশ্ন →')+'</button></div>':'')+
     '<div class="tst-nav"><button type="button" class="tst-btn2" onclick="tstHome()">কুইজ ছেড়ে বেরিয়ে যান</button></div>';
@@ -575,7 +621,7 @@ function tstRenderSrs(){
   document.getElementById('tst-root').innerHTML=
     '<h2>দৈনিক রিভিশন</h2><p class="tst-meta">কার্ড '+tstBn(s.pos+1)+' / '+tstBn(s.queue.length)+
     ' · '+tstEsc(card.course||'')+' · '+tstEsc(card.chapter||'')+'</p>'+
-    '<div class="tst-flash">'+tstEsc(s.revealed?card.back:card.front)+'</div>'+
+    '<div class="tst-flash"><div>'+tstChem(s.revealed?card.back:card.front)+'</div></div>'+
     (s.revealed
       ?'<p class="tst-note">কতটা মনে ছিল?</p><div class="tst-nav">'+
        '<button type="button" class="tst-btn tst-grade-again" onclick="tstGrade(\'again\')">আবার (মনে নেই)</button>'+
@@ -595,6 +641,7 @@ function tstGradeSrs(grade){
   var day=24*60*60*1000;
   var lapsedToday=!!s.againSeen[key];
   if(grade==='again'){
+    tstRecordMistakeCard(card,'দৈনিক রিভিশন');
     rec.lapses++;rec.interval=0;rec.due=Date.now()+10*60*1000;
     /* Re-queue once per session only, so the session always ends. */
     if(!lapsedToday){s.againSeen[key]=1;s.queue.push(card);}
@@ -663,7 +710,7 @@ function tstRenderViva(){
     ' এখন পর্যন্ত জানতেন '+tstBn(counts.known)+'টি, জানতেন না '+tstBn(counts.unknown)+'টি।</p>'+
     '<p class="tst-meta">প্রশ্ন '+tstBn(st.pos+1)+' / '+tstBn(tstViva.length)+' · '+tstEsc(item[0])+'</p>'+
     '<div id="tst-viva-timer" class="tst-timer">⏱ '+tstFmtTime(60)+'</div>'+
-    '<div class="tst-q">'+tstEsc(item[1])+'</div>'+
+    '<div class="tst-q">'+tstChem(item[1])+'</div>'+
     '<div id="tst-viva-answer"></div>'+
     '<div class="tst-nav">'+
     '<button type="button" class="tst-btn" onclick="tstVivaReveal()">মডেল উত্তর দেখুন</button>'+
@@ -686,75 +733,130 @@ function tstHome(message){
   tstClearTimer();tstClearVivaTimer();
   var root=document.getElementById('tst-root');if(!root)return;
   if(!tstData().length){
-    root.innerHTML='<h2>পরীক্ষা ও অনুশীলন</h2><p class="tst-panel">কোর্সের তথ্য এখনো লোড হয়নি। একটু পরে আবার চেষ্টা করুন।</p>';
+    root.innerHTML='<div class="tst-wrap"><h2 class="tst-title">পরীক্ষা ও অনুশীলন</h2>'+
+      '<section class="tst-panel">'+tstEmpty('📚','কোর্সের তথ্য এখনো লোড হয়নি',
+        'ধীর ইন্টারনেটে নোট আসতে একটু সময় লাগতে পারে। পেজটি আবার লোড করে চেষ্টা করুন।',
+        '<button type="button" class="tst-btn" onclick="location.reload()">আবার লোড করুন</button>')+
+      '</section></div>';
     return;
   }
   var stats=tstSrsStats();
   var history=tstLSGet('nucs_testhistory',[]);
   if(!Array.isArray(history))history=[];
+  var mistakes=tstLSGet('nucs_mistakes',[]);
+  var mistakeTotal=Array.isArray(mistakes)?mistakes.length:0;
+  var vivaPractical=tstViva.filter(function(v){return v[0]==='ব্যবহারিক';}).length;
+  var bestPct=0;
+  history.forEach(function(h){if(h.total)bestPct=Math.max(bestPct,Math.round((h.score||0)/h.total*100));});
   var historyHTML=history.length
-    ?history.slice(0,10).map(function(h){
+    ?'<div class="tst-hist-grid">'+history.slice(0,10).map(function(h){
         var d=new Date(h.date);
-        var when=isNaN(d.getTime())?'':d.toLocaleDateString('bn-BD');
+        var when=isNaN(d.getTime())?'':d.toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'});
+        var pct=h.total?Math.round((h.score||0)/h.total*100):0;
         var scoreTxt=(h.marksTotal&&h.marksTotal!==h.total)
           ?tstBn(h.marksObtained!=null?h.marksObtained:h.score)+'/'+tstBn(h.marksTotal)+
             ' (MCQ '+tstBn(h.score)+'/'+tstBn(h.total)+')'
           :tstBn(h.score)+'/'+tstBn(h.total);
-        return '<div class="tst-hist"><b>'+tstEsc(h.label)+'</b><br>'+
+        return '<div class="tst-hist"><b>'+tstEsc(h.label)+'</b>'+
+          '<span class="tst-chip">'+tstBn(pct)+'%</span><br>'+
           '<span class="tst-meta">'+tstEsc(when)+' · স্কোর '+scoreTxt+
           ' · সঠিক '+tstBn(h.correct)+' · ভুল '+tstBn(h.wrong)+
-          (h.weak&&h.weak.length?' · দুর্বল: '+h.weak.slice(0,3).map(tstEsc).join(', '):'')+'</span></div>';
-      }).join('')+'<div class="tst-nav"><button type="button" class="tst-btn2" onclick="tstClearHistory()">ইতিহাস মুছুন</button></div>'
-    :'<p class="tst-note">এখনো কোনো মডেল টেস্ট দেওয়া হয়নি।</p>';
+          (h.weak&&h.weak.length?' · দুর্বল: '+h.weak.slice(0,3).map(tstEsc).join(', '):'')+'</span>'+
+          '<span class="tst-bar"><span style="width:'+Math.max(0,Math.min(100,pct))+'%"></span></span></div>';
+      }).join('')+'</div><div class="tst-nav"><button type="button" class="tst-btn2" onclick="tstClearHistory()">ইতিহাস মুছুন</button>'+
+      (mistakeTotal&&typeof openView==='function'?'<button type="button" class="tst-btn" onclick="openView(\'planner\')">📓 ভুলের খাতা ('+tstBn(mistakeTotal)+'টি)</button>':'')+'</div>'
+    :tstEmpty('🗂','এখনো কোনো মডেল টেস্ট দেওয়া হয়নি',
+        'প্রথম টেস্ট দিলেই এখানে স্কোর, সঠিক-ভুলের হিসাব আর দুর্বল অধ্যায় জমা হতে থাকবে। ভুলগুলো নিজে থেকেই ভুলের খাতায় যাবে।',
+        '<button type="button" class="tst-btn" onclick="tstStartExam(\'quick\')">প্রথম দ্রুত টেস্ট শুরু করুন →</button>');
   var draft=tstDraft();
   var draftHTML=draft
-    ?'<section class="tst-panel"><h3>📝 অসমাপ্ত পরীক্ষার খসড়া আছে</h3>'+
+    ?'<section class="tst-panel tst-span2 tst-draft"><h3>📝 অসমাপ্ত পরীক্ষার খসড়া আছে</h3>'+
      '<p>'+tstEsc(draft.label)+' · বাকি সময় প্রায় '+tstFmtTime((draft.remainingMs||0)/1000)+
      ' · উত্তর দেওয়া MCQ: '+tstBn(Object.keys(draft.answers||{}).length)+'টি</p>'+
      '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstResumeDraft()">খসড়া থেকে চালিয়ে যান</button>'+
      '<button type="button" class="tst-btn2" onclick="tstDiscardDraft()">খসড়া মুছে ফেলুন</button></div></section>'
     :'';
   root.innerHTML=
-    '<h2>পরীক্ষা ও অনুশীলন</h2>'+
-    (message?'<p class="tst-panel tst-msg">'+tstEsc(message)+'</p>':'')+
-    '<p class="tst-note">সব প্রশ্ন এই সাইটের নোট ও ফ্ল্যাশকার্ড থেকে ব্রাউজারেই তৈরি হয় — '+
-    'এগুলো <b>নোট থেকে তৈরি অনুশীলন প্রশ্ন</b>, অফিসিয়াল NU প্রশ্ন নয়।</p>'+
-
+    '<div class="tst-wrap"><h2 class="tst-title">পরীক্ষা ও অনুশীলন</h2>'+
+    (message?'<p class="tst-panel tst-msg tst-center">'+tstEsc(message)+'</p>':'')+
+    '<p class="tst-note tst-lead">সব প্রশ্ন এই সাইটের নোট ও ফ্ল্যাশকার্ড থেকে ব্রাউজারেই তৈরি হয় — '+
+    'এগুলো <b>নোট থেকে তৈরি অনুশীলন প্রশ্ন</b>, অফিসিয়াল NU প্রশ্ন নয়। '+
+    'ভুল উত্তরগুলো “আমার পড়া” ট্যাবের <b>ভুলের খাতায়</b> জমা হয়, যাতে পরে আবার ঝালাই করা যায়।</p>'+
+    '<div class="tst-statrow">'+
+      '<div class="tst-stat"><b>'+tstBn(history.length)+'</b><span>দেওয়া টেস্ট</span></div>'+
+      '<div class="tst-stat"><b>'+(history.length?tstBn(bestPct)+'%':'—')+'</b><span>সেরা MCQ স্কোর</span></div>'+
+      '<div class="tst-stat"><b>'+tstBn(stats.due+stats.fresh)+'</b><span>আজকের রিভিশন কার্ড</span></div>'+
+      '<div class="tst-stat"><b>'+tstBn(mistakeTotal)+'</b><span>ভুলের খাতায় প্রশ্ন</span></div>'+
+    '</div>'+
+    '<div class="tst-grid">'+
     draftHTML+
-    '<section class="tst-panel"><h3>⏱ সময়ভিত্তিক মডেল টেস্ট</h3>'+
-    '<label class="tst-label">কোর্স বেছে নিন<br><select id="tst-course" class="tst-select">'+tstCourseOptions(-1,true)+'</select></label>'+
-    '<label class="tst-label">কাঠিন্য<br><select id="tst-difficulty" class="tst-select">'+
+
+    '<section class="tst-panel tst-span2"><h3>⏱ সময়ভিত্তিক মডেল টেস্ট</h3>'+
+    '<div class="tst-setup"><div class="tst-setup-form">'+
+    '<label class="tst-label"><span class="tst-label-txt">কোর্স বেছে নিন</span><select id="tst-course" class="tst-select">'+tstCourseOptions(-1,true)+'</select></label>'+
+    '<label class="tst-label"><span class="tst-label-txt">কাঠিন্য</span><select id="tst-difficulty" class="tst-select">'+
     '<option value="easy">সহজ</option><option value="medium" selected>মাঝারি</option>'+
     '<option value="hard">কঠিন (একই অধ্যায়ের কাছাকাছি অপশন)</option></select></label>'+
     '<label class="tst-check"><input type="checkbox" id="tst-negative"> নেগেটিভ মার্কিং (প্রতি ভুল MCQ-তে −০.২৫)</label>'+
-    '<div class="tst-nav">'+
-    '<button type="button" class="tst-btn" onclick="tstStartExam(\'quick\')">দ্রুত: ১০ MCQ · ১০ মিনিট</button>'+
-    '<button type="button" class="tst-btn" onclick="tstStartExam(\'standard\')">স্ট্যান্ডার্ড: ২৫ MCQ · ৩০ মিনিট</button>'+
-    '<button type="button" class="tst-btn" onclick="tstStartExam(\'nu\')">NU-ধাঁচের: ক ১০ MCQ + খ ৫ সংক্ষিপ্ত + গ ৩ রচনামূলক · ৬০ নম্বর · ২ ঘণ্টা</button></div>'+
-    '<div class="tst-custom"><label>কাস্টম MCQ <input id="tst-custom-count" type="number" min="1" max="50" value="15" class="tst-num"></label>'+
-    '<label>সংক্ষিপ্ত (খ) <input id="tst-custom-short" type="number" min="0" max="10" value="0" class="tst-num"></label>'+
-    '<label>রচনামূলক (গ) <input id="tst-custom-essay" type="number" min="0" max="6" value="0" class="tst-num"></label>'+
-    '<label>সময় (মিনিট) <input id="tst-custom-min" type="number" min="1" max="300" value="20" class="tst-num"></label>'+
-    '<button type="button" class="tst-btn2" onclick="tstStartExam(\'custom\')">কাস্টম টেস্ট শুরু করুন</button></div>'+
-    '<p class="tst-note">পরীক্ষা থামানো (pause) যাবে, আর উত্তর খসড়া হিসেবে সংরক্ষিত থাকে — পেজ বন্ধ হলেও পরে চালিয়ে যেতে পারবেন।</p></section>'+
+    '<p class="tst-note">পরীক্ষা থামানো (pause) যাবে, আর উত্তর খসড়া হিসেবে সংরক্ষিত থাকে — পেজ বন্ধ হলেও পরে চালিয়ে যেতে পারবেন।</p>'+
+    '</div><div class="tst-setup-info"><b>কোন টেস্টটা নেবেন?</b><ul>'+
+    '<li><b>দ্রুত</b> — পড়ার ফাঁকে ১০ মিনিটের ঝালাই।</li>'+
+    '<li><b>স্ট্যান্ডার্ড</b> — অধ্যায় শেষে নিজেকে যাচাই।</li>'+
+    '<li><b>NU-ধাঁচের</b> — ক + খ + গ বিভাগসহ পুরো পরীক্ষার অভ্যাস; লিখিত অংশে নিজে নম্বর বসাবেন।</li>'+
+    '<li><b>কাস্টম</b> — নিজের মতো প্রশ্ন ও সময় সাজান।</li></ul>'+
+    '<p class="tst-note">💡 পরামর্শ: আগে নেগেটিভ মার্কিং ছাড়া অনুশীলন করুন, পরীক্ষার কাছাকাছি সময়ে চালু করে আসল চাপের অভ্যাস করুন।</p>'+
+    '</div></div>'+
+    '<div class="tst-presets">'+
+    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'quick\')"><b>দ্রুত টেস্ট</b><span>১০ MCQ · ১০ মিনিট</span></button>'+
+    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'standard\')"><b>স্ট্যান্ডার্ড টেস্ট</b><span>২৫ MCQ · ৩০ মিনিট</span></button>'+
+    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'nu\')"><b>NU-ধাঁচের টেস্ট</b><span>ক ১০ MCQ + খ ৫ সংক্ষিপ্ত + গ ৩ রচনামূলক · ৬০ নম্বর · ২ ঘণ্টা</span></button></div>'+
+    '<div class="tst-custom"><span class="tst-custom-title">নিজের মতো সাজান</span>'+
+    '<label class="tst-label"><span class="tst-label-txt">কাস্টম MCQ</span><input id="tst-custom-count" type="number" min="1" max="50" value="15" class="tst-num"></label>'+
+    '<label class="tst-label"><span class="tst-label-txt">সংক্ষিপ্ত (খ)</span><input id="tst-custom-short" type="number" min="0" max="10" value="0" class="tst-num"></label>'+
+    '<label class="tst-label"><span class="tst-label-txt">রচনামূলক (গ)</span><input id="tst-custom-essay" type="number" min="0" max="6" value="0" class="tst-num"></label>'+
+    '<label class="tst-label"><span class="tst-label-txt">সময় (মিনিট)</span><input id="tst-custom-min" type="number" min="1" max="300" value="20" class="tst-num"></label>'+
+    '<button type="button" class="tst-btn tst-custom-btn" onclick="tstStartExam(\'custom\')">কাস্টম টেস্ট শুরু করুন</button></div></section>'+
 
-    '<section class="tst-panel"><h3>🎯 কুইজ (সময় ছাড়া, ১০ প্রশ্ন)</h3>'+
-    '<label class="tst-label">কোর্স বেছে নিন<br><select id="tst-quiz-course" class="tst-select">'+tstCourseOptions(0,false)+'</select></label>'+
-    '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstStartQuiz()">কুইজ শুরু করুন</button></div></section>'+
+    '<section class="tst-panel tst-card-col"><h3>🎯 কুইজ (সময় ছাড়া)</h3>'+
+    '<p>একটি কোর্সের <b>১০টি প্রশ্ন</b>, প্রতিটিতে সঙ্গে সঙ্গে সঠিক-ভুলের ফল। ঘড়ির চাপ ছাড়া ধারণা যাচাইয়ের জন্য সেরা।</p>'+
+    '<label class="tst-label"><span class="tst-label-txt">কোর্স বেছে নিন</span><select id="tst-quiz-course" class="tst-select">'+tstCourseOptions(0,false)+'</select></label>'+
+    '<div class="tst-chips"><span class="tst-chip">১০ প্রশ্ন</span><span class="tst-chip">সময় নেই</span><span class="tst-chip">তাৎক্ষণিক ফল</span></div>'+
+    '<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="tstStartQuiz()">কুইজ শুরু করুন</button></div></section>'+
 
-    '<section class="tst-panel"><h3>🔁 দৈনিক রিভিশন (স্পেসড রিপিটিশন)</h3>'+
-    '<p>আজ বাকি কার্ড: <b>'+tstBn(stats.due)+'</b>টি · নতুন কার্ড: <b>'+tstBn(stats.fresh)+
-    '</b>টি (প্রতিদিন সর্বোচ্চ ১০টি নতুন) · মোট ফ্ল্যাশকার্ড: '+tstBn(stats.total)+'টি</p>'+
+    '<section class="tst-panel tst-card-col"><h3>🔁 দৈনিক রিভিশন (স্পেসড রিপিটিশন)</h3>'+
+    '<p>ভুলে যাওয়ার আগেই কার্ড ফিরে আসে — যেটা মনে থাকে সেটা দেরিতে, যেটা ভুল হয় সেটা তাড়াতাড়ি আবার দেখা দেয়।</p>'+
+    '<div class="tst-chips"><span class="tst-chip">আজ বাকি: '+tstBn(stats.due)+'টি</span>'+
+    '<span class="tst-chip">নতুন: '+tstBn(stats.fresh)+'টি (দিনে সর্বোচ্চ ১০টি)</span>'+
+    '<span class="tst-chip">মোট কার্ড: '+tstBn(stats.total)+'টি</span></div>'+
     (stats.weak.length?'<p><b>দুর্বল বিষয়:</b> '+stats.weak.slice(0,8).map(function(w){
         return tstEsc(w.chapter)+' ('+tstBn(w.lapses)+' বার ভুল)';}).join(' · ')+'</p>'
-      :'<p class="tst-note">এখনো কোনো দুর্বল বিষয় চিহ্নিত হয়নি।</p>')+
-    '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstStartSrs()">আজকের রিভিশন শুরু করুন</button></div></section>'+
+      :tstEmpty('🌱','এখনো কোনো দুর্বল বিষয় নেই',
+          'রিভিশনে কোনো কার্ডে “আবার (মনে নেই)” দিলে সেই অধ্যায় এখানে দুর্বল হিসেবে দেখা যাবে এবং প্রশ্নটি ভুলের খাতায় যাবে।',
+          '<button type="button" class="tst-btn2" onclick="tstStartSrs()">আজকের রিভিশন দিয়ে শুরু করুন</button>'))+
+    '<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="tstStartSrs()">আজকের রিভিশন শুরু করুন</button></div></section>'+
 
-    '<section class="tst-panel"><h3>🎤 ভাইভা অনুশীলন</h3>'+
-    '<p>'+tstBn(tstViva.length)+'টি প্রস্তুত প্রশ্ন মডেল উত্তরসহ; প্রতি প্রশ্নে ৬০ সেকেন্ড করে সময়।</p>'+
-    '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstStartViva()">ভাইভা শুরু করুন</button></div></section>'+
+    '<section class="tst-panel tst-card-col"><h3>🎤 ভাইভা অনুশীলন</h3>'+
+    '<p><b>'+tstBn(tstViva.length)+'টি প্রস্তুত প্রশ্ন</b> মডেল উত্তরসহ; প্রতি প্রশ্নে ৬০ সেকেন্ড করে মুখে উত্তর বলার অভ্যাস করুন।</p>'+
+    '<div class="tst-chips"><span class="tst-chip">ব্যবহারিক: '+tstBn(vivaPractical)+'টি</span>'+
+    '<span class="tst-chip">তত্ত্ব: '+tstBn(tstViva.length-vivaPractical)+'টি</span>'+
+    '<span class="tst-chip">প্রতি প্রশ্নে ৬০ সেকেন্ড</span></div>'+
+    '<p class="tst-note">“জানতাম না” বলা প্রশ্নগুলো ভুলের খাতায় জমা হবে, যাতে পরে আবার দেখে নিতে পারেন।</p>'+
+    '<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="tstStartViva()">ভাইভা শুরু করুন</button></div></section>'+
 
-    '<section class="tst-panel"><h3>🗂 আগের ফলাফল</h3>'+historyHTML+'</section>';
+    '<section class="tst-panel tst-card-col"><h3>📓 ভুলের খাতা</h3>'+
+    (mistakeTotal
+      ?'<p>এখন পর্যন্ত <b>'+tstBn(mistakeTotal)+'টি ভুল প্রশ্ন</b> জমা হয়েছে। এগুলো আবার অনুশীলন করলেই নম্বর সবচেয়ে দ্রুত বাড়ে — একই ভুল দ্বিতীয়বার না করাই লক্ষ্য।</p>'+
+       '<div class="tst-chips"><span class="tst-chip">মডেল টেস্ট + কুইজ + রিভিশন + ভাইভা থেকে জমা</span></div>'
+      :tstEmpty('📓','ভুলের খাতা এখনো খালি',
+          'মডেল টেস্ট, কুইজ, রিভিশন বা ভাইভায় ভুল হলেই প্রশ্নটি সঠিক উত্তরসহ এখানে জমা হবে।',
+          '<button type="button" class="tst-btn2" onclick="tstStartQuiz()">কুইজ দিয়ে শুরু করুন</button>'))+
+    (typeof openView==='function'
+      ?'<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="openView(\'planner\')">আমার পড়ায় ভুলের খাতা খুলুন</button></div>'
+      :'')+
+    '</section>'+
+
+    '<section class="tst-panel tst-span2"><h3>🗂 আগের ফলাফল</h3>'+historyHTML+'</section>'+
+    '</div></div>';
   window.scrollTo(0,0);
 }
 function tstInjectCSS(){
@@ -791,6 +893,47 @@ function tstInjectCSS(){
   '.tst-flash{background:linear-gradient(150deg,#1e3a8a,#6d28d9,#9d174d);color:#fff;border-radius:24px;padding:44px 28px;min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.2rem;line-height:1.9;box-shadow:0 20px 44px rgba(30,27,75,.3)}'+
   '.tst-grade-again{background:linear-gradient(90deg,#dc2626,#f97316)}.tst-grade-easy{background:linear-gradient(90deg,#059669,#0ea5e9)}'+
   '.tst-hist{border-bottom:1px solid #ede9fe;padding:10px 0;line-height:1.7}.tst-hist:last-of-type{border-bottom:none}'+
+  /* v13: centered/balanced setup, styled selects, primary gradient actions, empty states */
+  '.tst-wrap{max-width:980px;margin:0 auto}.tst-title{text-align:center;color:var(--heading,#4c1d95);margin:6px 0 10px}'+
+  '.tst-lead{max-width:760px;margin:0 auto 16px;text-align:center}.tst-center{text-align:center}'+
+  '.tst-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}.tst-grid>.tst-panel{margin:0}'+
+  '.tst-span2{grid-column:1/-1}.tst-card-col{display:flex;flex-direction:column}.tst-nav-bottom{margin-top:auto;padding-top:14px}'+
+  '.tst-statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}'+
+  '.tst-stat{background:var(--surface,rgba(255,255,255,.9));border:1px solid var(--border-soft,#ddd6fe);border-radius:16px;padding:14px 8px;text-align:center;box-shadow:0 6px 18px rgba(30,27,75,.08)}'+
+  '.tst-stat b{display:block;font-size:1.45rem;color:var(--heading,#4c1d95)}.tst-stat span{font-size:.88rem;font-weight:700;color:var(--muted,#6d28d9)}'+
+  '.tst-setup{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}'+
+  '.tst-setup-info{background:var(--grad-soft,linear-gradient(92deg,rgba(37,99,235,.12),rgba(124,58,237,.12),rgba(219,39,119,.12)));border:1px solid var(--border-soft,#ddd6fe);border-radius:16px;padding:14px 18px}'+
+  '.tst-setup-info ul{margin:8px 0;padding-left:20px}.tst-setup-info li{margin:6px 0}'+
+  '.tst-label-txt{display:block;font-weight:800;color:var(--heading,#4c1d95);margin-bottom:6px}'+
+  '.tst-select{width:100%;appearance:none;-webkit-appearance:none;padding:13px 42px 13px 14px;border:2px solid var(--border,#c4b5fd);border-radius:14px;background-color:var(--input-bg,#fff);color:var(--text,#172554);font-weight:600;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'14\' height=\'9\' viewBox=\'0 0 14 9\'%3E%3Cpath d=\'M1 1l6 6 6-6\' fill=\'none\' stroke=\'%237c3aed\' stroke-width=\'2.4\' stroke-linecap=\'round\'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}'+
+  '.tst-select:focus,.tst-num:focus{outline:3px solid rgba(124,58,237,.35);border-color:#7c3aed}'+
+  '.tst-num{width:100%;box-sizing:border-box;padding:12px;border:2px solid var(--border,#c4b5fd);border-radius:14px;background:var(--input-bg,#fff);color:var(--text,#172554);font-weight:700;text-align:center}'+
+  '.tst-check{background:var(--grad-soft,rgba(124,58,237,.08));border:1px solid var(--border-soft,#ddd6fe);border-radius:14px;padding:12px 14px}'+
+  '.tst-check input{width:20px;height:20px;accent-color:#7c3aed}'+
+  '.tst-btn{background:var(--grad,linear-gradient(90deg,#2563eb,#7c3aed,#db2777));box-shadow:0 8px 20px rgba(124,58,237,.32);transition:transform .15s,box-shadow .15s}'+
+  '.tst-btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(124,58,237,.4)}'+
+  '.tst-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}'+
+  '.tst-preset{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:16px 12px;border-radius:18px;min-height:86px}'+
+  '.tst-preset b{font-size:1.08rem}.tst-preset span{font-weight:600;font-size:.9rem;opacity:.94;line-height:1.5}'+
+  '.tst-custom{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end;background:var(--grad-soft,rgba(124,58,237,.07));border:1px dashed var(--border,#c4b5fd);border-radius:16px;padding:14px 16px}'+
+  '.tst-custom-title{grid-column:1/-1;font-weight:800;color:var(--heading,#4c1d95)}.tst-custom .tst-label{margin:0}'+
+  '.tst-custom-btn{grid-column:1/-1;width:100%}'+
+  '.tst-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tst-chip{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:3px 12px;font-size:.87rem;font-weight:800}'+
+  'html[data-theme=dark] .tst-chip{background:#2e1065;color:#ddd6fe}'+
+  '.tst-block{width:100%}.tst-nav-center{justify-content:center}'+
+  '.tst-empty{text-align:center;border:2px dashed var(--border,#c4b5fd);border-radius:18px;padding:24px 18px;margin:10px 0;background:var(--grad-soft,rgba(124,58,237,.06))}'+
+  '.tst-empty-ic{font-size:2.1rem;line-height:1.2}.tst-empty b{display:block;font-size:1.08rem;color:var(--heading,#4c1d95);margin:6px 0}'+
+  '.tst-empty p{margin:0 auto 14px;max-width:520px;color:var(--muted,#6d28d9);font-weight:600}'+
+  '.tst-hist-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}.tst-hist .tst-chip{float:right}'+
+  '.tst-bar{display:block;height:8px;border-radius:999px;background:var(--border-soft,#ddd6fe);overflow:hidden;margin-top:6px}'+
+  '.tst-bar>span{display:block;height:100%;background:var(--grad,linear-gradient(90deg,#2563eb,#7c3aed,#db2777));border-radius:999px}'+
+  '.tst-draft{border:2px solid #f59e0b}'+
+  '.tst-panel,.tst-q,.tst-review{background:var(--surface,rgba(255,255,255,.9));color:var(--text,#172554)}'+
+  '.tst-panel h3{color:var(--heading,#4c1d95)}.tst-note,.tst-meta{color:var(--muted,#6d28d9)}'+
+  '.tst-opt{background:var(--surface,rgba(255,255,255,.9));color:var(--text,#172554)}'+
+  '.tst-btn2{background:var(--surface,rgba(255,255,255,.85));color:var(--heading,#3730a3);border-color:var(--border,#c4b5fd)}'+
+  'sub,sup{font-size:.72em}'+
+  '@media(max-width:760px){.tst-grid{grid-template-columns:1fr}.tst-setup{grid-template-columns:1fr}.tst-presets{grid-template-columns:1fr}.tst-hist-grid{grid-template-columns:1fr}.tst-statrow{grid-template-columns:1fr 1fr}.tst-custom{grid-template-columns:1fr 1fr}}'+
   '@media(max-width:560px){.tst-panel{padding:16px}.tst-btn,.tst-btn2{width:100%}.tst-pal{width:36px;height:36px}}';
   document.head.appendChild(st);
 }
@@ -892,10 +1035,13 @@ window.tstVivaReveal=function(){
   tstVivaState.revealed=true;
   var item=tstViva[tstVivaState.order[tstVivaState.pos]];
   var el=document.getElementById('tst-viva-answer');
-  if(el)el.innerHTML='<div class="tst-panel"><b>মডেল উত্তর:</b> '+tstEsc(item[2])+
+  if(el)el.innerHTML='<div class="tst-panel"><b>মডেল উত্তর:</b> '+tstChem(item[2])+
     '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstVivaRate(\'known\')">✓ জানতাম</button>'+
     '<button type="button" class="tst-btn2" onclick="tstVivaRate(\'unknown\')">✗ জানতাম না / আংশিক</button></div></div>';};
 window.tstVivaRate=function(r){if(!tstVivaState)return;
+  if(r==='unknown'){var vi=tstViva[tstVivaState.order[tstVivaState.pos]];
+    tstRecordMistakes([{q:vi[1],options:['জানতাম না / আংশিক',vi[2]],answer:1,
+      course:'ভাইভা',chapter:vi[0]}],[0],'ভাইভা অনুশীলন');}
   tstVivaState.ratings[tstVivaState.order[tstVivaState.pos]]=r;
   tstVivaState.pos++;tstRenderViva();};
 window.tstVivaNext=function(){if(!tstVivaState)return;
@@ -920,5 +1066,5 @@ window.showTests=function(){
   tstHome();
 };
 /* Exposed for verification / reuse. */
-window.tstViva=tstViva;window.tstGenMCQ=tstGenMCQ;
+window.tstViva=tstViva;window.tstGenMCQ=tstGenMCQ;window.tstChem=tstChem;window.tstRecordMistakes=tstRecordMistakes;
 })();

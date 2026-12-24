@@ -5,6 +5,15 @@
 'use strict';
 function perEsc(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function perBn(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
+/* Escaped text -> chemical formulas get real subscripts: H2O, Ca(OH)2, SiO\u2082 -> H<sub>2</sub>O etc.
+   Digits after a letter or ')' only, so 104.5, U-235 and Bengali digits are untouched;
+   sp2/sp3 become superscripts, not subscripts. */
+function perFormula(t){
+  return String(t)
+    .replace(/([\u2080-\u2089]+)/g,function(m){return '<sub>'+m.replace(/[\u2080-\u2089]/g,function(d){return '0123456789'['\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089'.indexOf(d)];})+'</sub>';})
+    .replace(/\bsp([0-9])/g,'sp<sup>$1</sup>')
+    .replace(/([A-Za-z\u0029])([0-9]+)/g,'$1<sub>$2</sub>');
+}
 
 /* [Z, symbol, English name, Bengali name, atomic mass, group (0 = f-block), period, category]
    Masses are standard atomic weights; [n] = mass number of the most stable known isotope. */
@@ -361,7 +370,7 @@ function perCell(e){
 function perGridHTML(){
   var byPos={};
   perElements.forEach(function(e){if(e[5]>0)byPos[e[6]+'-'+e[5]]=e;});
-  var html='<div class="per-scroll"><div class="per-grid">';
+  var html='<div class="per-scroll-hint" aria-hidden="true">← পাশে টেনে পুরো সারণি দেখুন →</div>'+'<div class="per-scroll" tabindex="0" aria-label="পর্যায় সারণি — প্রয়োজনে পাশে স্ক্রল করুন"><div class="per-grid">';
   for(var g=1;g<=18;g++)html+='<div class="per-head">'+perBn(g)+'</div>';
   for(var p=1;p<=7;p++){
     for(var gg=1;gg<=18;gg++){
@@ -409,18 +418,18 @@ function perControlsHTML(){
   return html+'</div>';
 }
 function perShellSVG(e){
-  var shells=perShells(e[0]),size=240,c=size/2,maxR=c-14;
+  var shells=perShells(e[0]),size=300,c=size/2,maxR=c-18;
   var step=shells.length>1?maxR/shells.length:maxR;
   var svg='<svg class="per-svg" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+perEsc(e[3])+'-এর কক্ষপথ চিত্র">';
   shells.forEach(function(n,i){
     var r=step*(i+0.72);
-    svg+='<circle cx="'+c+'" cy="'+c+'" r="'+r.toFixed(1)+'" fill="none" stroke="#c4b5fd" stroke-width="1.5"/>';
+    svg+='<circle cx="'+c+'" cy="'+c+'" r="'+r.toFixed(1)+'" fill="none" stroke="#8b5cf6" stroke-width="2"/>';
     for(var k=0;k<n;k++){
       var a=(2*Math.PI*k/n)-Math.PI/2+(i%2?0.18:0);
-      svg+='<circle cx="'+(c+r*Math.cos(a)).toFixed(1)+'" cy="'+(c+r*Math.sin(a)).toFixed(1)+'" r="3.2" fill="#6d28d9"/>';
+      svg+='<circle cx="'+(c+r*Math.cos(a)).toFixed(1)+'" cy="'+(c+r*Math.sin(a)).toFixed(1)+'" r="4.6" fill="#5b21b6" stroke="#fff" stroke-width="1"/>';
     }
   });
-  svg+='<circle cx="'+c+'" cy="'+c+'" r="17" fill="#4c1d95"/><text x="'+c+'" y="'+(c+5)+'" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">'+perEsc(e[1])+'</text></svg>';
+  svg+='<circle cx="'+c+'" cy="'+c+'" r="27" fill="#4c1d95" stroke="#c4b5fd" stroke-width="3"/><text x="'+c+'" y="'+(c+7)+'" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">'+perEsc(e[1])+'</text></svg>';
   return svg;
 }
 /* ---- 3D-lite atom model on canvas: drag to rotate, pause/play, zoom ---- */
@@ -452,12 +461,12 @@ function perDraw3D(){
   var ctx=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2;
   ctx.clearRect(0,0,W,H);
   var grad=ctx.createRadialGradient(cx,cy,10,cx,cy,W/2);
-  grad.addColorStop(0,'#f5f3ff');grad.addColorStop(1,'#e0e7ff');
+  grad.addColorStop(0,'#ede9fe');grad.addColorStop(.65,'#c7d2fe');grad.addColorStop(1,'#a5b4fc');
   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(cx,cy,W/2-2,0,7);ctx.fill();
   var shells=perShells(e[0]);
   var maxR=(W/2-16*dpr)*per3d.zoom;
   var radii=shells.map(function(_,i){
-    return shells.length===1?maxR*0.78:maxR*(0.30+0.70*(i+1)/shells.length);
+    return shells.length===1?maxR*0.82:maxR*(0.36+0.64*(i+1)/shells.length);
   });
   function proj(p){var q=perRot(p,per3d.rx,per3d.ry);return [cx+q[0],cy+q[1],q[2]];}
   /* orbit rings */
@@ -469,7 +478,7 @@ function perDraw3D(){
       var q=proj(p);
       if(s===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);
     }
-    ctx.strokeStyle='rgba(124,58,237,.45)';ctx.lineWidth=1.4*dpr;ctx.stroke();
+    ctx.strokeStyle='rgba(91,33,182,.65)';ctx.lineWidth=2*dpr;ctx.stroke();
   });
   var drawables=[];
   /* nucleus: actual proton/neutron counts as small spheres in a cluster */
@@ -477,8 +486,8 @@ function perDraw3D(){
   var rng=perSeedRand(e[0]*7919+13);
   var types=[];for(var i=0;i<e[0];i++)types.push(1);for(var j=0;j<nCount;j++)types.push(0);
   for(var k=types.length-1;k>0;k--){var m=Math.floor(rng()*(k+1)),tmp=types[k];types[k]=types[m];types[m]=tmp;}
-  var Rn=Math.min(36,11+Math.cbrt(Math.max(total,1))*3.4)*dpr*per3d.zoom;
-  var pr=Math.max(2.4*dpr,Rn/Math.max(1.6,Math.cbrt(Math.max(total,1))*0.95));
+  var Rn=Math.min(58,22+Math.cbrt(Math.max(total,1))*6.2)*dpr*per3d.zoom;
+  var pr=Math.max(4.2*dpr,Rn/Math.max(1.5,Math.cbrt(Math.max(total,1))*0.82));
   types.forEach(function(isP){
     var u=rng()*2-1,th=rng()*2*Math.PI,rr=Rn*Math.cbrt(rng())*0.82;
     var s=Math.sqrt(1-u*u);
@@ -492,7 +501,7 @@ function perDraw3D(){
       var a=per3d.t*speed+k2*2*Math.PI/count+i*0.7;
       var p=perRot([radii[i]*Math.cos(a),radii[i]*Math.sin(a),0],0.55+i*0.85,i*1.25);
       var q=proj(p);
-      drawables.push({z:q[2],x:q[0],y:q[1],r:4.2*dpr,color:'#2563eb',electron:true});
+      drawables.push({z:q[2],x:q[0],y:q[1],r:5.6*dpr,color:'#1d4ed8',electron:true});
     }
   });
   drawables.sort(function(a,b){return a.z-b.z;});
@@ -500,7 +509,7 @@ function perDraw3D(){
     ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,7);
     ctx.fillStyle=d.color;ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1*dpr;ctx.stroke();
-    if(d.electron){ctx.beginPath();ctx.arc(d.x-d.r*0.3,d.y-d.r*0.3,d.r*0.32,0,7);ctx.fillStyle='#bfdbfe';ctx.fill();}
+    if(d.electron){ctx.beginPath();ctx.arc(d.x,d.y,d.r*1.9,0,7);ctx.fillStyle='rgba(37,99,235,.20)';ctx.fill();ctx.beginPath();ctx.arc(d.x-d.r*0.3,d.y-d.r*0.3,d.r*0.34,0,7);ctx.fillStyle='#dbeafe';ctx.fill();}
   });
 }
 function perStart3D(){
@@ -557,7 +566,7 @@ function perDetailHTML(){
     '<tr><th>পূর্ণ ইলেকট্রন বিন্যাস</th><td class="per-cfg">'+perSup(perFullTokens(e[0]).join(' '))+'</td></tr>'+
     '<tr><th>কক্ষ অনুযায়ী ইলেকট্রন</th><td>'+shells.map(perBn).join(', ')+' <span class="per-note">(K, L, M, N…)</span></td></tr>'+
     '<tr><th>সাধারণ জারণ অবস্থা</th><td>'+(fact?perEsc(fact[0]):'নির্ভরযোগ্য তথ্য এখানে দেওয়া নেই')+'</td></tr>'+
-    (fact?'<tr><th>জানার মতো তথ্য</th><td>'+perEsc(fact[1])+'</td></tr>':'')+
+    (fact?'<tr><th>জানার মতো তথ্য</th><td>'+perFormula(perEsc(fact[1]))+'</td></tr>':'')+
     '</table>'+
     '<h4>অরবিটাল বাক্স চিত্র</h4>'+perOrbitalHTML(e)+
     '<div class="per-nav">'+prev+next+'</div>'+
@@ -604,22 +613,30 @@ function perInjectCSS(){
   '.per-count{font-weight:700;color:#6d28d9}.per-legend{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}'+
   '.per-leg{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.85);color:#3730a3;border:2px solid #ddd6fe;border-radius:999px;padding:6px 13px;font-size:.9rem;font-weight:700;cursor:pointer}'+
   '.per-leg-on{border-color:#6d28d9;background:#ede9fe}.per-swatch{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.18);display:inline-block}'+
-  '.per-scroll{overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}'+
-  '.per-grid{display:grid;grid-template-columns:repeat(18,minmax(52px,1fr));gap:3px;min-width:980px}'+
-  '.per-head{text-align:center;font-weight:700;color:#6d28d9;font-size:.8rem;padding:2px 0}'+
-  '.per-el{position:relative;border:1px solid rgba(76,29,149,.25);border-radius:8px;padding:13px 2px 5px;min-height:58px;color:#1e1b4b;cursor:pointer;font-family:inherit;text-align:center;line-height:1.15}'+
+  /* Table fits the container at desktop/tablet widths (18 equal minmax(0,1fr) columns,
+     no fixed min-width); only genuinely small screens scroll sideways. */
+  '.per-scroll{overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#8b5cf6 #ede9fe;border-radius:12px}'+
+  '.per-scroll::-webkit-scrollbar{height:10px}.per-scroll::-webkit-scrollbar-thumb{background:#8b5cf6;border-radius:99px}.per-scroll::-webkit-scrollbar-track{background:#ede9fe;border-radius:99px}'+
+  '.per-scroll-hint{display:none;text-align:center;font-weight:700;color:#6d28d9;background:#ede9fe;border:1.5px dashed #8b5cf6;border-radius:999px;padding:5px 12px;margin:0 auto 8px;width:fit-content;font-size:.9rem}'+
+  '.per-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:clamp(2px,.35vw,4px);width:100%;box-sizing:border-box}'+
+  '.per-head{text-align:center;font-weight:700;color:#6d28d9;font-size:clamp(.68rem,1vw,.85rem);padding:2px 0}'+
+  '.per-el{position:relative;border:1px solid rgba(76,29,149,.25);border-radius:8px;padding:16px 1px 5px;min-height:64px;color:#1e1b4b;cursor:pointer;font-family:inherit;text-align:center;line-height:1.15;min-width:0;box-sizing:border-box}'+
   '.per-el:hover{outline:2px solid #6d28d9}.per-sel{outline:3px solid #4c1d95;outline-offset:-1px}'+
-  '.per-dim{opacity:.14}.per-z{position:absolute;top:2px;left:4px;font-size:.62rem;font-weight:700}'+
-  '.per-sym{display:block;font-size:1.02rem;font-weight:800}.per-name{display:block;font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-  '.per-mass{display:block;font-size:.58rem;color:#4338ca}.per-place{cursor:default;display:flex;flex-direction:column;justify-content:center}'+
-  '.per-empty{min-height:58px}.per-fgap{grid-column:1/-1;height:12px}'+
+  '.per-dim{opacity:.14}.per-z{position:absolute;top:2px;left:4px;font-size:clamp(.66rem,.95vw,.8rem);font-weight:800}'+
+  '.per-sym{display:block;font-size:clamp(.88rem,1.7vw,1.18rem);font-weight:800}'+
+  /* names wrap to a second line instead of truncating with an ellipsis */
+  '.per-name{display:block;font-size:clamp(.54rem,.88vw,.7rem);line-height:1.25;overflow-wrap:break-word;hyphens:none}'+
+  '.per-mass{display:block;font-size:clamp(.52rem,.8vw,.64rem);color:#4338ca;margin-top:1px}.per-place{cursor:default;display:flex;flex-direction:column;justify-content:center;padding-top:5px}'+
+  '.per-empty{min-height:64px}.per-fgap{grid-column:1/-1;height:12px}'+
   '.per-note{color:#6d28d9;font-size:.9rem;line-height:1.7}'+
-  '.per-detail{display:flex;gap:22px;flex-wrap:wrap;background:rgba(255,255,255,.92);border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 10px 26px rgba(30,27,75,.1)}'+
-  '.per-detail-main{flex:1;min-width:260px}.per-detail-side{text-align:center}.per-svg{width:240px;max-width:80vw;height:auto}'+
+  /* Detail: true side-by-side grid; stacks only when narrow. Nothing is absolutely
+     positioned, so the rotate hint can never overlap the property table. */
+  '.per-detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:24px;align-items:start;background:rgba(255,255,255,.92);border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 10px 26px rgba(30,27,75,.1);box-sizing:border-box}'+
+  '.per-detail-main{min-width:0}.per-detail-side{text-align:center;min-width:0}.per-svg{width:min(320px,100%);height:auto}'+
   '.per-big{display:inline-block;border-radius:12px;padding:6px 14px;border:1px solid rgba(76,29,149,.3)}'+
-  '.per-en{color:#6d28d9;font-size:1rem}.per-table{border-collapse:collapse;width:100%;line-height:1.7}'+
-  '.per-table th,.per-table td{border:1px solid #ddd6fe;padding:8px 10px;text-align:left;vertical-align:top}'+
-  '.per-table th{background:#ede9fe;white-space:nowrap}.per-cfg{font-weight:700;letter-spacing:.02em}'+
+  '.per-en{color:#6d28d9;font-size:1rem}.per-table{border-collapse:collapse;width:100%;line-height:1.7;table-layout:fixed}'+
+  '.per-table th,.per-table td{border:1px solid #ddd6fe;padding:8px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}'+
+  '.per-table th{background:#ede9fe;width:36%}.per-cfg{font-weight:700;letter-spacing:.02em}'+
   '.per-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0 2px}'+
   '.per-ctl-sep{width:10px}.per-list{display:flex;flex-direction:column;gap:7px;margin:8px 0}'+
   '.per-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;text-align:left;background:rgba(255,255,255,.92);border:2px solid #ddd6fe;border-radius:14px;padding:9px 14px;cursor:pointer;font-family:inherit;color:#1e1b4b;font-size:.95rem}'+
@@ -630,10 +647,17 @@ function perInjectCSS(){
   '.per-orb{display:inline-flex;flex-direction:column;align-items:center;gap:3px}'+
   '.per-orb-lab{font-weight:700;font-size:.82rem;color:#4c1d95}.per-orb-boxes{display:inline-flex}'+
   '.per-orb-box{width:24px;height:26px;border:1.5px solid #7c3aed;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;color:#1d4ed8;margin-left:-1.5px}'+
-  '.per-3d-wrap{text-align:center}.per-3d{width:340px;max-width:86vw;height:auto;border-radius:50%;touch-action:none;cursor:grab;background:#eef2ff}'+
+  '.per-3d-wrap{text-align:center}.per-3d{width:min(380px,100%);aspect-ratio:1;height:auto;border-radius:50%;touch-action:none;cursor:grab;background:#c7d2fe;display:block;margin:0 auto}'+
   '.per-3d:active{cursor:grabbing}.per-3d-btns{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px}'+
+  '.per-3d-wrap .per-note{max-width:380px;margin:6px auto 0}'+
   '.per-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 4px 0 8px;vertical-align:-1px}'+
-  '@media(max-width:560px){.per-table th{white-space:normal}.per-detail{padding:16px}.per-orb-box{width:21px;height:24px}}';
+  '@media(max-width:980px){.per-detail{grid-template-columns:minmax(0,1fr)}}'+
+  /* Small screens only: keep cells readable and scroll sideways, with a visible
+     hint pill + right-edge fade so the affordance is obvious. */
+  '@media(max-width:820px){.per-scroll-hint{display:block}'+
+  '.per-scroll{box-shadow:inset -28px 0 24px -18px rgba(109,40,217,.55),inset 28px 0 24px -18px rgba(109,40,217,.35)}'+
+  '.per-grid{min-width:780px}.per-name{font-size:.66rem}.per-z{font-size:.74rem}.per-sym{font-size:1.05rem}.per-mass{font-size:.6rem}}'+
+  '@media(max-width:560px){.per-detail{padding:16px}.per-orb-box{width:21px;height:24px}.per-table th{width:42%}}';
   document.head.appendChild(st);
 }
 window.perSelect=function(z){perState.sel=z;perRender();

@@ -341,3 +341,283 @@ main>*{animation:prem-rise .45s ease both}
   .prem-toolbar,.prem-readbar,.prem-fact{display:none!important}
   .article{max-width:none;box-shadow:none;border:none;font-size:12pt;line-height:1.7}
 }
+
+/* ================= Premium layer v13 =================
+   Solid sticky top bar with the dark toggle inside it, collapsible
+   hero on non-home views, even tab wrap with icons, readable locked
+   badges, real 3D flashcards, clear button hierarchy. */
+
+/* --- Contrast base --- */
+:root{--muted:#4c3a8f}
+html[data-theme="dark"]{--muted:#c9bdf5}
+a{color:#5b21b6}
+html[data-theme="dark"] a{color:#f0abfc}
+.meta{color:var(--muted)}
+::placeholder{color:#5b4b9e;opacity:1}
+html[data-theme="dark"] ::placeholder{color:#b8a9ec;opacity:1}
+
+/* --- No washed-out entrance fade --- */
+main>*,.grid .card{animation:none}
+
+/* --- Sticky top bar: solid, nothing clips underneath --- */
+.topbar{
+  background:linear-gradient(90deg,#dbeafe,#ede9fe 55%,#fce7f3);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  gap:10px;padding:10px 16px;min-height:66px}
+html[data-theme="dark"] .topbar{
+  background:linear-gradient(90deg,#172554,#3b0764 55%,#500724)}
+.topbar-spacer{flex:1 1 auto}
+.topbar-home{gap:10px;padding:8px 20px 8px 10px}
+.topbar-home .logo-small{width:32px;height:32px;padding:3px;flex:0 0 auto}
+.topbar-btn-text{line-height:1.25}
+#navBackBtn{gap:7px}
+.topbar-arrow{font-size:1.25rem;font-weight:900;line-height:1}
+/* Disabled back (on home) must read as clearly unavailable, not faded-in */
+#navBackBtn:disabled,.topbar-btn:disabled{
+  opacity:1;background:#e9e4f8;color:#7a6fae;border:2px dashed #b7a8e8;
+  box-shadow:none;cursor:not-allowed;filter:grayscale(.5)}
+html[data-theme="dark"] #navBackBtn:disabled{
+  background:#241d55;color:#8f81c9;border-color:#45347e}
+/* Dark-mode toggle lives in the top bar, right side (no floating button) */
+.topbar .theme-toggle{
+  position:static;display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;
+  min-height:44px;padding:9px 16px;font-size:.95rem;font-weight:800;
+  background:var(--surface-solid);color:var(--heading);
+  border:2px solid var(--border);border-radius:999px;box-shadow:var(--shadow-sm)}
+.theme-icon{width:18px;height:18px;flex:0 0 auto}
+
+/* --- Hero collapse on non-home views --- */
+.hero-full{display:block}
+body.compact-hero .hero-full{display:none}
+body.compact-hero .hero{padding:16px 20px 4px}
+body.compact-hero main{padding-top:16px}
+
+/* --- Hero atom: orbit lines stay clear of the formula chips --- */
+.atom-wrap{width:min(270px,92vw);height:158px}
+.atom{width:112px;height:112px}
+.orbit{border-width:1.5px;opacity:.75}
+.chip{z-index:2;padding:5px 13px;white-space:nowrap}
+.chip.c1{left:0;top:10px}.chip.c2{right:0;top:4px}
+.chip.c3{left:2px;bottom:8px}.chip.c4{right:2px;bottom:14px}
+
+/* --- Tabs: even wrap, small inline icons --- */
+.tabs{gap:9px}
+.tab{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  flex:1 1 158px;max-width:205px;min-height:50px;padding:11px 14px;
+  line-height:1.35;text-align:center}
+.tab-icon{width:19px;height:19px;flex:0 0 auto}
+.tab.active{box-shadow:0 12px 28px rgba(124,58,237,.5),inset 0 0 0 2px rgba(255,255,255,.35)}
+
+/* --- Search --- */
+.searchbar input{color:var(--text)}
+.searchbar input::placeholder{color:#5b4b9e;opacity:1}
+html[data-theme="dark"] .searchbar input::placeholder{color:#c9bdf5}
+.prem-suggest{right:0;left:0}
+
+/* --- Home panels fill the width; two-up on wider screens --- */
+#homeBanner .panel,#premHome .panel{width:100%}
+#homeBanner .panel{
+  background:var(--grad-soft);border:1px solid var(--border);
+  font-size:1.06rem;padding:20px 24px}
+.prem-fact p{font-size:1.12rem}
+.prem-continue .chapter,.prem-bookmarks .chapter{width:100%}
+@media(min-width:840px){
+  #premHome{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  #premHome .panel{margin:0}
+  #premHome .prem-fact,#premHome .prem-badges-panel,
+  #premHome .prem-focus{grid-column:1/-1}
+  /* A lone continue/bookmarks panel stretches instead of leaving a gap */
+  #premHome:not(:has(.prem-bookmarks)) .prem-continue,
+  #premHome:not(:has(.prem-continue)) .prem-bookmarks{grid-column:1/-1}
+}
+
+/* --- Focus timer: label inside the ring, obvious preset selection --- */
+.prem-focus-wrap,.prem-ring{width:202px;height:202px}
+.prem-focus-time{font-size:2.35rem}
+.prem-focus-mode{
+  font-weight:800;color:var(--muted);font-size:.92rem;line-height:1.35;
+  max-width:118px;text-align:center;overflow-wrap:break-word}
+.prem-focus-btns{margin-top:10px}
+.prem-focus-actions{margin-top:14px}
+.prem-preset{
+  background:var(--surface);color:var(--heading);
+  border:2px solid var(--border);box-shadow:var(--shadow-sm)}
+.prem-preset.prem-on{
+  background:var(--grad);color:#fff;border-color:transparent;
+  box-shadow:0 10px 24px rgba(124,58,237,.5),inset 0 0 0 2px rgba(255,255,255,.4)}
+.prem-preset.prem-on::before{content:"✓ "}
+.prem-focus-start{padding:13px 30px;font-size:1.05rem}
+
+/* --- Badges: locked ones stay readable --- */
+.prem-badge{opacity:1;filter:none;background:var(--surface)}
+.prem-badge.locked{border:2px dashed var(--border)}
+.prem-badge.locked .prem-badge-icon{filter:grayscale(1);opacity:.55}
+.prem-badge.locked b{color:var(--heading)}
+.prem-badge small{display:block;color:var(--muted);line-height:1.5}
+.prem-badge-state{
+  display:inline-block;margin-top:7px;padding:2px 10px;border-radius:999px;
+  font-size:.8rem;font-weight:800;background:var(--th-bg);color:var(--heading)}
+.prem-badge.got .prem-badge-state{background:var(--grad);color:#fff}
+
+/* --- Course cards: consistent icon, progress + arrow, no empty bottoms --- */
+.grid{align-items:stretch}
+.card{display:flex;flex-direction:column;height:100%;text-align:left}
+.card .course-icon{
+  width:54px;height:54px;display:grid;place-items:center;font-size:1.65rem;
+  line-height:1;border-radius:16px;margin-bottom:13px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+.card h3{line-height:1.55}
+.card-foot{
+  display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:18px}
+.card-progress{flex:1 1 auto;min-width:0}
+.card-progress .progress{height:8px;margin:0 0 6px;background:rgba(255,255,255,.28)}
+.card-progress .progress>span{background:linear-gradient(90deg,#fbbf24,#f472b6)}
+.card-progress-text{font-size:.85rem;font-weight:700;color:rgba(237,233,254,.95)}
+.card-arrow{
+  flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;
+  border-radius:50%;font-size:1.15rem;font-weight:900;color:#fff;
+  background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);
+  transition:transform .15s ease,background .15s ease}
+.card:hover .card-arrow{transform:translateX(3px);background:rgba(255,255,255,.34)}
+
+/* --- Small clean footer --- */
+.site-footer{
+  max-width:980px;margin:0 auto;padding:22px 20px 34px;text-align:center;
+  border-top:1px solid var(--border-soft)}
+.site-footer-name{margin:0;font-weight:900;color:var(--heading);letter-spacing:.2px}
+.site-footer-line{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+@media print{.site-footer{display:none}}
+
+/* --- Flashcards: real flip, distinct question/answer, grading --- */
+.flash{max-width:660px}
+.flash-filter{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:center}
+.flash-filter label{font-weight:800;color:var(--heading)}
+.flash-filter select{flex:1 1 320px;max-width:520px;text-align:left}
+.flash-progress{height:12px;margin:12px 0 6px}
+.flash-score b{color:var(--heading)}
+.flashcard{
+  display:block;width:100%;padding:0;background:none;box-shadow:none;
+  perspective:1200px;min-height:272px;border-radius:24px}
+.flashcard:hover{transform:none;filter:none}
+.flashcard-inner{
+  position:relative;display:block;width:100%;min-height:272px;
+  transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.15,.2,1)}
+.flashcard.is-flipped .flashcard-inner{transform:rotateY(180deg)}
+.flash-face{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;
+  padding:34px 30px 46px;border-radius:24px;color:#fff;text-align:center;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 20px 44px rgba(30,27,75,.3);overflow:auto}
+.flash-front{background:linear-gradient(150deg,#1e3a8a,#4c1d95 58%,#6d28d9)}
+.flash-back{
+  background:linear-gradient(150deg,#065f46,#0f766e 55%,#155e75);
+  transform:rotateY(180deg)}
+.flash-label{
+  padding:4px 16px;border-radius:999px;font-size:.88rem;font-weight:900;
+  letter-spacing:.4px}
+.flash-label-q{background:#f59e0b;color:#451a03}
+.flash-label-a{background:#fff;color:#065f46}
+.flash-text{font-size:1.28rem;line-height:1.85;font-weight:600;overflow-wrap:break-word}
+.flash-back .flash-text{font-size:1.14rem;font-weight:500}
+.flash-cue{
+  position:absolute;left:0;right:0;bottom:14px;font-size:.88rem;
+  font-weight:700;color:rgba(255,255,255,.88)}
+.grade-btns{
+  display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.grade-btns[hidden]{display:none}
+.grade-btn{min-width:150px;padding:14px 26px;font-size:1.05rem}
+.grade-know{background:linear-gradient(92deg,#059669,#0d9488);
+  box-shadow:0 12px 26px rgba(5,150,105,.4)}
+.grade-dont{
+  background:var(--surface-solid);color:#be123c;border:2px solid #fb7185;
+  box-shadow:var(--shadow-sm)}
+html[data-theme="dark"] .grade-dont{color:#fda4af;border-color:#e11d48}
+
+/* --- Global button hierarchy --- */
+button{box-shadow:0 8px 20px rgba(124,58,237,.28)}
+.btn-primary{background:var(--grad);color:#fff;border:2px solid transparent}
+.btn-secondary,button.secondary,.back,
+.lab-btn2,.tst-btn2,.stu-btn2,.sim-btn2{
+  background:var(--surface-solid);color:var(--heading);
+  border:2px solid var(--border);box-shadow:var(--shadow-sm)}
+.tab:not(.active),.subtab:not(.active),
+.prem-tool:not(.prem-on),.prem-preset:not(.prem-on){box-shadow:var(--shadow-sm)}
+button:disabled{
+  opacity:1;background:linear-gradient(92deg,#ddd6fe,#e9e4f8);color:#6d5fa8;
+  border:2px dashed #b7a8e8;box-shadow:none;cursor:not-allowed;
+  filter:grayscale(.45);transform:none}
+html[data-theme="dark"] button:disabled{
+  background:linear-gradient(92deg,#2e1065,#241d55);color:#9d8fd6;
+  border-color:#45347e}
+/* Selected / pressed states are unmistakable everywhere */
+button[aria-pressed="true"],button.active,button.prem-on,button.selected{
+  background:var(--grad);color:#fff;border-color:transparent;
+  box-shadow:0 12px 28px rgba(124,58,237,.5),inset 0 0 0 2px rgba(255,255,255,.4)}
+.topbar-home[aria-pressed="true"]{background:var(--grad)}
+
+/* --- Styled selects & inputs (all modules) --- */
+select,input[type="text"],input[type="search"],input[type="number"],
+input[type="date"],input[type="email"],input[type="password"],
+input:not([type]),textarea{
+  font-family:inherit;font-size:1rem;color:var(--text);
+  background:var(--input-bg);border:2px solid var(--border);
+  border-radius:14px;padding:11px 14px;min-height:46px;max-width:100%}
+select{
+  appearance:none;-webkit-appearance:none;cursor:pointer;font-weight:600;
+  padding-right:42px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c3aed' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+  background-size:17px}
+html[data-theme="dark"] select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4b5fd' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")}
+select:focus,input:focus,textarea:focus{
+  outline:none;border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.22)}
+input[type="checkbox"],input[type="radio"]{
+  width:19px;height:19px;accent-color:#7c3aed;vertical-align:-3px;cursor:pointer}
+input[type="range"]{accent-color:#7c3aed;cursor:pointer}
+.searchbar input{border-radius:999px;padding:15px 22px}
+.flash select{border-radius:14px}
+
+/* --- Chemical sub/superscript helpers (use with window.chemFmt) --- */
+.chem-sub,sub.chem,.formula sub,sub.sub{
+  font-size:.72em;line-height:0;vertical-align:baseline;
+  position:relative;bottom:-.28em}
+.chem-sup,sup.chem,.formula sup,sup.sup{
+  font-size:.72em;line-height:0;vertical-align:baseline;
+  position:relative;top:-.55em}
+.chem-formula{font-weight:700;letter-spacing:.2px;white-space:nowrap}
+
+/* --- Mobile v13 --- */
+@media(max-width:560px){
+  .topbar{padding:9px 10px;gap:7px;min-height:62px}
+  .topbar-home{padding:7px 14px 7px 8px}
+  .topbar .theme-toggle{padding:8px 12px;min-height:42px}
+  body.compact-hero .hero{padding:12px 12px 2px}
+  .atom-wrap{width:min(250px,94vw);height:148px}
+  .atom{width:102px;height:102px}
+  /* Tabs: even 3x3 grid instead of a sideways scroll strip */
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+    overflow:visible;padding-bottom:0}
+  .tab{flex:none;max-width:none;min-height:58px;padding:9px 5px;
+    flex-direction:column;gap:4px;font-size:.87rem}
+  .tab-icon{width:20px;height:20px}
+  .flashcard,.flashcard-inner{min-height:246px}
+  .flash-face{padding:28px 20px 42px}
+  .flash-text{font-size:1.14rem}
+  .grade-btn{flex:1 1 130px;min-width:0}
+  .prem-focus-wrap,.prem-ring{width:184px;height:184px}
+  .prem-focus-time{font-size:2.1rem}
+}
+@media(max-width:420px){
+  /* Icon-only dark toggle so home/back/toggle never crowd the bar */
+  .topbar .theme-toggle span{display:none}
+  .topbar .theme-toggle{padding:9px 11px}
+  .topbar-btn{padding:9px 13px}
+  .topbar-home{padding:7px 13px 7px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  .flashcard-inner{transition:none}
+  .card-arrow{transition:none}
+}

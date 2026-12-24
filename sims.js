@@ -32,6 +32,25 @@ function simFmt(x, d) {
   return Number(x).toFixed(d == null ? 2 : d);
 }
 function simClamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function simBn(n) { return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); }
+/* Escaped text -> real subscripts in formulas (H2O, Ca(OH)2, unicode H\u2082O),
+   superscripts for sp2/sp3 and charges. Digits after a letter or ')' only, so
+   104.5\u00b0, 1.39 \u00c5 and Bengali digits are left alone. */
+function simFormula(t) {
+  return String(t)
+    .replace(/([\u2080-\u2089]+)/g, function (m) {
+      return '<sub>' + m.replace(/[\u2080-\u2089]/g, function (d) {
+        return '0123456789'['\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089'.indexOf(d)];
+      }) + '</sub>';
+    })
+    .replace(/([\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u207b]+)/g, function (m) {
+      return '<sup>' + m.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u207b]/g, function (d) {
+        return '0123456789+-'['\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b'.indexOf(d)];
+      }) + '</sup>';
+    })
+    .replace(/\bsp([0-9])/g, 'sp<sup>$1</sup>')
+    .replace(/([A-Za-z\u0029])([0-9]+)/g, '$1<sub>$2</sub>');
+}
 function simStopGas() {
   if (simGasRaf) cancelAnimationFrame(simGasRaf);
   simGasRaf = 0;
@@ -54,10 +73,16 @@ var simCss = '<style>' +
   '.sim-control input[type=range]{width:100%;accent-color:#7c3aed;min-height:32px}' +
   '.sim-control select,.sim-control input[type=text],.sim-control input[type=number]{width:100%;padding:10px 12px;border:2px solid #c4b5fd;border-radius:12px;font-size:1rem;background:#fff;color:#172554}' +
   '.sim-val{font-weight:700;color:#6d28d9}' +
-  '.sim-out{background:#ede9fe;border-radius:14px;padding:12px 14px;text-align:center}' +
+  '.sim-out{background:#ede9fe;border-radius:14px;padding:12px 14px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px;box-sizing:border-box}' +
+  /* pH stat cards: three equal columns, equal height, no uneven wrap */
+  '.sim-ph-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0;align-items:stretch}' +
+  '.sim-ph-stats .sim-big{font-size:clamp(1.25rem,3.4vw,1.6rem);overflow-wrap:break-word}' +
+  '.sim-ph-start{font-size:clamp(1rem,2.6vw,1.22rem);line-height:1.55}' +
   '.sim-out small{display:block;color:#5b21b6;font-weight:700;line-height:1.5}' +
   '.sim-big{font-size:1.55rem;font-weight:800;color:#4c1d95;line-height:1.35}' +
-  '.sim-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid #ddd6fe;border-radius:16px;margin:12px 0}' +
+  '.sim-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid #ddd6fe;border-radius:16px;margin:12px 0;box-sizing:border-box}' +
+  /* molecule/VSEPR viewers: capped width, centred, not a huge empty canvas */
+  '.sim-mol-canvas{max-width:700px;margin:12px auto;background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef2ff 72%,#e0e7ff 100%)}' +
   '.sim-drag{touch-action:none;cursor:grab}' +
   '.sim-drag:active{cursor:grabbing}' +
   '.sim-note{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px 16px;line-height:1.85;margin:12px 0}' +
@@ -69,6 +94,7 @@ var simCss = '<style>' +
   '.sim-facts th,.sim-facts td{border:1px solid #ddd6fe;padding:9px 11px;text-align:left;vertical-align:top;line-height:1.7}' +
   '.sim-facts th{background:#ede9fe;color:#4c1d95;width:34%}' +
   '.sim-hint{color:#6d28d9;font-size:.92rem;font-weight:600}' +
+  '@media(max-width:640px){.sim-ph-stats{grid-template-columns:minmax(0,1fr)}}' +
   '@media(max-width:560px){.sim-card{padding:16px}.sim-tab{padding:9px 12px;font-size:.92rem}.sim-big{font-size:1.3rem}}' +
   '</style>';
 
@@ -127,7 +153,7 @@ function simDrawAxes(ctx, x0, y0, x1, y1, xLabel, yLabel) {
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
   ctx.fillStyle = '#334155'; ctx.font = simFont(20, true);
-  ctx.textAlign = 'center'; ctx.fillText(xLabel, (x0 + x1) / 2, y1 + 52);
+  ctx.textAlign = 'center'; ctx.fillText(xLabel, (x0 + x1) / 2, Math.min(y1 + 52, (ctx.canvas ? ctx.canvas.height - 8 : y1 + 52)));
   ctx.save(); ctx.translate(24, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
   ctx.fillText(yLabel, 0, 0); ctx.restore();
 }
@@ -168,10 +194,10 @@ function simRenderPh(panel) {
     '<div class="sim-control"><label for="simPhConc">বাফারের প্রতিটি উপাদানের ঘনমাত্রা: <span class="sim-val" id="simPhConcVal"></span></label>' +
     '<input type="range" id="simPhConc" min="0.01" max="0.50" step="0.01" value="0.10" oninput="simPhUpdate()"></div>' +
     '</div>' +
-    '<div class="sim-grid2">' +
+    '<div class="sim-ph-stats">' +
     '<div class="sim-out"><small>পানির pH</small><div class="sim-big" id="simPhWater">—</div><small id="simPhWaterD"></small></div>' +
     '<div class="sim-out"><small>বাফারের pH</small><div class="sim-big" id="simPhBuffer">—</div><small id="simPhBufferD"></small></div>' +
-    '<div class="sim-out"><small>শুরুর pH (কিছু যোগ না করলে)</small><div class="sim-big">পানি 7.00 · বাফার 4.76</div><small>pKa(CH<sub>3</sub>COOH) = 4.76</small></div>' +
+    '<div class="sim-out"><small>শুরুর pH (কিছু যোগ না করলে)</small><div class="sim-big sim-ph-start">পানি 7.00<br>বাফার 4.76</div><small>pKa(CH<sub>3</sub>COOH) = 4.76</small></div>' +
     '</div>' +
     '<canvas class="sim-canvas" id="simPhCanvas" width="720" height="420"></canvas>' +
     '<div class="sim-note" id="simPhNote"></div>' +
@@ -185,7 +211,7 @@ function simPhUpdate() {
   var typeEl = simEl('simPhType'), amtEl = simEl('simPhAmount'), concEl = simEl('simPhConc');
   if (!typeEl || !amtEl || !concEl) return;
   var type = typeEl.value, mmol = parseFloat(amtEl.value) || 0, conc = parseFloat(concEl.value) || 0.1;
-  simEl('simPhAmountVal').textContent = mmol + ' mmol';
+  simEl('simPhAmountVal').textContent = simBn(mmol) + ' mmol';
   simEl('simPhConcVal').textContent = simFmt(conc) + ' mol/L';
   var v = simPhValues(type, mmol, conc);
   var start = simPhValues(type, 0, conc);
@@ -198,7 +224,7 @@ function simPhUpdate() {
     ? 'এখনো কিছু যোগ করা হয়নি। স্লাইডার বাড়িয়ে দেখুন — পানির pH লাফিয়ে বদলাবে, বাফারের প্রায় বদলাবেই না।'
     : (used >= conc
       ? '<b>সতর্কতা:</b> যোগ করা ' + (type === 'acid' ? 'অম্ল' : 'ক্ষার') + ' বাফারের এক উপাদানকে প্রায় শেষ করে ফেলেছে (ধারণক্ষমতা ছাড়িয়ে গেছে), তাই এখন বাফারের pH-ও দ্রুত বদলাচ্ছে।'
-      : 'মাত্র ' + mmol + ' mmol ' + (type === 'acid' ? 'HCl' : 'NaOH') + '-এ পানির pH বদলেছে ' +
+      : 'মাত্র ' + simBn(mmol) + ' mmol ' + (type === 'acid' ? 'HCl' : 'NaOH') + '-এ পানির pH বদলেছে ' +
         simFmt(Math.abs(v.water - start.water)) + ' একক, অথচ বাফারের বদলেছে মাত্র ' +
         simFmt(Math.abs(v.buffer - start.buffer)) + ' একক — এটাই বাফার ক্রিয়া।');
   simPhDraw(type, mmol, conc, v);
@@ -206,51 +232,85 @@ function simPhUpdate() {
 
 function simPhDraw(type, mmol, conc, v) {
   var s = simCtx('simPhCanvas'); if (!s) return;
+  /* Match the backing store to the displayed size so the curve stays crisp
+     and the axes/labels are never clipped or stretched. */
+  var cssW = s.c.clientWidth || 720;
+  var targetW = Math.round(Math.min(1080, Math.max(360, cssW)) * (window.devicePixelRatio || 1));
+  if (Math.abs(s.c.width - targetW) > 4) {
+    s.c.width = targetW;
+    s.c.height = Math.round(targetW * 0.58);
+    s = simCtx('simPhCanvas'); if (!s) return;
+  }
   var ctx = s.ctx, W = s.w, H = s.h;
-  var x0 = 70, x1 = W - 30, y0 = 30, y1 = H - 60;
+  var u = W / 720; /* design-unit scale */
+  var x0 = 84 * u, x1 = W - 34 * u, y0 = 40 * u, y1 = H - 84 * u;
+  function px(m) { return x0 + (m / 60) * (x1 - x0); }
+  function py(ph) { return y1 - (simClamp(ph, 0, 14) / 14) * (y1 - y0); }
   ctx.clearRect(0, 0, W, H);
-  ctx.font = simFont(17); ctx.textAlign = 'right';
+  ctx.fillStyle = '#fbfbff'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.font = simFont(Math.max(13, 17 * u)); ctx.textBaseline = 'middle';
   for (var ph = 0; ph <= 14; ph += 2) {
-    var y = y1 - (ph / 14) * (y1 - y0);
-    ctx.strokeStyle = ph === 7 ? '#f59e0b' : '#e2e8f0'; ctx.lineWidth = ph === 7 ? 2 : 1;
-    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-    ctx.fillStyle = '#475569'; ctx.fillText(String(ph), x0 - 8, y + 5);
+    ctx.strokeStyle = ph === 7 ? '#f59e0b' : '#e2e8f0';
+    ctx.lineWidth = (ph === 7 ? 2.2 : 1) * u;
+    ctx.beginPath(); ctx.moveTo(x0, py(ph)); ctx.lineTo(x1, py(ph)); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+    ctx.fillText(String(ph), x0 - 9 * u, py(ph));
   }
   ctx.textAlign = 'center';
   for (var m = 0; m <= 60; m += 10) {
+    ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = u;
+    ctx.beginPath(); ctx.moveTo(px(m), y0); ctx.lineTo(px(m), y1); ctx.stroke();
     ctx.fillStyle = '#475569';
-    ctx.fillText(String(m), x0 + (m / 60) * (x1 - x0), y1 + 22);
+    ctx.fillText(simBn(m), px(m), y1 + 20 * u);
   }
+  ctx.textBaseline = 'alphabetic';
   simDrawAxes(ctx, x0, y0, x1, y1,
     'যোগ করা ' + (type === 'acid' ? 'HCl' : 'NaOH') + ' (mmol)', 'pH');
+  /* curves: fine sampling (0.25 mmol) so the steep water curve is a smooth
+     line, clipped to the plot area so nothing spills past the axes */
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
   function curve(key, color) {
-    ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.beginPath();
-    for (var i = 0; i <= 60; i++) {
-      var p = simPhValues(type, i, conc)[key];
-      var px = x0 + (i / 60) * (x1 - x0);
-      var py = y1 - (simClamp(p, 0, 14) / 14) * (y1 - y0);
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    ctx.strokeStyle = color; ctx.lineWidth = 4 * u;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    for (var i = 0; i <= 240; i++) {
+      var mm = i * 0.25;
+      var X = px(mm), Y = py(simPhValues(type, mm, conc)[key]);
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
     }
     ctx.stroke();
   }
   curve('water', '#dc2626');
   curve('buffer', '#2563eb');
-  /* current point markers */
-  var cx = x0 + (mmol / 60) * (x1 - x0);
-  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+  ctx.restore();
+  /* current point markers + value labels, kept inside the plot */
+  var cx = px(mmol);
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5 * u; ctx.setLineDash([5 * u, 5 * u]);
   ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y1); ctx.stroke(); ctx.setLineDash([]);
-  [['water', '#dc2626'], ['buffer', '#2563eb']].forEach(function (pair) {
-    var py = y1 - (simClamp(v[pair[0]], 0, 14) / 14) * (y1 - y0);
-    ctx.fillStyle = pair[1]; ctx.beginPath(); ctx.arc(cx, py, 7, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  [['water', '#dc2626'], ['buffer', '#2563eb']].forEach(function (pair, idx) {
+    var Y = py(v[pair[0]]);
+    ctx.fillStyle = pair[1]; ctx.beginPath(); ctx.arc(cx, Y, 7.5 * u, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2 * u; ctx.stroke();
+    ctx.font = simFont(Math.max(13, 18 * u), true);
+    var label = simFmt(v[pair[0]]);
+    var lx = simClamp(cx + (cx > (x0 + x1) / 2 ? -14 * u : 14 * u), x0 + 26 * u, x1 - 26 * u);
+    var ly = simClamp(Y + (idx === 0 ? -14 * u : 20 * u), y0 + 16 * u, y1 - 6 * u);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,.88)';
+    ctx.fillRect(lx - 27 * u, ly - 15 * u, 54 * u, 21 * u);
+    ctx.fillStyle = pair[1]; ctx.fillText(label, lx, ly);
   });
-  ctx.font = simFont(19, true); ctx.textAlign = 'left';
-  var legendY = type === 'acid' ? y0 + 24 : y1 - 52;
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.fillRect(x0 + 8, legendY - 20, 215, 58);
-  ctx.fillStyle = '#dc2626'; ctx.fillText('— বিশুদ্ধ পানি', x0 + 14, legendY);
-  ctx.fillStyle = '#2563eb'; ctx.fillText('— অ্যাসিটেট বাফার', x0 + 14, legendY + 26);
-  ctx.fillStyle = '#b45309'; ctx.fillText('pH = 7', x1 - 70, y1 - (7 / 14) * (y1 - y0) - 8);
+  /* legend, clear of both curves */
+  ctx.font = simFont(Math.max(13, 18 * u), true); ctx.textAlign = 'left';
+  var legendY = type === 'acid' ? y0 + 30 * u : y1 - 58 * u;
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  ctx.fillRect(x0 + 10 * u, legendY - 24 * u, 232 * u, 62 * u);
+  ctx.strokeStyle = '#ddd6fe'; ctx.lineWidth = u;
+  ctx.strokeRect(x0 + 10 * u, legendY - 24 * u, 232 * u, 62 * u);
+  ctx.fillStyle = '#dc2626'; ctx.fillText('— বিশুদ্ধ পানি', x0 + 18 * u, legendY);
+  ctx.fillStyle = '#2563eb'; ctx.fillText('— অ্যাসিটেট বাফার', x0 + 18 * u, legendY + 27 * u);
+  ctx.fillStyle = '#b45309'; ctx.textAlign = 'right';
+  ctx.fillText('pH = 7', x1 - 8 * u, py(7) - 9 * u);
 }
 
 /* ================= 2. Gas laws ================= */
@@ -622,7 +682,11 @@ function simProject(p, rot, cx, cy, scale) {
   return { x: cx + x1 * scale * f, y: cy - y1 * scale * f, z: z2, f: f };
 }
 
-/* atoms: [[element,x,y,z],...]  bonds: [[i,j,order],...] order 0 = dashed (ionic) */
+/* atoms: [[element,x,y,z],...]  bonds: [[i,j,order],...] order 0 = dashed (ionic)
+   opts: atomScale, centralIndex, labels,
+         loneDirs [[x,y,z]...] (from origin) or lonePairs [{c:[x,y,z],d:[x,y,z]}],
+         angle {c:i, a:j, b:k, label:'104.5\u00b0'} bond-angle arc,
+         aromatic [i,j,...] ring indices -> inner delocalisation circle. */
 function simDraw3D(canvasId, atoms, bonds, rot, opts) {
   opts = opts || {};
   var s = simCtx(canvasId); if (!s) return;
@@ -632,10 +696,39 @@ function simDraw3D(canvasId, atoms, bonds, rot, opts) {
   atoms.forEach(function (a) {
     maxR = Math.max(maxR, Math.sqrt(a[1] * a[1] + a[2] * a[2] + a[3] * a[3]));
   });
-  (opts.loneDirs || []).forEach(function (d) { maxR = Math.max(maxR, 1.35); });
-  var scale = Math.min(W, H) * 0.40 / maxR;
-  var pts = atoms.map(function (a) { return simProject([a[1], a[2], a[3]], rot, W / 2, H / 2, scale); });
+  var lonePairs = (opts.lonePairs || []).slice();
+  (opts.loneDirs || []).forEach(function (d) { lonePairs.push({ c: [0, 0, 0], d: d }); });
+  lonePairs.forEach(function (lp) {
+    var p = [lp.c[0] + lp.d[0] * 1.25, lp.c[1] + lp.d[1] * 1.25, lp.c[2] + lp.d[2] * 1.25];
+    maxR = Math.max(maxR, Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]));
+  });
   var atomScale = opts.atomScale || 1;
+  var baseScale = Math.min(W, H) * 0.40 / maxR;
+  var raw = atoms.map(function (a) { return simProject([a[1], a[2], a[3]], rot, 0, 0, baseScale); });
+  var rawLone = lonePairs.map(function (lp) {
+    return simProject([lp.c[0] + lp.d[0] * 1.25, lp.c[1] + lp.d[1] * 1.25, lp.c[2] + lp.d[2] * 1.25], rot, 0, 0, baseScale);
+  });
+  /* Fit the projected bounds (incl. atom radii) into the canvas and centre
+     them, so the molecule fills the viewer instead of sitting small/off-centre
+     in a huge empty canvas. */
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  raw.forEach(function (pt, i) {
+    var r = simStyleOf(atoms[i][0])[1] * atomScale * pt.f * (opts.centralIndex === i ? 1.25 : 1);
+    minX = Math.min(minX, pt.x - r); maxX = Math.max(maxX, pt.x + r);
+    minY = Math.min(minY, pt.y - r); maxY = Math.max(maxY, pt.y + r);
+  });
+  rawLone.forEach(function (pt) {
+    minX = Math.min(minX, pt.x - 24); maxX = Math.max(maxX, pt.x + 24);
+    minY = Math.min(minY, pt.y - 24); maxY = Math.max(maxY, pt.y + 24);
+  });
+  var fit = Math.min((W - 44) / Math.max(1, maxX - minX), (H - 44) / Math.max(1, maxY - minY));
+  fit = simClamp(fit, 0.55, 1.85);
+  var offX = W / 2 - (minX + maxX) / 2 * fit;
+  var offY = H / 2 - (minY + maxY) / 2 * fit;
+  function place(pt) { return { x: pt.x * fit + offX, y: pt.y * fit + offY, z: pt.z, f: pt.f }; }
+  var pts = raw.map(place);
+  var lonePts = rawLone.map(place);
+  var radScale = Math.min(fit, 1.45); /* atoms grow with the fit, but not absurdly */
   /* bonds, far first */
   var sortedBonds = bonds.slice().sort(function (b1, b2) {
     return (pts[b2[0]].z + pts[b2[1]].z) - (pts[b1[0]].z + pts[b1[1]].z);
@@ -646,38 +739,81 @@ function simDraw3D(canvasId, atoms, bonds, rot, opts) {
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
     var nx = -dy / len, ny = dx / len;
     ctx.strokeStyle = order === 0 ? '#9333ea' : '#64748b';
-    ctx.lineWidth = order === 0 ? 3 : 6;
+    ctx.lineWidth = (order === 0 ? 3 : 6) * Math.min(radScale, 1.3);
     ctx.setLineDash(order === 0 ? [7, 7] : []);
-    var offsets = order === 2 ? [-5, 5] : order === 3 ? [-7, 0, 7] : [0];
-    offsets.forEach(function (off) {
+    var off = 5.5 * Math.min(radScale, 1.3);
+    var offsets = order === 2 ? [-off, off] : order === 3 ? [-off * 1.4, 0, off * 1.4] : [0];
+    offsets.forEach(function (o) {
       ctx.beginPath();
-      ctx.moveTo(p.x + nx * off, p.y + ny * off);
-      ctx.lineTo(q.x + nx * off, q.y + ny * off);
+      ctx.moveTo(p.x + nx * o, p.y + ny * o);
+      ctx.lineTo(q.x + nx * o, q.y + ny * o);
       ctx.stroke();
     });
     ctx.setLineDash([]);
   });
-  /* lone pairs: pale lobe with two dots */
-  (opts.loneDirs || []).forEach(function (d) {
-    var p = simProject([d[0] * 1.25, d[1] * 1.25, d[2] * 1.25], rot, W / 2, H / 2, scale);
-    ctx.fillStyle = 'rgba(250,204,21,.45)';
-    ctx.beginPath(); ctx.arc(p.x, p.y, 17 * p.f, 0, 7); ctx.fill();
-    ctx.fillStyle = '#a16207';
-    ctx.beginPath(); ctx.arc(p.x - 5, p.y, 3.4, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x + 5, p.y, 3.4, 0, 7); ctx.fill();
+  /* aromatic ring: inner circle for the delocalised pi electrons */
+  if (opts.aromatic && opts.aromatic.length > 2) {
+    var cen = { x: 0, y: 0 };
+    opts.aromatic.forEach(function (i) { cen.x += pts[i].x; cen.y += pts[i].y; });
+    cen.x /= opts.aromatic.length; cen.y /= opts.aromatic.length;
+    ctx.beginPath();
+    opts.aromatic.forEach(function (i, k) {
+      var X = cen.x + (pts[i].x - cen.x) * 0.58;
+      var Y = cen.y + (pts[i].y - cen.y) * 0.58;
+      if (k === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 4 * Math.min(radScale, 1.3); ctx.stroke();
+  }
+  /* bond-angle arc between the two bonds at the centre atom */
+  if (opts.angle && pts[opts.angle.c] && pts[opts.angle.a] && pts[opts.angle.b]) {
+    var C = pts[opts.angle.c], A = pts[opts.angle.a], B = pts[opts.angle.b];
+    var a1 = Math.atan2(A.y - C.y, A.x - C.x), a2 = Math.atan2(B.y - C.y, B.x - C.x);
+    var diff = a2 - a1;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    if (Math.abs(diff) > 0.12 && Math.abs(diff) < Math.PI - 0.12) {
+      var arcR = 52 * Math.min(radScale, 1.35);
+      ctx.beginPath();
+      ctx.arc(C.x, C.y, arcR, a1, a1 + diff, diff < 0);
+      ctx.strokeStyle = '#db2777'; ctx.lineWidth = 3.5; ctx.stroke();
+      var mid = a1 + diff / 2;
+      var lx = C.x + Math.cos(mid) * (arcR + 30), ly = C.y + Math.sin(mid) * (arcR + 30);
+      lx = simClamp(lx, 44, W - 44); ly = simClamp(ly, 20, H - 12);
+      ctx.font = simFont(19, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(opts.angle.label).width + 18;
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(lx - tw / 2, ly - 15, tw, 30, 15);
+      else ctx.rect(lx - tw / 2, ly - 15, tw, 30);
+      ctx.fill();
+      ctx.strokeStyle = '#f9a8d4'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#9d174d'; ctx.fillText(opts.angle.label, lx, ly + 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+  }
+  /* lone pairs: amber lobe with two electron dots */
+  lonePts.forEach(function (p) {
+    var r = 19 * p.f * Math.min(radScale, 1.3);
+    ctx.fillStyle = 'rgba(250,204,21,.72)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath(); ctx.arc(p.x - r * 0.32, p.y, 3.8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x + r * 0.32, p.y, 3.8, 0, 7); ctx.fill();
   });
   /* atoms, far first */
   var orderIdx = atoms.map(function (_, i) { return i; })
     .sort(function (i, j) { return pts[j].z - pts[i].z; });
   orderIdx.forEach(function (i) {
     var st = simStyleOf(atoms[i][0]);
-    var r = st[1] * atomScale * pts[i].f * (opts.centralIndex === i ? 1.25 : 1);
+    var r = st[1] * atomScale * pts[i].f * radScale * (opts.centralIndex === i ? 1.25 : 1);
     ctx.fillStyle = st[0];
     ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, r, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(30,41,59,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
     if (opts.labels !== false && r >= 11) {
       ctx.fillStyle = st[2];
-      ctx.font = simFont(Math.max(12, Math.min(19, r * 0.85)), true);
+      ctx.font = simFont(Math.max(12, Math.min(21, r * 0.85)), true);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(atoms[i][0], pts[i].x, pts[i].y + 1);
       ctx.textBaseline = 'alphabetic';
@@ -733,22 +869,23 @@ function simRotateBtns(target) {
 var simMolecules = [
   { f: 'H₂O', name: 'পানি', shape: 'বাঁকানো (bent)', angle: '104.5°', hyb: 'sp³', polar: 'পোলার',
     note: 'O-এর ২টি নিঃসঙ্গ জোড় (lone pair) বন্ধন জোড়গুলোকে ঠেলে কোণ 109.5° থেকে কমিয়ে 104.5° করে। পোলার বলেই পানি ভালো দ্রাবক ও হাইড্রোজেন বন্ধন গড়ে।',
-    atoms: [['O',0,0,0],['H',-0.76,-0.59,0],['H',0.76,-0.59,0]], bonds: [[0,1,1],[0,2,1]] },
+    atoms: [['O',0,0,0],['H',-0.76,-0.59,0],['H',0.76,-0.59,0]], bonds: [[0,1,1],[0,2,1]],
+    lonePairs: [{c:[0,0,0],d:[0,0.61,0.79]},{c:[0,0,0],d:[0,0.61,-0.79]}], arc: {c:0,a:1,b:2,label:'104.5°'} },
   { f: 'CO₂', name: 'কার্বন ডাই-অক্সাইড', shape: 'সরলরৈখিক (linear)', angle: '180°', hyb: 'sp (C)', polar: 'অপোলার (সামগ্রিক)',
     note: 'প্রতিটি C=O বন্ধন পোলার, কিন্তু দুটি ডাইপোল ঠিক বিপরীত দিকে থাকায় পরস্পরকে বাতিল করে — তাই অণুটি অপোলার।',
     atoms: [['C',0,0,0],['O',-1.16,0,0],['O',1.16,0,0]], bonds: [[0,1,2],[0,2,2]] },
   { f: 'CH₄', name: 'মিথেন', shape: 'চতুস্তলকীয় (tetrahedral)', angle: '109.5°', hyb: 'sp³ (C)', polar: 'অপোলার',
     note: '৪টি বন্ধন জোড় যতটা সম্ভব দূরে থাকতে চায় — চতুস্তলকের চার কোণই সেই ব্যবস্থা।',
     atoms: [['C',0,0,0],['H',0.63,0.63,0.63],['H',0.63,-0.63,-0.63],['H',-0.63,0.63,-0.63],['H',-0.63,-0.63,0.63]],
-    bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1]] },
+    bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1]], arc: {c:0,a:1,b:2,label:'109.5°'} },
   { f: 'NH₃', name: 'অ্যামোনিয়া', shape: 'ত্রিকোণীয় পিরামিড (trigonal pyramidal)', angle: '107°', hyb: 'sp³ (N)', polar: 'পোলার',
     note: 'N-এর ১টি নিঃসঙ্গ জোড় বন্ধনগুলোকে নিচে ঠেলে দেয়, তাই আকৃতি পিরামিডের মতো ও কোণ 109.5°-এর কম।',
     atoms: [['N',0,0.2,0],['H',0.93,-0.17,0],['H',-0.46,-0.17,0.8],['H',-0.46,-0.17,-0.8]],
-    bonds: [[0,1,1],[0,2,1],[0,3,1]] },
+    bonds: [[0,1,1],[0,2,1],[0,3,1]], lonePairs: [{c:[0,0.2,0],d:[0,1,0]}], arc: {c:0,a:1,b:2,label:'107°'} },
   { f: 'BF₃', name: 'বোরন ট্রাইফ্লুরাইড', shape: 'সমতল ত্রিকোণীয় (trigonal planar)', angle: '120°', hyb: 'sp² (B)', polar: 'অপোলার (সামগ্রিক)',
     note: 'B-এর অষ্টক অপূর্ণ (মাত্র ৬টি ইলেকট্রন), তাই BF₃ ইলেকট্রন জোড় গ্রহণ করে — লুইস অম্ল।',
     atoms: [['B',0,0,0],['F',0,1.3,0],['F',-1.13,-0.65,0],['F',1.13,-0.65,0]],
-    bonds: [[0,1,1],[0,2,1],[0,3,1]] },
+    bonds: [[0,1,1],[0,2,1],[0,3,1]], arc: {c:0,a:1,b:2,label:'120°'} },
   { f: 'PCl₅', name: 'ফসফরাস পেন্টাক্লোরাইড', shape: 'ত্রিকোণীয় দ্বি-পিরামিড (trigonal bipyramidal)', angle: '120° (বিষুবীয়), 90° (অক্ষীয়)', hyb: 'sp³d (P)', polar: 'অপোলার (সামগ্রিক)',
     note: 'P অষ্টক প্রসারিত করে ১০টি ইলেকট্রন রাখে। অক্ষীয় বন্ধন বিষুবীয় বন্ধনের চেয়ে লম্বা ও দুর্বল।',
     atoms: [['P',0,0,0],['Cl',0,1.65,0],['Cl',0,-1.65,0],['Cl',1.5,0,0],['Cl',-0.75,0,1.3],['Cl',-0.75,0,-1.3]],
@@ -759,10 +896,12 @@ var simMolecules = [
     bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1],[0,5,1],[0,6,1]] },
   { f: 'SO₂', name: 'সালফার ডাই-অক্সাইড', shape: 'বাঁকানো (bent)', angle: '119°', hyb: 'sp² (S)', polar: 'পোলার',
     note: 'S-এর নিঃসঙ্গ জোড়ের কারণে CO₂-এর মতো সরলরৈখিক না হয়ে বাঁকানো; অনুরণন (resonance) থাকে।',
-    atoms: [['S',0,0,0],['O',-1.24,-0.72,0],['O',1.24,-0.72,0]], bonds: [[0,1,2],[0,2,2]] },
+    atoms: [['S',0,0,0],['O',-1.24,-0.72,0],['O',1.24,-0.72,0]], bonds: [[0,1,2],[0,2,2]],
+    lonePairs: [{c:[0,0,0],d:[0,1,0]}], arc: {c:0,a:1,b:2,label:'119°'} },
   { f: 'H₂S', name: 'হাইড্রোজেন সালফাইড', shape: 'বাঁকানো (bent)', angle: '92.1°', hyb: 'প্রায় খাঁটি p অরবিটাল (sp³-এর কাছাকাছি)', polar: 'পোলার (দুর্বল)',
     note: 'পানির (104.5°) তুলনায় কোণ অনেক ছোট — বড় S পরমাণুতে সংকরায়ণ কম, বন্ধন প্রায় লম্ব p অরবিটাল দিয়ে হয়।',
-    atoms: [['S',0,0,0],['H',-0.96,-0.93,0],['H',0.96,-0.93,0]], bonds: [[0,1,1],[0,2,1]] },
+    atoms: [['S',0,0,0],['H',-0.96,-0.93,0],['H',0.96,-0.93,0]], bonds: [[0,1,1],[0,2,1]],
+    lonePairs: [{c:[0,0,0],d:[0,0.61,0.79]},{c:[0,0,0],d:[0,0.61,-0.79]}], arc: {c:0,a:1,b:2,label:'92.1°'} },
   { f: 'C₂H₄', name: 'ইথিন (ইথিলিন)', shape: 'সমতল (planar); প্রতিটি C-এর চারপাশে ত্রিকোণীয়', angle: 'প্রায় 120° (H–C–H 117°)', hyb: 'sp² (C)', polar: 'অপোলার',
     note: 'C=C দ্বিবন্ধন = ১টি σ + ১টি π বন্ধন। π বন্ধনের কারণে দ্বিবন্ধন ঘিরে ঘূর্ণন হয় না, সব পরমাণু এক সমতলে থাকে।',
     atoms: [['C',-0.67,0,0],['C',0.67,0,0],['H',-1.24,0.93,0],['H',-1.24,-0.93,0],['H',1.24,0.93,0],['H',1.24,-0.93,0]],
@@ -779,17 +918,19 @@ var simMolecules = [
     atoms: [['Na',-0.8,-0.8,-0.8],['Cl',0.8,-0.8,-0.8],['Cl',-0.8,0.8,-0.8],['Na',0.8,0.8,-0.8],
             ['Cl',-0.8,-0.8,0.8],['Na',0.8,-0.8,0.8],['Na',-0.8,0.8,0.8],['Cl',0.8,0.8,0.8]],
     bonds: [[0,1,0],[0,2,0],[0,4,0],[1,3,0],[1,5,0],[2,3,0],[2,6,0],[3,7,0],[4,5,0],[4,6,0],[5,7,0],[6,7,0]] },
-  { f: 'C₆H₆', name: 'বেনজিন (আসন্ন ছবি)', shape: 'সমতল ষড়ভুজ (planar hexagon)', angle: '120°', hyb: 'sp² (প্রতিটি C)', polar: 'অপোলার',
+  { f: 'C₆H₆', name: 'বেনজিন', shape: 'সমতল ষড়ভুজ (planar hexagon)', angle: '120°', hyb: 'sp² (প্রতিটি C)', polar: 'অপোলার',
     note: 'সব C–C বন্ধন সমান দৈর্ঘ্যের (1.39 Å) — ছবির একক/দ্বিবন্ধন শুধু একটি অনুরণন কাঠামো; আসলে ৬টি π ইলেকট্রন পুরো বলয়ে ছড়ানো (অ্যারোমেটিক)।',
     atoms: [['C',1.4,0,0],['C',0.7,1.21,0],['C',-0.7,1.21,0],['C',-1.4,0,0],['C',-0.7,-1.21,0],['C',0.7,-1.21,0],
             ['H',2.48,0,0],['H',1.24,2.15,0],['H',-1.24,2.15,0],['H',-2.48,0,0],['H',-1.24,-2.15,0],['H',1.24,-2.15,0]],
-    bonds: [[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1],[0,6,1],[1,7,1],[2,8,1],[3,9,1],[4,10,1],[5,11,1]] },
+    bonds: [[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1],[0,6,1],[1,7,1],[2,8,1],[3,9,1],[4,10,1],[5,11,1]],
+    aromatic: [0,1,2,3,4,5], arc: {c:0,a:1,b:5,label:'120°'} },
   { f: 'C₂H₅OH', name: 'ইথানল', shape: 'C-এর চারপাশে চতুস্তলকীয়, O-এর চারপাশে বাঁকানো', angle: 'প্রায় 109.5° (C–O–H 108.9°)', hyb: 'sp³ (C ও O)', polar: 'পোলার (–OH অংশ)',
     note: '–OH দল হাইড্রোজেন বন্ধন গড়ে, তাই ইথানল পানিতে মেশে; CH₃CH₂– অংশটি অপোলার।',
     atoms: [['C',-1.2,0,0],['C',0.1,0.35,0],['O',1.05,-0.45,0],['H',1.8,-0.02,0.3],
             ['H',-1.6,0.85,0.35],['H',-1.6,-0.55,0.75],['H',-1.75,-0.25,-0.8],
             ['H',0.0,1.15,0.55],['H',0.05,0.55,-0.95]],
-    bonds: [[0,1,1],[1,2,1],[2,3,1],[0,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1]] },
+    bonds: [[0,1,1],[1,2,1],[2,3,1],[0,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1]],
+    lonePairs: [{c:[1.05,-0.45,0],d:[0.55,-0.55,0.62]},{c:[1.05,-0.45,0],d:[0.55,-0.55,-0.62]}], arc: {c:2,a:1,b:3,label:'108.9°'} },
   { f: 'C₆H₁₂O₆', name: 'গ্লুকোজ (সরলীকৃত ছবি)', shape: 'পাইরানোস বলয় (আসলে chair আকৃতি)', angle: 'প্রায় 109.5° (প্রতিটি C)', hyb: 'sp³ (প্রতিটি C)', polar: 'খুব পোলার',
     note: 'ছবিটি সরলীকৃত: বলয়ের ৫টি C + ১টি O এবং –OH দলগুলোর O দেখানো হয়েছে, বেশিরভাগ H বাদ। অনেক –OH থাকায় প্রচুর হাইড্রোজেন বন্ধন হয় — তাই গ্লুকোজ পানিতে সহজে দ্রবীভূত হয়।',
     atoms: [['C',1.45,0,0],['C',0.73,1.26,0],['C',-0.73,1.26,0],['C',-1.45,0,0],['C',-0.73,-1.26,0],['O',0.73,-1.26,0],
@@ -807,8 +948,8 @@ function simRenderMol(panel) {
     '<div class="sim-card"><h3>অণু ল্যাব: বল-ও-দণ্ড মডেল</h3>' +
     '<div class="sim-control"><label for="simMolSelect">অণু বেছে নিন</label>' +
     '<select id="simMolSelect" onchange="simMolSelect()">' + options + '</select></div>' +
-    '<canvas class="sim-canvas sim-drag" id="simMolCanvas" width="720" height="440"></canvas>' +
-    '<p class="sim-hint">ছবিটা টেনে (drag) ঘোরান, অথবা বোতাম ব্যবহার করুন।</p>' +
+    '<canvas class="sim-canvas sim-drag sim-mol-canvas" id="simMolCanvas" width="720" height="420"></canvas>' +
+    '<p class="sim-hint">ছবিটা টেনে (drag) ঘোরান, অথবা বোতাম ব্যবহার করুন। হলুদ ফোঁটা = নিঃসঙ্গ জোড় (lone pair), গোলাপি চাপ = বন্ধন কোণ।</p>' +
     simRotateBtns('mol') +
     '<div id="simMolInfo"></div></div>' +
     '<div class="sim-card"><h3>VSEPR আকৃতি নির্মাতা</h3>' +
@@ -823,7 +964,7 @@ function simRenderMol(panel) {
     '<div class="sim-control"><label for="simVseprLone">নিঃসঙ্গ জোড়ের সংখ্যা: <span class="sim-val" id="simVseprLoneVal"></span></label>' +
     '<input type="range" id="simVseprLone" min="0" max="3" step="1" value="0" oninput="simVseprUpdate()"></div>' +
     '</div>' +
-    '<canvas class="sim-canvas sim-drag" id="simVseprCanvas" width="720" height="400"></canvas>' +
+    '<canvas class="sim-canvas sim-drag sim-mol-canvas" id="simVseprCanvas" width="720" height="400"></canvas>' +
     simRotateBtns('vsepr') +
     '<div id="simVseprInfo"></div>' +
     '<div class="sim-note"><b>VSEPR মূল কথা:</b> ইলেকট্রন জোড়গুলো পরস্পরকে বিকর্ষণ করে যত দূরে সম্ভব থাকে। বিকর্ষণের ক্রম: নিঃসঙ্গ–নিঃসঙ্গ &gt; নিঃসঙ্গ–বন্ধন &gt; বন্ধন–বন্ধন — তাই নিঃসঙ্গ জোড় থাকলে বন্ধন কোণ আদর্শ মানের চেয়ে কমে (যেমন CH₄ 109.5° → NH₃ 107° → H₂O 104.5°)।</div>' +
@@ -845,16 +986,17 @@ function simMolDraw() {
   var m = simMolecules[simState.molIdx];
   if (!m || !simEl('simMolCanvas')) return;
   simDraw3D('simMolCanvas', m.atoms, m.bonds, simState.molRot,
-    { atomScale: m.atoms.length > 10 ? 0.8 : 1 });
+    { atomScale: m.atoms.length > 10 ? 0.8 : 1, lonePairs: m.lonePairs,
+      angle: m.arc, aromatic: m.aromatic });
   var info = simEl('simMolInfo');
   if (info) {
-    info.innerHTML = '<h3>' + simEsc(m.f) + ' — ' + simEsc(m.name) + '</h3>' +
+    info.innerHTML = '<h3>' + simFormula(simEsc(m.f)) + ' — ' + simEsc(m.name) + '</h3>' +
       '<table class="sim-facts">' +
-      '<tr><th>আকৃতি</th><td>' + simEsc(m.shape) + '</td></tr>' +
-      '<tr><th>বন্ধন কোণ</th><td>' + simEsc(m.angle) + '</td></tr>' +
-      '<tr><th>সংকরায়ণ</th><td>' + simEsc(m.hyb) + '</td></tr>' +
-      '<tr><th>পোলারিটি</th><td>' + simEsc(m.polar) + '</td></tr></table>' +
-      '<div class="sim-note">' + simEsc(m.note) + '</div>';
+      '<tr><th>আকৃতি</th><td>' + simFormula(simEsc(m.shape)) + '</td></tr>' +
+      '<tr><th>বন্ধন কোণ</th><td>' + simFormula(simEsc(m.angle)) + '</td></tr>' +
+      '<tr><th>সংকরায়ণ</th><td>' + simFormula(simEsc(m.hyb)) + '</td></tr>' +
+      '<tr><th>পোলারিটি</th><td>' + simFormula(simEsc(m.polar)) + '</td></tr></table>' +
+      '<div class="sim-note">' + simFormula(simEsc(m.note)) + '</div>';
   }
 }
 
@@ -904,8 +1046,8 @@ function simVseprUpdate() {
       '" পরিচিত মৌলের প্রতীক নয় — ছবিটি সাধারণ AXE মডেল হিসেবে দেখুন। সঠিক প্রতীক যেমন C, N, O, S, Cl, F লিখুন।</div>'
     : '';
   var bonded = parseInt(bEl.value, 10), lone = parseInt(lEl.value, 10);
-  simEl('simVseprBondedVal').textContent = bonded + 'টি';
-  simEl('simVseprLoneVal').textContent = lone + 'টি';
+  simEl('simVseprBondedVal').textContent = simBn(bonded) + 'টি';
+  simEl('simVseprLoneVal').textContent = simBn(lone) + 'টি';
   var info = simEl('simVseprInfo');
   var v = simVseprInfo(bonded, lone);
   if (!v) {
@@ -922,7 +1064,8 @@ function simVseprUpdate() {
     bonds.push([0, i + 1, 1]);
   });
   simDraw3D('simVseprCanvas', atoms, bonds, simState.vseprRot,
-    { centralIndex: 0, loneDirs: v.loneDirs });
+    { centralIndex: 0, loneDirs: v.loneDirs,
+      angle: atoms.length > 2 ? { c: 0, a: 1, b: 2, label: (v.angle.match(/[0-9]+(\.[0-9]+)?°/) || [''])[0] } : null });
   if (info) {
     info.innerHTML = symbolNote +
       '<table class="sim-facts">' +
@@ -931,8 +1074,8 @@ function simVseprUpdate() {
       '<tr><th>ইলেকট্রন জোড়ের বিন্যাস</th><td>' + simEsc(v.eg) + '</td></tr>' +
       '<tr><th>অণুর আকৃতি</th><td><b>' + simEsc(v.shape) + '</b></td></tr>' +
       '<tr><th>বন্ধন কোণ</th><td>' + simEsc(v.angle) + '</td></tr>' +
-      '<tr><th>সংকরায়ণ</th><td>' + simEsc(v.hyb) + '</td></tr>' +
-      '<tr><th>উদাহরণ</th><td>' + simEsc(v.ex) + '</td></tr></table>';
+      '<tr><th>সংকরায়ণ</th><td>' + simFormula(simEsc(v.hyb)) + '</td></tr>' +
+      '<tr><th>উদাহরণ</th><td>' + simFormula(simEsc(v.ex)) + '</td></tr></table>';
   }
 }
 

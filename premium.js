@@ -1,10 +1,10 @@
-/* NU Chemistry Study — premium layer (v12)
+/* NU Chemistry Study — premium layer (v13)
    Focus timer, bookmarks, continue-reading, reading comfort controls,
    daily fact, achievement badges, keyboard shortcuts. All client-side. */
 (function(){
 'use strict';
 var esc=window.esc||function(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-var bn=window.bn||function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});};
+var bn=window.bnNum||window.bn||function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});};
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 
@@ -135,7 +135,13 @@ function focusPaint(){
   var btn=document.getElementById('premFocusBtn');
   if(btn)btn.textContent=focus.running?'⏸ থামান':'▶ শুরু করুন';
   var lbl=document.getElementById('premFocusMode');
-  if(lbl)lbl.textContent=focus.mode==='focus'?'🎯 মনোযোগ দিয়ে পড়ুন':'☕ ছোট বিরতি';
+  if(lbl)lbl.textContent=focus.mode==='focus'?'🎯 মনোযোগ':'☕ বিরতি';
+  /* Preset buttons: the chosen duration is visibly selected. */
+  document.querySelectorAll('.prem-preset').forEach(function(b){
+    var on=focus.mode==='focus'&&+b.dataset.min*60===focus.total;
+    b.classList.toggle('prem-on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
 }
 window.premFocusSet=function(min){
   focus.total=focus.left=min*60;focus.mode='focus';
@@ -207,9 +213,10 @@ window.premBadges=function(){
 window.premPaintBadges=function(){
   var el=document.getElementById('premBadges');if(!el)return;
   el.innerHTML=premBadges().map(function(b){
-    return '<div class="prem-badge'+(b.got?' got':'')+'" title="'+esc(b.desc)+'">'+
+    return '<div class="prem-badge'+(b.got?' got':' locked')+'" title="'+esc(b.desc)+'">'+
       '<span class="prem-badge-icon">'+b.icon+'</span><b>'+esc(b.name)+'</b>'+
-      '<small>'+esc(b.desc)+(b.got?' ✓':'')+'</small></div>';
+      '<small>'+esc(b.desc)+'</small>'+
+      '<span class="prem-badge-state">'+(b.got?'✓ অর্জিত':'🔒 এখনো পাননি')+'</span></div>';
   }).join('');
 };
 
@@ -218,7 +225,7 @@ window.premHomeSection=function(){
   var recent=lsGet('nucs_recent',[]),bm=premBookmarks(),fs=focusStats();
   var html='<div class="panel prem-fact"><h3>💡 আজকের রসায়ন তথ্য</h3><p>'+esc(premFact())+'</p></div>';
   if(recent.length){
-    html+='<div class="panel"><h3>▶ পড়া চালিয়ে যান</h3>'+
+    html+='<div class="panel prem-continue"><h3>▶ পড়া চালিয়ে যান</h3>'+
       recent.slice(0,3).map(function(r){
         var pct=premReadingProgress(r.i,r.j);
         return '<button type="button" class="chapter" onclick="showChapter('+r.i+','+r.j+')"><b>'+esc(r.title)+'</b>'+
@@ -227,7 +234,7 @@ window.premHomeSection=function(){
       }).join('')+'</div>';
   }
   if(bm.length){
-    html+='<div class="panel"><h3>🔖 আমার বুকমার্ক</h3>'+
+    html+='<div class="panel prem-bookmarks"><h3>🔖 আমার বুকমার্ক</h3>'+
       bm.slice(0,6).map(function(b){
         return '<button type="button" class="chapter" onclick="showChapter('+b.i+','+b.j+')"><b>'+esc(b.title)+'</b>'+
           '<span class="meta" style="display:block">'+esc(b.course)+'</span></button>';
@@ -237,15 +244,16 @@ window.premHomeSection=function(){
     '<div class="prem-focus-wrap"><svg class="prem-ring" viewBox="0 0 120 120" aria-hidden="true">'+
     '<circle cx="60" cy="60" r="54" class="prem-ring-bg"/><circle id="premFocusRing" cx="60" cy="60" r="54" class="prem-ring-fg"/></svg>'+
     '<div class="prem-focus-center"><div id="premFocusTime" class="prem-focus-time">২৫:০০</div>'+
-    '<div id="premFocusMode" class="meta">🎯 মনোযোগ দিয়ে পড়ুন</div></div></div>'+
-    '<div class="prem-focus-btns">'+
-    '<button type="button" onclick="premFocusSet(15)">১৫ মিনিট</button>'+
-    '<button type="button" onclick="premFocusSet(25)">২৫ মিনিট</button>'+
-    '<button type="button" onclick="premFocusSet(45)">৪৫ মিনিট</button>'+
-    '<button type="button" id="premFocusBtn" onclick="premFocusToggle()">▶ শুরু করুন</button>'+
+    '<div id="premFocusMode" class="prem-focus-mode">🎯 মনোযোগ</div></div></div>'+
+    '<div class="prem-focus-btns" role="group" aria-label="ফোকাসের সময় বেছে নিন">'+
+    '<button type="button" class="prem-preset" data-min="15" aria-pressed="false" onclick="premFocusSet(15)">১৫ মিনিট</button>'+
+    '<button type="button" class="prem-preset prem-on" data-min="25" aria-pressed="true" onclick="premFocusSet(25)">২৫ মিনিট</button>'+
+    '<button type="button" class="prem-preset" data-min="45" aria-pressed="false" onclick="premFocusSet(45)">৪৫ মিনিট</button></div>'+
+    '<div class="prem-focus-btns prem-focus-actions">'+
+    '<button type="button" id="premFocusBtn" class="prem-focus-start" onclick="premFocusToggle()">▶ শুরু করুন</button>'+
     '<button type="button" class="prem-tool" onclick="premFocusReset()">↺ রিসেট</button></div>'+
     '<p id="premFocusNote" class="meta" aria-live="polite">আজ '+bn(fs.todayMin)+' মিনিট ফোকাস পড়া · মোট '+bn(fs.sessions)+'টি সেশন</p></div>';
-  html+='<div class="panel"><h3>🏅 আমার ব্যাজ</h3><div id="premBadges" class="prem-badges"></div></div>';
+  html+='<div class="panel prem-badges-panel"><h3>🏅 আমার ব্যাজ</h3><div id="premBadges" class="prem-badges"></div></div>';
   setTimeout(function(){focusPaint();premPaintBadges();},0);
   return html;
 };
@@ -254,7 +262,9 @@ window.premHomeSection=function(){
 document.addEventListener('keydown',function(e){
   var tag=(e.target&&e.target.tagName)||'';
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==='/'){e.preventDefault();var s=document.getElementById('searchInput');
+  if(e.key==='/'){e.preventDefault();
+    if(document.body.classList.contains('compact-hero')&&typeof showCourses==='function')showCourses();
+    var s=document.getElementById('searchInput');
     if(s){s.focus();s.scrollIntoView({behavior:'smooth',block:'center'});}}
   else if(e.key==='h'||e.key==='H'){if(typeof navHome==='function')navHome();}
   else if(e.key==='Backspace'){e.preventDefault();if(typeof navBack==='function')navBack();}
