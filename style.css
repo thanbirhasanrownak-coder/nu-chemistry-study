@@ -963,3 +963,14 @@ html body main .tst-pal-done{background:var(--ok-bg)!important;color:var(--ok-te
 html body main .tst-pal-cur{background:#5b21b6!important;color:#fff!important}
 html body main .tst-time-low{background:var(--err-bg)!important;color:var(--err-text)!important}
 html body main .feat-revcard .meta,html body main .card .meta{color:#e9e4ff!important}
+/* Note/info/warning/success boxes v17: tinted box + readable text
+   in both modes (light tint + dark text / deep tint + light text). */
+html body main .stu-note,html body main .lab-warn{
+  background:var(--warn-bg)!important;color:var(--warn-text)!important;border-color:var(--warn-border)!important}
+html body main .lab-ok,html body main .lab-badge.lab-done{
+  background:var(--ok-bg)!important;color:var(--ok-text)!important;border-color:var(--ok-border)!important}
+html body main .lab-err,html body main .th-error{
+  background:var(--err-bg)!important;color:var(--err-text)!important;border-color:var(--err-border)!important}
+html body main .th-note,html body main .feat-info,html body main .tst-setup-info{
+  color:var(--text)!important}
+html body main .sim-note b,html body main .stu-note b,html body main .lab-warn b{color:inherit!important}
