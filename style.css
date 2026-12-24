@@ -717,3 +717,187 @@ html[data-theme="dark"] .th-error{color:#fca5a5}
   .th-tool-head{gap:12px}
   .th-formula{padding:13px 15px}
 }
+
+/* ================= Contrast system v15 =================
+   Advanced two-theme colour tokens. Every text/background pair is
+   verified WCAG AA (body >= 4.5:1) in BOTH modes:
+   light text #1e1b4b on white 16.0, muted #4c3a8f 9.1, link 9.0;
+   dark text #f1efff on #221a4d 14.0, muted #cfc4f7 9.8, link 9.0;
+   white on gradient stops 5.2 / 5.7 / 4.6. Module-injected light
+   surfaces are re-skinned from these tokens in dark mode. */
+:root{
+  color-scheme:light;
+  --ink:#17123f;--text:#1e1b4b;--muted:#4c3a8f;--heading:#2e1065;
+  --bg:radial-gradient(1100px 600px at 15% -5%,#c7dcff 0,transparent 60%),
+       radial-gradient(1000px 620px at 90% 0%,#fbd3ec 0,transparent 55%),
+       radial-gradient(900px 700px at 50% 110%,#ddd0ff 0,transparent 60%),
+       linear-gradient(160deg,#eef2ff,#f5f3ff 45%,#fdf2f8);
+  --surface:rgba(255,255,255,.94);--surface-solid:#ffffff;--surface-soft:#f3efff;
+  --border:#7c6bc4;--border-soft:#c9bdf0;--th-bg:#e9e4fb;--track:#ddd2f7;
+  --input-bg:#ffffff;--placeholder:#5a4a94;--link:#5b21b6;--accent-text:#5b21b6;
+  --chip-bg:#e9e4fb;--chip-text:#4c1d95;
+  --ok-bg:#dcfce7;--ok-text:#14532d;--ok-border:#16a34a;
+  --warn-bg:#fef3c7;--warn-text:#713f12;--warn-border:#d97706;
+  --err-bg:#ffe4e6;--err-text:#881337;--err-border:#e11d48;
+  --disabled-bg:#ece7fa;--disabled-text:#574a8f;--disabled-border:#a793dd;
+  --mark:#fbbf24;--mark-text:#451a03;
+  --canvas-bg:#f8fafc;--focus:#be185d;
+  --grad-text:linear-gradient(92deg,#1d4ed8,#6d28d9 52%,#be185d);
+  --topbar-bg:linear-gradient(90deg,#d7e6ff,#e9e2ff 55%,#fbdcef);
+  --shadow:0 18px 44px rgba(46,16,101,.18);--shadow-sm:0 6px 20px rgba(46,16,101,.12);
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#ffffff;--text:#f1efff;--muted:#cfc4f7;--heading:#ffffff;
+  --bg:radial-gradient(1100px 600px at 15% -5%,rgba(59,130,246,.38) 0,transparent 60%),
+       radial-gradient(1000px 620px at 90% 0%,rgba(219,39,119,.30) 0,transparent 55%),
+       radial-gradient(900px 700px at 50% 110%,rgba(139,92,246,.38) 0,transparent 60%),
+       linear-gradient(160deg,#0d0a26,#171038 50%,#2a0a22);
+  --surface:rgba(34,26,77,.94);--surface-solid:#221a4d;--surface-soft:#2b2060;
+  --border:#9a86e0;--border-soft:#55458f;--th-bg:#32246b;--track:#45347e;
+  --input-bg:#171138;--placeholder:#c4b8f2;--link:#f0abfc;--accent-text:#d8b4fe;
+  --chip-bg:#3b2a75;--chip-text:#e9e4ff;
+  --ok-bg:#14532d;--ok-text:#bbf7d0;--ok-border:#22c55e;
+  --warn-bg:#713f12;--warn-text:#fde68a;--warn-border:#f59e0b;
+  --err-bg:#881337;--err-text:#fecdd3;--err-border:#fb7185;
+  --disabled-bg:#2a2060;--disabled-text:#c9bdf5;--disabled-border:#6d5bb5;
+  --mark:#fbbf24;--mark-text:#451a03;
+  --canvas-bg:#f8fafc;--focus:#f9a8d4;
+  --grad-text:linear-gradient(92deg,#93c5fd,#c4b5fd 52%,#f9a8d4);
+  --topbar-bg:linear-gradient(90deg,#1b2456,#3b0764 55%,#57082f);
+  --shadow:0 18px 44px rgba(0,0,0,.55);--shadow-sm:0 6px 20px rgba(0,0,0,.45);
+}
+/* Smooth theme change */
+body,.panel,.tool,.article,.chapter,.topbar,.tab,.subtab,button,input,select,textarea,
+.lab-card,.sim-card,.tst-panel,.stu-card,.per-detail,.th-card,.th-panel{
+  transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+@media (prefers-reduced-motion:reduce){
+  body,.panel,.tool,.article,.chapter,.topbar,.tab,.subtab,button,input,select,textarea{transition:none}}
+body{color:var(--text)}
+h1{background:var(--grad-text);-webkit-background-clip:text;background-clip:text}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+::selection{background:#7c3aed;color:#fff}
+::placeholder{color:var(--placeholder)!important;opacity:1}
+mark{background:var(--mark);color:var(--mark-text)}
+.meta,.result,.tagline,.site-footer-line{color:var(--muted)}
+.result{color:var(--accent-text)}
+.badge{background:linear-gradient(90deg,#b45309,#c2410c);color:#fff}
+.topbar{background:var(--topbar-bg);border-bottom:2px solid var(--border)}
+#navBackBtn,.topbar .theme-toggle{background:var(--surface-solid);color:var(--heading);border:2px solid var(--border)}
+button:disabled,#navBackBtn:disabled,.topbar-btn:disabled{
+  background:var(--disabled-bg)!important;color:var(--disabled-text)!important;
+  border:2px dashed var(--disabled-border)!important;opacity:1;filter:none;cursor:not-allowed}
+.progress,.feat-bar,.tst-bar,.lab-progress{background:var(--track)}
+.prem-badge.locked .prem-badge-icon{opacity:.75}
+.th-card-go,.th-star{color:var(--accent-text)}
+.th-star.on,.th-btn2.th-fav-on{color:#b45309}
+html[data-theme="dark"] .th-star.on,html[data-theme="dark"] .th-btn2.th-fav-on{color:#fbbf24;border-color:#fbbf24}
+
+/* Headings & muted text everywhere (beats inline/module colours) */
+main h2,main h3,main h4{color:var(--heading)}
+html[data-theme="dark"] main :is(h2,h3,h4){color:var(--heading)!important}
+.lab-sub,.lab-cap,.lab-cap small,.lab-label,.lab-small,.lab-note-date,.lab-empty,.lab-readout small,
+.sim-sub,.sim-hint,.sim-val,.sim-out small,.per-count,.per-note,.per-head,.per-en,.per-row-meta,
+.tst-note,.tst-meta,.tst-msg,.stu-muted,.stu-who,.feat-lead,.feat-empty p,.tst-empty p,.stu-empty p,
+.th-note,.th-formula-note,.th-formula-cat,.th-card-desc,.th-tool-titles p,.th-hero p,
+.prem-focus-mode,.prem-badge small,.flash-score{color:var(--muted)}
+html[data-theme="dark"] main :is(.lab-sub,.lab-cap,.lab-label,.lab-small,.sim-sub,.sim-hint,
+.per-note,.per-head,.tst-note,.tst-meta,.stu-muted,.feat-lead){color:var(--muted)!important}
+
+/* Surfaces: every module card/panel/note follows the theme tokens */
+.panel,.tool,.article,.chapter,.el,.prem-badge,.prem-suggest,
+.lab-card,.lab-prac-card,.lab-note,.lab-details,.lab-readout,.lab-result,.lab-step,.lab-empty,
+.sim-card,.sim-control,.sim-out,.sim-note,.sim-formula,
+.per-detail,.per-row,.per-orb-wrap,.per-leg,.per-scroll-hint,
+.tst-panel,.tst-q,.tst-review,.tst-stat,.tst-check,.tst-empty,.tst-setup-info,.tst-custom,
+.stu-card,.stu-q,.stu-ans,.stu-detail,.stu-table,.stu-formula,.stu-pre,.stu-stat,.stu-empty,
+.stu-chatbox,.stu-step,.feat-stat,.feat-info,.feat-empty,.feat-chart,.feat-mistake,.feat-course,
+.feat-ans,.feat-datebn,.th-panel,.th-card,.th-hero,.th-formula,.th-note{
+  background:var(--surface);color:var(--text);border-color:var(--border-soft)}
+.lab-result,.lab-step,.sim-control,.sim-formula,.stu-ans,.feat-ans,.feat-datebn,
+.per-orb-wrap,.th-note{background:var(--surface-soft)}
+.sim-out,.th-answer{background:var(--th-bg);color:var(--text)}
+.sim-big,.lab-readout b,.feat-stat b,.tst-stat b,.stu-stat b,.tst-score,.prem-focus-time{color:var(--heading)}
+.article code,.article .formula,.stu-formula code,.lab-eq{background:var(--th-bg);color:var(--text)}
+.lab-eq{background:#171138;color:#e9e4ff;border:1px solid var(--border-soft)}
+.per-orb-box{background:var(--surface-solid);color:var(--accent-text);border-color:var(--border)}
+.per-orb-lab{color:var(--heading)}
+
+/* Status boxes keep meaning + AA text in both modes */
+.lab-ok,.stu-ok{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-border)}
+.lab-warn,.stu-note,.sim-note{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-border)}
+.lab-err,.stu-warn,.th-error{background:var(--err-bg);color:var(--err-text);border-color:var(--err-border)}
+.tst-feedback-ok{color:var(--ok-text)}.tst-feedback-bad{color:var(--err-text)}
+html[data-theme="light"] .tst-feedback-ok{color:#14532d}
+html[data-theme="light"] .tst-feedback-bad{color:#881337}
+
+/* Chips, tags, badges, pills */
+.lab-badge,.stu-tag,.tst-chip,.feat-chip,.prem-badge-state,.stu-arrow .stu-arrow-label{
+  background:var(--chip-bg);color:var(--chip-text)}
+.lab-badge.lab-done{background:var(--ok-bg);color:var(--ok-text)}
+.prem-badge.got .prem-badge-state{background:var(--grad);color:#fff}
+.tab,.subtab,.lab-tab,.sim-tab,.stu-subtabs button,.th-cat,.th-chip,.prem-tool,.prem-preset{
+  background:var(--surface-solid);color:var(--heading);border:2px solid var(--border)}
+.tab.active,.subtab.active,.lab-tab.lab-active,.sim-tab.sim-active,
+.stu-subtabs button.stu-on,.th-cat.active,.prem-tool.prem-on,.prem-preset.prem-on,
+button[aria-pressed="true"],button.active,button.selected{
+  background:var(--grad);color:#fff;border-color:transparent}
+.btn-secondary,button.secondary,.back,.lab-btn2,.tst-btn2,.stu-btn2,.sim-btn2,.th-btn2,
+.feat-btn2,.sim-btns button.sim-off,.per-leg,.grade-dont{
+  background:var(--surface-solid);color:var(--heading);border:2px solid var(--border)}
+.lab-btn2.lab-active,.per-leg-on{background:var(--chip-bg);color:var(--chip-text);border-color:var(--border)}
+.lab-btn-danger{background:var(--err-bg);color:var(--err-text);border:2px solid var(--err-border)}
+.grade-dont{color:var(--err-text);border-color:var(--err-border)}
+
+/* Inputs, selects, textareas */
+input,select,textarea,.lab-input,.lab-select,.lab-textarea,.tst-select,.tst-num,.tst-textarea,
+.per-tools input,.searchbar input,.th-search input,.th-field input,.th-field select{
+  background:var(--input-bg);color:var(--text);border-color:var(--border)}
+select option{background:var(--surface-solid);color:var(--text)}
+
+/* Tables */
+table th,.article th,.per-table th,.stu-table th,.sim-facts th,.th-panel th{
+  background:var(--th-bg);color:var(--heading);border-color:var(--border-soft)}
+table td,.article td,.per-table td,.stu-table td,.th-panel td{
+  color:var(--text);border-color:var(--border-soft)}
+.stu-table,.per-table{background:var(--surface-solid)}
+
+/* Model-test options, palette, timer */
+.tst-opt{background:var(--surface-solid);color:var(--text);border:2px solid var(--border-soft)}
+.tst-opt:hover{border-color:var(--border)}
+.tst-opt-sel{background:var(--chip-bg);color:var(--chip-text);border-color:var(--border)}
+.tst-opt-right{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-border)}
+.tst-opt-wrong{background:var(--err-bg);color:var(--err-text);border-color:var(--err-border)}
+.tst-opt-letter{background:var(--chip-bg);color:var(--chip-text)}
+.tst-pal{background:var(--surface-solid);color:var(--heading);border:2px solid var(--border)}
+.tst-pal-done{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-border)}
+.tst-pal-cur{background:#5b21b6;color:#fff;border-color:#5b21b6}
+.tst-timer{background:var(--th-bg);color:var(--heading);border:2px solid var(--border)}
+.tst-time-low{background:var(--err-bg);color:var(--err-text);border-color:var(--err-border)}
+
+/* Alexa chat */
+.stu-msgrow-ai .stu-bubble,.stu-msg-ai{background:var(--surface-solid);color:var(--text);border:1px solid var(--border-soft)}
+.stu-msgrow-user .stu-bubble{background:var(--grad);color:#fff}
+.stu-msg-user{background:var(--chip-bg);color:var(--chip-text)}
+
+/* Periodic table: pastel cells + dark text read clearly in both modes */
+.per-el{color:#1e1b4b}
+.per-el .per-mass{color:#3730a3}
+.per-dim{opacity:.22}
+.per-row{color:var(--text)}
+.per-row-sym,.per-big{color:#1e1b4b}
+.el b{color:var(--heading)}.el small{color:var(--muted)}
+
+/* Canvas/graphs are drawn with dark ink: keep a light plot surface
+   in both modes so labels, gridlines and curves stay readable */
+canvas,.panel canvas,.lab-canvas,.sim-canvas{background:var(--canvas-bg);border-color:var(--border-soft)}
+.sim-mol-canvas{background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef2ff 72%,#dbe4ff 100%)}
+.per-3d{background:radial-gradient(circle at 50% 42%,#eef2ff 0%,#c7d2fe 78%)}
+
+/* Dark gradient cards keep white text */
+.card,.card h3,.flashcard,.flash-face,.feat-revcard,.tst-flash,.chip{color:#fff}
+.card .meta{color:#e9e4ff}
+html[data-theme="dark"] main .card h3,html[data-theme="dark"] main .flashcard :is(h2,h3,h4){color:#fff!important}
+.flash-cue{color:#ffffff}
+@media print{body{background:#fff;color:#000}.article,.panel{background:#fff;color:#000}}
