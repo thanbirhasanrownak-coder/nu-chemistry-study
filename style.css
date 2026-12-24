@@ -173,7 +173,7 @@ html[data-theme="dark"] .stu-btn2,html[data-theme="dark"] .lab-tab,html[data-the
 html[data-theme="dark"] .stu-subtabs button{background:var(--surface);color:var(--heading);border:2px solid var(--border)}
 html[data-theme="dark"] table th{background:var(--th-bg)}
 html[data-theme="dark"] table th,html[data-theme="dark"] table td{border-color:var(--border-soft)}
-html[data-theme="dark"] canvas{background:#f8fafc} /* graphs are drawn for a light canvas */
+html[data-theme="dark"] canvas{background:#171038}
 
 /* ---------- Mobile ---------- */
 @media(max-width:560px){
@@ -762,7 +762,7 @@ html[data-theme="dark"]{
   --err-bg:#881337;--err-text:#fecdd3;--err-border:#fb7185;
   --disabled-bg:#2a2060;--disabled-text:#c9bdf5;--disabled-border:#6d5bb5;
   --mark:#fbbf24;--mark-text:#451a03;
-  --canvas-bg:#f8fafc;--focus:#f9a8d4;
+  --canvas-bg:#171038;--focus:#f9a8d4;
   --grad-text:linear-gradient(92deg,#93c5fd,#c4b5fd 52%,#f9a8d4);
   --topbar-bg:linear-gradient(90deg,#1b2456,#3b0764 55%,#57082f);
   --shadow:0 18px 44px rgba(0,0,0,.55);--shadow-sm:0 6px 20px rgba(0,0,0,.45);
@@ -1028,19 +1028,20 @@ button:active{transform:scale(.97)}
   button:active{transform:none}
 }
 
-/* ===== v19: dark canvas diagrams + unmistakable active options =====
-   Canvas diagrams are drawn with dark ink on a light plot. In dark mode
-   invert+hue-rotate turns the plot deep navy and ink/labels bright while
-   keeping hues (red stays red, blue stays blue). Animation overlays are
-   excluded so electron/particle colours stay true. Theme toggle needs
-   no redraw: the filter follows data-theme instantly. */
+/* ===== v21: dark canvas diagrams (native theme palette in JS) =====
+   NOTE: CSS filter invert() on a canvas inverts the bitmap but NOT the
+   element's CSS background, giving white-on-white. Diagrams now paint
+   their own themed background + ink via window.canvasTheme() and redraw
+   on theme toggle. */
 html[data-theme="dark"] canvas:not(.anim-overlay){
-  filter:invert(.93) hue-rotate(180deg) saturate(1.15) contrast(1.05);
+  background:#171038!important;
   border:2px solid #6d5bb5!important;border-radius:16px;
   box-shadow:0 12px 32px rgba(0,0,0,.5)}
 html[data-theme="light"] canvas:not(.anim-overlay){
   border:2px solid var(--border-soft);border-radius:16px}
 .sim-mol-canvas,.per-3d{background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef2ff 72%,#dbe4ff 100%)!important}
+html[data-theme="dark"] .sim-mol-canvas,html[data-theme="dark"] .per-3d{
+  background:radial-gradient(circle at 50% 42%,#2b2060 0%,#1e1748 72%,#171038 100%)!important}
 
 /* Active/selected pill: gradient + white bold + check + ring, beating
    every module-injected and v17 safety-net rule in both modes. */

@@ -459,9 +459,12 @@ function perDraw3D(){
   var cssW=cv.clientWidth||340, dpr=window.devicePixelRatio||1;
   if(cv.width!==Math.round(cssW*dpr)){cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssW*dpr);}
   var ctx=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+  var P=window.canvasTheme?window.canvasTheme():{dark:false};
   ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=P.dark?'#171038':'#f8fafc';ctx.fillRect(0,0,W,H);
   var grad=ctx.createRadialGradient(cx,cy,10,cx,cy,W/2);
-  grad.addColorStop(0,'#ede9fe');grad.addColorStop(.65,'#c7d2fe');grad.addColorStop(1,'#a5b4fc');
+  if(P.dark){grad.addColorStop(0,'#2b2060');grad.addColorStop(.65,'#1e1748');grad.addColorStop(1,'#171038');}
+  else{grad.addColorStop(0,'#ede9fe');grad.addColorStop(.65,'#c7d2fe');grad.addColorStop(1,'#a5b4fc');}
   ctx.fillStyle=grad;ctx.beginPath();ctx.arc(cx,cy,W/2-2,0,7);ctx.fill();
   var shells=perShells(e[0]);
   var maxR=(W/2-16*dpr)*per3d.zoom;
@@ -478,7 +481,7 @@ function perDraw3D(){
       var q=proj(p);
       if(s===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);
     }
-    ctx.strokeStyle='rgba(91,33,182,.65)';ctx.lineWidth=2*dpr;ctx.stroke();
+    ctx.strokeStyle=P.dark?'rgba(196,181,253,.9)':'rgba(91,33,182,.65)';ctx.lineWidth=2*dpr;ctx.stroke();
   });
   var drawables=[];
   /* nucleus: actual proton/neutron counts as small spheres in a cluster */
@@ -501,7 +504,7 @@ function perDraw3D(){
       var a=per3d.t*speed+k2*2*Math.PI/count+i*0.7;
       var p=perRot([radii[i]*Math.cos(a),radii[i]*Math.sin(a),0],0.55+i*0.85,i*1.25);
       var q=proj(p);
-      drawables.push({z:q[2],x:q[0],y:q[1],r:5.6*dpr,color:'#1d4ed8',electron:true});
+      drawables.push({z:q[2],x:q[0],y:q[1],r:5.6*dpr,color:P.dark?'#60a5fa':'#1d4ed8',electron:true});
     }
   });
   drawables.sort(function(a,b){return a.z-b.z;});

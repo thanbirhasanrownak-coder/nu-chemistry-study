@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=20')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=21')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=20'),loadScript('premium.js?v=20')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=21'),loadScript('premium.js?v=21')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -542,13 +542,13 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=20',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=20',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=20',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=20',fn:'showTests',data:true},
-  study:{src:'study.js?v=20',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=20',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=20',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=21',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=21',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=21',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=21',fn:'showTests',data:true},
+  study:{src:'study.js?v=21',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=21',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=21',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
@@ -576,6 +576,22 @@ document.getElementById('searchInput').addEventListener('input',e=>{
   if(e.target.value.trim().length>=2)searchTimer=setTimeout(doSearch,450);
 });
 
+/* ---------- Canvas theme palette (native, no CSS invert filter) ---------- */
+window.canvasTheme=function(){
+  var dark=document.documentElement.dataset.theme==='dark';
+  return dark?{dark:true,bg:'#171038',plot:'#1e1748',ink:'#f1efff',muted:'#cfc4f7',
+    grid:'#45347e',gridSoft:'#32246b',axis:'#a78bfa',pale:'#2b2060',pill:'rgba(34,26,77,.94)',
+    pillInk:'#f1efff',red:'#f87171',blue:'#60a5fa',violet:'#c4b5fd',amber:'#fbbf24'}
+  :{dark:false,bg:'#f8fafc',plot:'#fbfbff',ink:'#1e293b',muted:'#475569',
+    grid:'#e2e8f0',gridSoft:'#eef2f7',axis:'#94a3b8',pale:'#eef2ff',pill:'rgba(255,255,255,.92)',
+    pillInk:'#1e293b',red:'#dc2626',blue:'#2563eb',violet:'#7c3aed',amber:'#b45309'};
+};
+window.redrawCanvases=function(){
+  ['simPhUpdate','simCellUpdate','simGasUpdate','simMolDraw','simVseprUpdate',
+   'simCrystalDraw','labDrawTitCurve','perDraw3D'].forEach(function(fn){
+    try{ if(typeof window[fn]==='function') window[fn](); }catch(e){}
+  });
+};
 /* ---------- Dark mode toggle ---------- */
 const themeToggle=document.getElementById('themeToggle');
 function paintThemeToggle(){
@@ -592,6 +608,7 @@ themeToggle.addEventListener('click',()=>{
   document.documentElement.dataset.theme=next;
   try{localStorage.setItem('nucs_theme',next);}catch(e){}
   paintThemeToggle();
+  if(window.redrawCanvases)window.redrawCanvases();
 });
 paintThemeToggle();
 

@@ -511,9 +511,10 @@ function labDrawTitCurve(){
   var xMax=50,yMax=14;
   function X(v){return padL+(W-padL-padR)*v/xMax;}
   function Y(ph){return padT+(H-padT-padB)*(1-ph/yMax);}
+  var P=window.canvasTheme?window.canvasTheme():{dark:false,bg:'#ffffff',plot:'#faf9ff',ink:'#4c1d95',muted:'#312e81',grid:'#b79ced',gridSoft:'#ddd0f7',pill:'rgba(255,255,255,.94)'};
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#faf9ff';ctx.fillRect(padL,padT,W-padL-padR,H-padT-padB);
+  ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=P.plot;ctx.fillRect(padL,padT,W-padL-padR,H-padT-padB);
   /* নির্দেশকের রঙ বদলের ব্যান্ড (সমতুল্য অঞ্চল) — সীমানা ও লেবেলসহ */
   var band=t.indicator==='phenol'?[8.2,10]:[3.1,4.4];
   var bandName=t.indicator==='phenol'?'ফেনলফথ্যালিনের রঙ বদলের পরিসর':'মিথাইল অরেঞ্জের রঙ বদলের পরিসর';
@@ -529,20 +530,20 @@ function labDrawTitCurve(){
   ctx.font='bold 15px system-ui,sans-serif';
   for(var ph=0;ph<=14;ph+=1){
     var majorY=(ph%2===0);
-    ctx.strokeStyle=majorY?'#b79ced':'#ddd0f7';ctx.lineWidth=majorY?1.4:1;
+    ctx.strokeStyle=majorY?P.grid:P.gridSoft;ctx.lineWidth=majorY?1.4:1;
     ctx.beginPath();ctx.moveTo(padL,Y(ph));ctx.lineTo(W-padR,Y(ph));ctx.stroke();
-    if(majorY){ctx.fillStyle='#312e81';ctx.textAlign='right';ctx.fillText(labBn(ph),padL-10,Y(ph)+5);}
+    if(majorY){ctx.fillStyle=P.muted;ctx.textAlign='right';ctx.fillText(labBn(ph),padL-10,Y(ph)+5);}
   }
   for(var v=0;v<=50;v+=5){
     var majorX=(v%10===0);
-    ctx.strokeStyle=majorX?'#b79ced':'#ddd0f7';ctx.lineWidth=majorX?1.4:1;
+    ctx.strokeStyle=majorX?P.grid:P.gridSoft;ctx.lineWidth=majorX?1.4:1;
     ctx.beginPath();ctx.moveTo(X(v),padT);ctx.lineTo(X(v),H-padB);ctx.stroke();
-    if(majorX){ctx.fillStyle='#312e81';ctx.textAlign='center';ctx.fillText(labBn(v),X(v),H-padB+22);}
+    if(majorX){ctx.fillStyle=P.muted;ctx.textAlign='center';ctx.fillText(labBn(v),X(v),H-padB+22);}
   }
   /* অক্ষ ও শিরোনাম */
-  ctx.strokeStyle='#5b21b6';ctx.lineWidth=2.6;
+  ctx.strokeStyle=P.dark?'#a78bfa':'#5b21b6';ctx.lineWidth=2.6;
   ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,H-padB);ctx.lineTo(W-padR,H-padB);ctx.stroke();
-  ctx.fillStyle='#4c1d95';ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';
+  ctx.fillStyle=P.dark?'#e9e4ff':'#4c1d95';ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';
   ctx.fillText('যোগ করা NaOH (mL)',(padL+W-padR)/2,H-12);
   ctx.save();ctx.translate(24,(padT+H-padB)/2);ctx.rotate(-Math.PI/2);
   ctx.fillText('pH',0,0);ctx.restore();
@@ -555,19 +556,19 @@ function labDrawTitCurve(){
   ctx.font='bold 14px system-ui,sans-serif';
   var eqLabel='pH ৭ — সমতুল্য বিন্দু';
   var eqW=ctx.measureText(eqLabel).width+16;
-  ctx.fillStyle='rgba(240,253,244,.95)';
+  ctx.fillStyle=P.dark?'rgba(20,83,45,.95)':'rgba(240,253,244,.95)';
   ctx.fillRect(W-padR-eqW-6,Y(7)-26,eqW,21);
   ctx.strokeStyle='#16a34a';ctx.lineWidth=1.2;ctx.strokeRect(W-padR-eqW-6,Y(7)-26,eqW,21);
-  ctx.fillStyle='#14532d';ctx.textAlign='center';
+  ctx.fillStyle=P.dark?'#bbf7d0':'#14532d';ctx.textAlign='center';
   ctx.fillText(eqLabel,W-padR-eqW/2-6,Y(7)-11);
   /* ব্যান্ডের লেবেল (সাদা পিলের উপর গাঢ় লেখা, ব্যান্ডের ভিতরে ডানদিকে) */
   var bandLabel=bandName+' (pH '+labBn(band[0])+'–'+labBn(band[1])+')';
   ctx.font='bold 14px system-ui,sans-serif';
   var bw=ctx.measureText(bandLabel).width+18;
   var bx=W-padR-bw-8, by=(Y(band[0])+Y(band[1]))/2-12;
-  ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(bx,by,bw,24);
+  ctx.fillStyle=P.pill;ctx.fillRect(bx,by,bw,24);
   ctx.strokeStyle=t.indicator==='phenol'?'#db2777':'#ea580c';ctx.lineWidth=1.4;ctx.strokeRect(bx,by,bw,24);
-  ctx.fillStyle='#4c1d95';ctx.textAlign='center';
+  ctx.fillStyle=P.dark?'#e9e4ff':'#4c1d95';ctx.textAlign='center';
   ctx.fillText(bandLabel,bx+bw/2,by+17);
   /* রেকর্ড করা বিন্দুর বক্ররেখা */
   var pts=t.points.length?t.points:[[0,labTitPH(0)]];
@@ -588,9 +589,9 @@ function labDrawTitCurve(){
   var cw=ctx.measureText(curLabel).width+14;
   var cxp=Math.min(Math.max(X(last[0])+10,padL+4),W-padR-cw-4);
   var cyp=Math.max(padT+4,Y(last[1])-30);
-  ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(cxp,cyp,cw,22);
+  ctx.fillStyle=P.pill;ctx.fillRect(cxp,cyp,cw,22);
   ctx.strokeStyle='#db2777';ctx.lineWidth=1.3;ctx.strokeRect(cxp,cyp,cw,22);
-  ctx.fillStyle='#9d174d';ctx.textAlign='center';
+  ctx.fillStyle=P.dark?'#f9a8d4':'#9d174d';ctx.textAlign='center';
   ctx.fillText(curLabel,cxp+cw/2,cyp+16);
   if(t.endpointVol!=null){
     ctx.strokeStyle='#16a34a';ctx.setLineDash([5,4]);ctx.lineWidth=2.2;
@@ -602,7 +603,7 @@ function labDrawTitCurve(){
     var ex=Math.min(Math.max(X(t.endpointVol)-ew/2,padL+4),W-padR-ew-4);
     ctx.fillStyle='rgba(240,253,244,.96)';ctx.fillRect(ex,padT+6,ew,23);
     ctx.strokeStyle='#16a34a';ctx.lineWidth=1.3;ctx.strokeRect(ex,padT+6,ew,23);
-    ctx.fillStyle='#14532d';ctx.textAlign='center';
+    ctx.fillStyle=P.dark?'#bbf7d0':'#14532d';ctx.textAlign='center';
     ctx.fillText(epLabel,ex+ew/2,padT+22);
   }
 }

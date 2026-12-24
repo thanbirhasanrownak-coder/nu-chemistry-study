@@ -82,7 +82,7 @@ var simCss = '<style>' +
   '.sim-big{font-size:1.55rem;font-weight:800;color:var(--heading);line-height:1.35}' +
   '.sim-canvas{display:block;width:100%;height:auto;background:var(--canvas-bg);border:1px solid var(--border-soft);border-radius:16px;margin:12px 0;box-sizing:border-box}' +
   /* molecule/VSEPR viewers: capped width, centred, not a huge empty canvas */
-  '.sim-mol-canvas{max-width:700px;margin:12px auto;background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef2ff 72%,#e0e7ff 100%)}' +
+  '.sim-mol-canvas{max-width:700px;margin:12px auto;background:var(--canvas-bg)}' +
   '.sim-drag{touch-action:none;cursor:grab}' +
   '.sim-drag:active{cursor:grabbing}' +
   '.sim-note{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text);border-radius:14px;padding:12px 16px;line-height:1.85;margin:12px 0}' +
@@ -149,10 +149,12 @@ function simCtx(id) {
 function simFont(size, bold) {
   return (bold ? '700 ' : '600 ') + size + 'px system-ui,"Noto Sans Bengali",sans-serif';
 }
+function simPal(){return window.canvasTheme?window.canvasTheme():{dark:false,bg:'#f8fafc',plot:'#fbfbff',ink:'#1e293b',muted:'#475569',grid:'#e2e8f0',gridSoft:'#eef2f7',axis:'#94a3b8',pale:'#eef2ff',pill:'rgba(255,255,255,.92)',pillInk:'#1e293b',red:'#dc2626',blue:'#2563eb',violet:'#7c3aed',amber:'#b45309'};}
+function simBg(ctx,W,H){var p=simPal();ctx.fillStyle=p.bg;ctx.fillRect(0,0,W,H);return p;}
 function simDrawAxes(ctx, x0, y0, x1, y1, xLabel, yLabel) {
-  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+  var _p=simPal(); ctx.strokeStyle = _p.axis; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
-  ctx.fillStyle = '#334155'; ctx.font = simFont(20, true);
+  ctx.fillStyle = _p.ink; ctx.font = simFont(20, true);
   ctx.textAlign = 'center'; ctx.fillText(xLabel, (x0 + x1) / 2, Math.min(y1 + 52, (ctx.canvas ? ctx.canvas.height - 8 : y1 + 52)));
   ctx.save(); ctx.translate(24, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
   ctx.fillText(yLabel, 0, 0); ctx.restore();
@@ -246,21 +248,21 @@ function simPhDraw(type, mmol, conc, v) {
   var x0 = 84 * u, x1 = W - 34 * u, y0 = 40 * u, y1 = H - 84 * u;
   function px(m) { return x0 + (m / 60) * (x1 - x0); }
   function py(ph) { return y1 - (simClamp(ph, 0, 14) / 14) * (y1 - y0); }
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#fbfbff'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  var P = simBg(ctx, W, H);
+  ctx.fillStyle = P.plot; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   ctx.font = simFont(Math.max(13, 17 * u)); ctx.textBaseline = 'middle';
   for (var ph = 0; ph <= 14; ph += 2) {
-    ctx.strokeStyle = ph === 7 ? '#f59e0b' : '#e2e8f0';
+    ctx.strokeStyle = ph === 7 ? '#f59e0b' : P.grid;
     ctx.lineWidth = (ph === 7 ? 2.2 : 1) * u;
     ctx.beginPath(); ctx.moveTo(x0, py(ph)); ctx.lineTo(x1, py(ph)); ctx.stroke();
-    ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+    ctx.fillStyle = P.muted; ctx.textAlign = 'right';
     ctx.fillText(String(ph), x0 - 9 * u, py(ph));
   }
   ctx.textAlign = 'center';
   for (var m = 0; m <= 60; m += 10) {
-    ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = u;
+    ctx.strokeStyle = P.gridSoft; ctx.lineWidth = u;
     ctx.beginPath(); ctx.moveTo(px(m), y0); ctx.lineTo(px(m), y1); ctx.stroke();
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = P.muted;
     ctx.fillText(simBn(m), px(m), y1 + 20 * u);
   }
   ctx.textBaseline = 'alphabetic';
@@ -280,14 +282,14 @@ function simPhDraw(type, mmol, conc, v) {
     }
     ctx.stroke();
   }
-  curve('water', '#dc2626');
-  curve('buffer', '#2563eb');
+  curve('water', P.red);
+  curve('buffer', P.blue);
   ctx.restore();
   /* current point markers + value labels, kept inside the plot */
   var cx = px(mmol);
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5 * u; ctx.setLineDash([5 * u, 5 * u]);
   ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y1); ctx.stroke(); ctx.setLineDash([]);
-  [['water', '#dc2626'], ['buffer', '#2563eb']].forEach(function (pair, idx) {
+  [['water', P.red], ['buffer', P.blue]].forEach(function (pair, idx) {
     var Y = py(v[pair[0]]);
     ctx.fillStyle = pair[1]; ctx.beginPath(); ctx.arc(cx, Y, 7.5 * u, 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2 * u; ctx.stroke();
@@ -296,20 +298,20 @@ function simPhDraw(type, mmol, conc, v) {
     var lx = simClamp(cx + (cx > (x0 + x1) / 2 ? -14 * u : 14 * u), x0 + 26 * u, x1 - 26 * u);
     var ly = simClamp(Y + (idx === 0 ? -14 * u : 20 * u), y0 + 16 * u, y1 - 6 * u);
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,.88)';
+    ctx.fillStyle = P.pill;
     ctx.fillRect(lx - 27 * u, ly - 15 * u, 54 * u, 21 * u);
     ctx.fillStyle = pair[1]; ctx.fillText(label, lx, ly);
   });
   /* legend, clear of both curves */
   ctx.font = simFont(Math.max(13, 18 * u), true); ctx.textAlign = 'left';
   var legendY = type === 'acid' ? y0 + 30 * u : y1 - 58 * u;
-  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  ctx.fillStyle = P.pill;
   ctx.fillRect(x0 + 10 * u, legendY - 24 * u, 232 * u, 62 * u);
-  ctx.strokeStyle = '#ddd6fe'; ctx.lineWidth = u;
+  ctx.strokeStyle = P.grid; ctx.lineWidth = u;
   ctx.strokeRect(x0 + 10 * u, legendY - 24 * u, 232 * u, 62 * u);
-  ctx.fillStyle = '#dc2626'; ctx.fillText('— বিশুদ্ধ পানি', x0 + 18 * u, legendY);
-  ctx.fillStyle = '#2563eb'; ctx.fillText('— অ্যাসিটেট বাফার', x0 + 18 * u, legendY + 27 * u);
-  ctx.fillStyle = '#b45309'; ctx.textAlign = 'right';
+  ctx.fillStyle = P.red; ctx.fillText('— বিশুদ্ধ পানি', x0 + 18 * u, legendY);
+  ctx.fillStyle = P.blue; ctx.fillText('— অ্যাসিটেট বাফার', x0 + 18 * u, legendY + 27 * u);
+  ctx.fillStyle = P.amber; ctx.textAlign = 'right';
   ctx.fillText('pH = 7', x1 - 8 * u, py(7) - 9 * u);
 }
 
@@ -433,7 +435,7 @@ function simGasDrawGraph(v) {
   var s = simCtx('simGasGraph'); if (!s) return;
   var ctx = s.ctx, W = s.w, H = s.h;
   var x0 = 80, x1 = W - 30, y0 = 30, y1 = H - 60;
-  ctx.clearRect(0, 0, W, H);
+  var P = simBg(ctx, W, H);
   var xmin, xmax, ymax, fn, xLabel, yLabel, note, px, py;
   if (simState.gasMode === 'boyle') {
     xmin = Math.max(0.5, v.V * 0.25); xmax = v.V * 2.5; ymax = v.P * 2.4;
@@ -454,10 +456,10 @@ function simGasDrawGraph(v) {
     px = v.T; py = v.P;
     note = '<b>গে-লুসাকের সূত্র</b> (n ও V স্থির): P ∝ T। বন্ধ পাত্র গরম করলে কণাগুলো দেয়ালে জোরে ধাক্কা দেয়, তাই চাপ বাড়ে — এজন্যই গ্যাস সিলিন্ডার রোদে রাখা বিপজ্জনক।';
   }
-  ctx.font = simFont(16); ctx.fillStyle = '#475569';
+  ctx.font = simFont(16); ctx.fillStyle = P.muted;
   for (var i = 0; i <= 4; i++) {
     var gy = y1 - (i / 4) * (y1 - y0);
-    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+    ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.stroke();
     ctx.textAlign = 'right'; ctx.fillText(simFmt(ymax * i / 4, ymax < 10 ? 1 : 0), x0 - 8, gy + 5);
     var gx = x0 + (i / 4) * (x1 - x0);
@@ -465,7 +467,7 @@ function simGasDrawGraph(v) {
     ctx.fillText(simFmt(xmin + (xmax - xmin) * i / 4, xmax < 20 ? 1 : 0), gx, y1 + 22);
   }
   simDrawAxes(ctx, x0, y0, x1, y1, xLabel, yLabel);
-  ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 3.5; ctx.beginPath();
+  ctx.strokeStyle = P.violet; ctx.lineWidth = 3.5; ctx.beginPath();
   for (var j = 0; j <= 80; j++) {
     var xv = xmin + (xmax - xmin) * j / 80;
     var yv = simClamp(fn(xv), 0, ymax);
@@ -477,7 +479,7 @@ function simGasDrawGraph(v) {
   var cy = y1 - (simClamp(py, 0, ymax) / ymax) * (y1 - y0);
   ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#991b1b'; ctx.font = simFont(17, true); ctx.textAlign = 'left';
+  ctx.fillStyle = P.red; ctx.font = simFont(17, true); ctx.textAlign = 'left';
   ctx.fillText('বর্তমান অবস্থা', Math.max(x0 + 6, Math.min(cx + 12, W - 165)), Math.max(cy - 10, 24));
   var noteEl = simEl('simGasNote');
   if (noteEl) noteEl.innerHTML = note;
@@ -526,25 +528,25 @@ function simGasStart() {
 function simGasDrawParticles(v) {
   var s = simCtx('simGasCanvas'); if (!s) return;
   var ctx = s.ctx, W = s.w, H = s.h;
-  ctx.clearRect(0, 0, W, H);
+  var P = simBg(ctx, W, H);
   var boxX = 50, boxY = 45, boxH = H - 100;
   var frac = (Math.log(simClamp(v.V, 1, 50)) - Math.log(1)) / (Math.log(50) - Math.log(1));
   var boxW = 200 + frac * (W - 320);
-  ctx.fillStyle = '#eef2ff'; ctx.fillRect(boxX, boxY, boxW, boxH);
-  ctx.strokeStyle = '#3730a3'; ctx.lineWidth = 4;
+  ctx.fillStyle = P.pale; ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = P.dark ? '#a78bfa' : '#3730a3'; ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(boxX + boxW, boxY); ctx.lineTo(boxX, boxY); ctx.lineTo(boxX, boxY + boxH);
   ctx.lineTo(boxX + boxW, boxY + boxH); ctx.stroke();
   /* piston */
-  ctx.fillStyle = '#7c3aed'; ctx.fillRect(boxX + boxW - 6, boxY - 8, 14, boxH + 16);
+  ctx.fillStyle = P.violet; ctx.fillRect(boxX + boxW - 6, boxY - 8, 14, boxH + 16);
   ctx.fillRect(boxX + boxW + 8, boxY + boxH / 2 - 6, 55, 12);
-  ctx.fillStyle = '#2563eb';
+  ctx.fillStyle = P.blue;
   simGasParticles.forEach(function (p) {
     ctx.beginPath();
     ctx.arc(boxX + p.x * boxW, boxY + p.y * boxH, 6, 0, 7);
     ctx.fill();
   });
-  ctx.fillStyle = '#334155'; ctx.font = simFont(18, true); ctx.textAlign = 'left';
+  ctx.fillStyle = P.ink; ctx.font = simFont(18, true); ctx.textAlign = 'left';
   ctx.fillText('V = ' + simFmt(v.V, 1) + ' L · T = ' + simFmt(v.T, 0) + ' K · n = ' + simFmt(v.n) + ' mol · P = ' + simFmt(v.P) + ' atm', boxX, 30);
   ctx.fillText('পিস্টন →', boxX + boxW - 10, boxY + boxH + 34);
 }
@@ -601,28 +603,28 @@ function simCellUpdate() {
 function simCellDraw(E, zn, cu) {
   var s = simCtx('simCellCanvas'); if (!s) return;
   var ctx = s.ctx, W = s.w, H = s.h;
-  ctx.clearRect(0, 0, W, H);
+  var P = simBg(ctx, W, H);
   ctx.lineJoin = 'round';
   var leftX = 90, rightX = W - 270, bw = 180, top = 190, bottom = 355;
   /* solutions */
-  ctx.fillStyle = '#e0f2fe'; ctx.fillRect(leftX + 6, top + 45, bw - 12, bottom - top - 51);
+  ctx.fillStyle = P.dark ? 'rgba(56,189,248,.30)' : '#e0f2fe'; ctx.fillRect(leftX + 6, top + 45, bw - 12, bottom - top - 51);
   ctx.fillStyle = 'rgba(37,99,235,' + simClamp(0.12 + cu * 0.28, 0.12, 0.68) + ')';
   ctx.fillRect(rightX + 6, top + 45, bw - 12, bottom - top - 51);
   /* beakers */
-  ctx.strokeStyle = '#475569'; ctx.lineWidth = 4;
+  ctx.strokeStyle = P.dark ? '#e9e4ff' : '#475569'; ctx.lineWidth = 4;
   [leftX, rightX].forEach(function (x) {
     ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 8, bottom);
     ctx.lineTo(x + bw - 8, bottom); ctx.lineTo(x + bw, top); ctx.stroke();
   });
   /* electrodes */
-  ctx.fillStyle = '#94a3b8'; ctx.fillRect(leftX + bw / 2 - 13, 120, 26, 205);
-  ctx.fillStyle = '#d97706'; ctx.fillRect(rightX + bw / 2 - 13, 120, 26, 205);
+  ctx.fillStyle = P.dark ? '#cbd5e1' : '#94a3b8'; ctx.fillRect(leftX + bw / 2 - 13, 120, 26, 205);
+  ctx.fillStyle = P.dark ? '#f59e0b' : '#d97706'; ctx.fillRect(rightX + bw / 2 - 13, 120, 26, 205);
   ctx.font = simFont(21, true); ctx.textAlign = 'center';
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = P.ink;
   ctx.fillText('Zn', leftX + bw / 2, 112);
   ctx.fillText('Cu', rightX + bw / 2, 112);
   /* external wire + voltmeter */
-  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+  ctx.strokeStyle = P.dark ? '#e9e4ff' : '#1e293b'; ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.moveTo(leftX + bw / 2, 120); ctx.lineTo(leftX + bw / 2, 62);
   ctx.lineTo(W / 2 - 52, 62); ctx.moveTo(W / 2 + 52, 62);
@@ -638,25 +640,25 @@ function simCellDraw(E, zn, cu) {
   ctx.beginPath(); ctx.moveTo(ax + 52, 40); ctx.lineTo(ax + 30, 30); ctx.lineTo(ax + 30, 50); ctx.closePath(); ctx.fill();
   ctx.font = simFont(19, true); ctx.fillText('e− প্রবাহ', ax, 24);
   ctx.fillText('−', leftX + bw / 2 - 34, 92);
-  ctx.fillStyle = '#166534'; ctx.fillText('+', rightX + bw / 2 + 34, 92);
+  ctx.fillStyle = P.dark ? '#4ade80' : '#166534'; ctx.fillText('+', rightX + bw / 2 + 34, 92);
   /* salt bridge */
-  ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 17;
+  ctx.strokeStyle = P.dark ? '#a855f7' : '#7c3aed'; ctx.lineWidth = 17;
   ctx.beginPath();
   ctx.moveTo(leftX + bw - 28, top + 95); ctx.lineTo(leftX + bw - 28, 150);
   ctx.lineTo(rightX + 28, 150); ctx.lineTo(rightX + 28, top + 95); ctx.stroke();
-  ctx.fillStyle = '#5b21b6'; ctx.font = simFont(18, true);
+  ctx.fillStyle = P.dark ? '#d8b4fe' : '#5b21b6'; ctx.font = simFont(18, true);
   ctx.fillText('লবণ সেতু', W / 2, 140);
   ctx.font = simFont(16, true);
   ctx.fillText('NO₃⁻ ←', leftX + bw + 32, 132);
   ctx.fillText('→ K⁺', rightX - 32, 132);
   /* labels under beakers */
-  ctx.fillStyle = '#1e293b'; ctx.font = simFont(19, true);
+  ctx.fillStyle = P.ink; ctx.font = simFont(19, true);
   ctx.fillText('অ্যানোড (−) · জারণ', leftX + bw / 2, bottom + 28);
   ctx.fillText('ক্যাথোড (+) · বিজারণ', rightX + bw / 2, bottom + 28);
   ctx.font = simFont(17);
-  ctx.fillStyle = '#0369a1';
+  ctx.fillStyle = P.dark ? '#7dd3fc' : '#0369a1';
   ctx.fillText('Zn²⁺ ' + simFmt(zn) + ' M', leftX + bw / 2, top + 82);
-  ctx.fillStyle = '#1d4ed8';
+  ctx.fillStyle = P.dark ? '#93c5fd' : '#1d4ed8';
   ctx.fillText('Cu²⁺ ' + simFmt(cu) + ' M', rightX + bw / 2, top + 82);
 }
 
@@ -691,7 +693,7 @@ function simDraw3D(canvasId, atoms, bonds, rot, opts) {
   opts = opts || {};
   var s = simCtx(canvasId); if (!s) return;
   var ctx = s.ctx, W = s.w, H = s.h;
-  ctx.clearRect(0, 0, W, H);
+  var P = simBg(ctx, W, H);
   var maxR = 0.001;
   atoms.forEach(function (a) {
     maxR = Math.max(maxR, Math.sqrt(a[1] * a[1] + a[2] * a[2] + a[3] * a[3]));
@@ -738,7 +740,7 @@ function simDraw3D(canvasId, atoms, bonds, rot, opts) {
     var dx = q.x - p.x, dy = q.y - p.y;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
     var nx = -dy / len, ny = dx / len;
-    ctx.strokeStyle = order === 0 ? '#9333ea' : '#64748b';
+    ctx.strokeStyle = order === 0 ? '#c084fc' : (P.dark ? '#cbd5e1' : '#64748b');
     ctx.lineWidth = (order === 0 ? 3 : 6) * Math.min(radScale, 1.3);
     ctx.setLineDash(order === 0 ? [7, 7] : []);
     var off = 5.5 * Math.min(radScale, 1.3);
@@ -782,13 +784,13 @@ function simDraw3D(canvasId, atoms, bonds, rot, opts) {
       lx = simClamp(lx, 44, W - 44); ly = simClamp(ly, 20, H - 12);
       ctx.font = simFont(19, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var tw = ctx.measureText(opts.angle.label).width + 18;
-      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillStyle = P.pill;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(lx - tw / 2, ly - 15, tw, 30, 15);
       else ctx.rect(lx - tw / 2, ly - 15, tw, 30);
       ctx.fill();
       ctx.strokeStyle = '#f9a8d4'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#9d174d'; ctx.fillText(opts.angle.label, lx, ly + 1);
+      ctx.fillStyle = P.dark ? '#f9a8d4' : '#9d174d'; ctx.fillText(opts.angle.label, lx, ly + 1);
       ctx.textBaseline = 'alphabetic';
     }
   }
@@ -807,10 +809,11 @@ function simDraw3D(canvasId, atoms, bonds, rot, opts) {
     .sort(function (i, j) { return pts[j].z - pts[i].z; });
   orderIdx.forEach(function (i) {
     var st = simStyleOf(atoms[i][0]);
+    if (P.dark && atoms[i][0] === 'C') st = ['#94a3b8', st[1], '#0f172a'];
     var r = st[1] * atomScale * pts[i].f * radScale * (opts.centralIndex === i ? 1.25 : 1);
     ctx.fillStyle = st[0];
     ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, r, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(30,41,59,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = P.dark ? 'rgba(255,255,255,.8)' : 'rgba(30,41,59,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
     if (opts.labels !== false && r >= 11) {
       ctx.fillStyle = st[2];
       ctx.font = simFont(Math.max(12, Math.min(21, r * 0.85)), true);
