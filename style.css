@@ -272,7 +272,13 @@ h1{letter-spacing:-.5px;text-shadow:none}
   border-image:var(--grad) 1;padding-bottom:12px}
 .article h3{font-size:1.28rem;color:var(--heading)}
 .article .formula{font-size:1.12rem;padding:14px 18px;border:1px solid var(--border-soft)}
-body.reading-mode .hero,body.reading-mode .tabs{display:none}
+/* Reading mode is a CHAPTER comfort setting. It must never hide the
+   home hero: premium.js lazily loads after entry and re-applies a
+   saved nucs_readmode=true, which used to make the hero vanish a
+   moment after the page opened (progress card first, scrollY=0).
+   Only collapse the tab row inside compact (non-home) views. */
+body.reading-mode.compact-hero .tabs{display:none}
+body:not(.compact-hero) .hero,body:not(.compact-hero) .hero-full{display:block!important}
 body.reading-mode .article{background:var(--surface-solid);box-shadow:none;
   font-size:calc(1.14rem*var(--read-scale));line-height:2.05}
 body.reading-mode{background:var(--surface-solid)}

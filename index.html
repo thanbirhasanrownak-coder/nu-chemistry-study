@@ -15,7 +15,7 @@
 <script>
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
-/* Entry starts at the hero — definitively (v37).
+/* Entry starts at the hero — definitively (v38).
    Why v36 still failed on the user's phone: the guard stopped on
    ANY touchstart/pointerdown. A pull-to-refresh (or any tap while
    the page was still loading) therefore killed the guard BEFORE
@@ -150,7 +150,7 @@
 })();
 </script>
 <style>html,body,*{overflow-anchor:none!important}html.nucs-entry-lock,html.nucs-entry-lock body{overflow:hidden!important}</style>
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
@@ -198,7 +198,7 @@
 <noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
 <!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
      course JSON files are lazy-loaded by app.js when first needed. -->
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 <script>
 /* Home must never be a dead button: if app.js failed to load or a
    stale cached copy left navHome undefined, fall back to a clean
@@ -207,9 +207,9 @@ if(typeof window.navHome!=='function'){
   window.navHome=function(){window.location.href=window.location.pathname;};
 }
 </script>
-<script src="animations.js?v=37" defer></script>
-<script src="parity.js?v=37" defer></script>
-<script src="easy.js?v=37" defer></script>
+<script src="animations.js?v=38" defer></script>
+<script src="parity.js?v=38" defer></script>
+<script src="easy.js?v=38" defer></script>
 <script>
 /* PWA: register the service worker (sw.js + manifest.json ship alongside).
    updateViaCache:'none' + an update check on load/return means a new
@@ -227,15 +227,15 @@ if('serviceWorker' in navigator){
     if(!hadController||reloading)return;
     reloading=true;
     try{
-      if(sessionStorage.getItem('nucs_sw_reloaded')==='37')return;
-      sessionStorage.setItem('nucs_sw_reloaded','37');
+      if(sessionStorage.getItem('nucs_sw_reloaded')==='38')return;
+      sessionStorage.setItem('nucs_sw_reloaded','38');
     }catch(e){}
-    var target=window.location.pathname+'?v=37'+(window.location.hash||'');
-    if(window.location.search==='?v=37')window.location.reload();
+    var target=window.location.pathname+'?v=38'+(window.location.hash||'');
+    if(window.location.search==='?v=38')window.location.reload();
     else window.location.replace(target);
   });
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=37',{updateViaCache:'none'})
+    navigator.serviceWorker.register('sw.js?v=38',{updateViaCache:'none'})
       .then(function(reg){
         function nudge(){
           reg.update().catch(function(){});
