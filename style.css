@@ -1113,3 +1113,12 @@ html[data-theme="dark"] body main input[type="range"]::-moz-range-track{
 .teach-pulse{animation:teachPulse 1.1s ease-in-out 2}
 @keyframes teachPulse{0%,100%{filter:none}50%{filter:drop-shadow(0 0 14px rgba(219,39,119,.75))}}
 @media (prefers-reduced-motion:reduce){.teach-pulse{animation:none}}
+
+/* ===== v22: Daniell cell mirrors personal site ===== */
+.teach-cell-top{margin:10px 0 8px;padding:12px 14px}
+.teach-topbar{align-items:center}
+.teach-speed-label{font-weight:800;color:var(--heading)}
+.teach-auto.teach-on{background:linear-gradient(90deg,#1d4ed8,#7c3aed 55%,#db2777);color:#fff;border-color:#f9a8d4}
+.teach-cell .teach-legend{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.teach-cell .teach-chip{border-radius:14px;padding:12px 14px;align-items:flex-start;line-height:1.6}
+@media(max-width:640px){.teach-cell .teach-legend{grid-template-columns:1fr}}

@@ -564,7 +564,7 @@ function simRenderCell(panel) {
     '<div class="sim-control"><label for="simCellT">তাপমাত্রা: <span class="sim-val" id="simCellTVal"></span></label>' +
     '<input type="range" id="simCellT" min="273" max="373" step="1" value="298" oninput="simCellUpdate()"></div>' +
     '</div>' +
-    '<canvas class="sim-canvas" id="simCellCanvas" width="720" height="400"></canvas>' +
+    '<canvas class="sim-canvas" id="simCellCanvas" width="720" height="480"></canvas>' +
     '<div class="sim-grid2">' +
     '<div class="sim-out"><small>কোষ বিভব E (নের্নস্ট)</small><div class="sim-big" id="simCellE">—</div></div>' +
     '<div class="sim-out"><small>Q = [Zn<sup>2+</sup>]/[Cu<sup>2+</sup>]</small><div class="sim-big" id="simCellQ">—</div></div>' +
@@ -601,65 +601,105 @@ function simCellUpdate() {
 }
 
 function simCellDraw(E, zn, cu) {
+  /* Layout mirrors the personal site: deep navy panel, cream voltmeter,
+     red e- flow arrow, gradient salt bridge, trapezoid beakers, captions. */
   var s = simCtx('simCellCanvas'); if (!s) return;
   var ctx = s.ctx, W = s.w, H = s.h;
   var P = simBg(ctx, W, H);
-  ctx.lineJoin = 'round';
-  var leftX = 90, rightX = W - 270, bw = 180, top = 190, bottom = 355;
-  /* solutions */
-  ctx.fillStyle = P.dark ? 'rgba(56,189,248,.30)' : '#e0f2fe'; ctx.fillRect(leftX + 6, top + 45, bw - 12, bottom - top - 51);
-  ctx.fillStyle = 'rgba(37,99,235,' + simClamp(0.12 + cu * 0.28, 0.12, 0.68) + ')';
-  ctx.fillRect(rightX + 6, top + 45, bw - 12, bottom - top - 51);
-  /* beakers */
-  ctx.strokeStyle = P.dark ? '#e9e4ff' : '#475569'; ctx.lineWidth = 4;
-  [leftX, rightX].forEach(function (x) {
-    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 8, bottom);
-    ctx.lineTo(x + bw - 8, bottom); ctx.lineTo(x + bw, top); ctx.stroke();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  /* panel */
+  ctx.fillStyle = P.dark ? '#141033' : '#eef2ff';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(8, 8, W - 16, H - 16, 22); else ctx.rect(8, 8, W - 16, H - 16);
+  ctx.fill();
+  ctx.strokeStyle = P.dark ? '#45347e' : '#c9bdf0'; ctx.lineWidth = 2; ctx.stroke();
+  var znX = 170, cuX = 550, top = 240, bottom = 398;
+  /* solutions (trapezoid clip) */
+  function beakerPath(cx) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 98, top); ctx.lineTo(cx - 76, bottom);
+    ctx.lineTo(cx + 76, bottom); ctx.lineTo(cx + 98, top);
+  }
+  [[znX, P.dark ? 'rgba(100,116,139,.55)' : 'rgba(148,163,184,.45)'],
+   [cuX, 'rgba(37,99,235,' + simClamp(0.30 + cu * 0.30, 0.30, 0.75) + ')']].forEach(function (b) {
+    ctx.save(); beakerPath(b[0]); ctx.clip();
+    ctx.fillStyle = b[1]; ctx.fillRect(b[0] - 100, top + 42, 200, bottom - top);
+    ctx.restore();
   });
+  /* salt bridge: thick purple-pink gradient inverted U */
+  var grad = ctx.createLinearGradient(255, 0, 465, 0);
+  grad.addColorStop(0, '#7c3aed'); grad.addColorStop(0.55, '#c026d3'); grad.addColorStop(1, '#db2777');
+  ctx.strokeStyle = grad; ctx.lineWidth = 30;
+  ctx.beginPath();
+  ctx.moveTo(258, 318); ctx.lineTo(258, 196); ctx.lineTo(462, 196); ctx.lineTo(462, 318);
+  ctx.stroke();
   /* electrodes */
-  ctx.fillStyle = P.dark ? '#cbd5e1' : '#94a3b8'; ctx.fillRect(leftX + bw / 2 - 13, 120, 26, 205);
-  ctx.fillStyle = P.dark ? '#f59e0b' : '#d97706'; ctx.fillRect(rightX + bw / 2 - 13, 120, 26, 205);
-  ctx.font = simFont(21, true); ctx.textAlign = 'center';
-  ctx.fillStyle = P.ink;
-  ctx.fillText('Zn', leftX + bw / 2, 112);
-  ctx.fillText('Cu', rightX + bw / 2, 112);
-  /* external wire + voltmeter */
-  ctx.strokeStyle = P.dark ? '#e9e4ff' : '#1e293b'; ctx.lineWidth = 3.5;
+  ctx.fillStyle = P.dark ? '#9aa7bd' : '#94a3b8'; ctx.fillRect(znX - 17, 148, 34, 198);
+  ctx.fillStyle = P.dark ? '#d97706' : '#b45309'; ctx.fillRect(cuX - 17, 148, 34, 198);
+  ctx.strokeStyle = P.dark ? 'rgba(255,255,255,.35)' : 'rgba(30,41,59,.35)'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(znX - 17, 148, 34, 198); ctx.strokeRect(cuX - 17, 148, 34, 198);
+  /* beakers outline */
+  ctx.strokeStyle = P.dark ? '#e9e4ff' : '#475569'; ctx.lineWidth = 4;
+  [znX, cuX].forEach(function (cx) { beakerPath(cx); ctx.stroke(); });
+  /* wire */
+  ctx.strokeStyle = P.dark ? '#ffffff' : '#1e293b'; ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(leftX + bw / 2, 120); ctx.lineTo(leftX + bw / 2, 62);
-  ctx.lineTo(W / 2 - 52, 62); ctx.moveTo(W / 2 + 52, 62);
-  ctx.lineTo(rightX + bw / 2, 62); ctx.lineTo(rightX + bw / 2, 120); ctx.stroke();
-  ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.arc(W / 2, 62, 50, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#92400e'; ctx.font = simFont(20, true);
-  ctx.fillText(simFmt(E, 2) + ' V', W / 2, 70);
-  /* electron flow arrow (anode -> cathode, left to right along top wire) */
-  ctx.strokeStyle = '#dc2626'; ctx.fillStyle = '#dc2626'; ctx.lineWidth = 4;
-  var ax = W / 2 + 120;
-  ctx.beginPath(); ctx.moveTo(ax - 55, 40); ctx.lineTo(ax + 35, 40); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(ax + 52, 40); ctx.lineTo(ax + 30, 30); ctx.lineTo(ax + 30, 50); ctx.closePath(); ctx.fill();
-  ctx.font = simFont(19, true); ctx.fillText('e− প্রবাহ', ax, 24);
-  ctx.fillText('−', leftX + bw / 2 - 34, 92);
-  ctx.fillStyle = P.dark ? '#4ade80' : '#166534'; ctx.fillText('+', rightX + bw / 2 + 34, 92);
-  /* salt bridge */
-  ctx.strokeStyle = P.dark ? '#a855f7' : '#7c3aed'; ctx.lineWidth = 17;
-  ctx.beginPath();
-  ctx.moveTo(leftX + bw - 28, top + 95); ctx.lineTo(leftX + bw - 28, 150);
-  ctx.lineTo(rightX + 28, 150); ctx.lineTo(rightX + 28, top + 95); ctx.stroke();
-  ctx.fillStyle = P.dark ? '#d8b4fe' : '#5b21b6'; ctx.font = simFont(18, true);
-  ctx.fillText('লবণ সেতু', W / 2, 140);
+  ctx.moveTo(znX, 148); ctx.lineTo(znX, 80); ctx.lineTo(302, 80);
+  ctx.moveTo(418, 80); ctx.lineTo(cuX, 80); ctx.lineTo(cuX, 148); ctx.stroke();
+  /* voltmeter */
+  ctx.fillStyle = '#fff7e0'; ctx.beginPath(); ctx.arc(360, 80, 57, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#92400e'; ctx.textAlign = 'center';
+  ctx.font = simFont(26, true);
+  ctx.fillText(simBn(simFmt(E, 2)) + ' V', 360, 82);
   ctx.font = simFont(16, true);
-  ctx.fillText('NO₃⁻ ←', leftX + bw + 32, 132);
-  ctx.fillText('→ K⁺', rightX - 32, 132);
-  /* labels under beakers */
-  ctx.fillStyle = P.ink; ctx.font = simFont(19, true);
-  ctx.fillText('অ্যানোড (−) · জারণ', leftX + bw / 2, bottom + 28);
-  ctx.fillText('ক্যাথোড (+) · বিজারণ', rightX + bw / 2, bottom + 28);
-  ctx.font = simFont(17);
-  ctx.fillStyle = P.dark ? '#7dd3fc' : '#0369a1';
-  ctx.fillText('Zn²⁺ ' + simFmt(zn) + ' M', leftX + bw / 2, top + 82);
-  ctx.fillStyle = P.dark ? '#93c5fd' : '#1d4ed8';
-  ctx.fillText('Cu²⁺ ' + simFmt(cu) + ' M', rightX + bw / 2, top + 82);
+  ctx.fillText('ভোল্টমিটার', 360, 106);
+  /* e- flow label + big arrow top-right */
+  ctx.fillStyle = '#dc2626'; ctx.font = simFont(22, true); ctx.textAlign = 'left';
+  ctx.fillText('e⁻ প্রবাহ', 478, 42);
+  ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(478, 58); ctx.lineTo(612, 58); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(640, 58); ctx.lineTo(610, 44); ctx.lineTo(610, 72); ctx.closePath();
+  ctx.fillStyle = '#dc2626'; ctx.fill();
+  /* electrode labels + signs */
+  ctx.textAlign = 'center'; ctx.font = simFont(24, true);
+  ctx.fillStyle = P.ink;
+  ctx.fillText('Zn', znX, 138); ctx.fillText('Cu', cuX, 138);
+  ctx.font = simFont(28, true);
+  ctx.fillStyle = '#ef4444'; ctx.fillText('−', znX - 42, 168);
+  ctx.fillStyle = P.dark ? '#4ade80' : '#166534'; ctx.fillText('+', cuX + 42, 168);
+  /* salt bridge label pill */
+  ctx.font = simFont(19, true);
+  var bl = 'NO₃⁻ ← লবণ সেতু → K⁺';
+  var bw = ctx.measureText(bl).width + 30;
+  ctx.fillStyle = P.dark ? '#2e1065' : '#ede9fe';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(360 - bw / 2, 158, bw, 34, 17); else ctx.rect(360 - bw / 2, 158, bw, 34);
+  ctx.fill();
+  ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = P.dark ? '#f0abfc' : '#5b21b6';
+  ctx.fillText(bl, 360, 181);
+  /* ion pills in solutions */
+  function pill(cx, y, text, bg, fg) {
+    ctx.font = simFont(19, true);
+    var w = ctx.measureText(text).width + 28;
+    ctx.fillStyle = bg; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - w / 2, y - 17, w, 34, 17); else ctx.rect(cx - w / 2, y - 17, w, 34);
+    ctx.fill(); ctx.fillStyle = fg; ctx.fillText(text, cx, y + 7);
+  }
+  pill(znX, 322, 'Zn²⁺ ' + simBn(simFmt(zn)) + ' M', P.dark ? '#1e3a5f' : '#dbeafe', P.dark ? '#bae6fd' : '#1d4ed8');
+  pill(cuX, 322, 'Cu²⁺ ' + simBn(simFmt(cu)) + ' M', P.dark ? '#1e3a5f' : '#dbeafe', P.dark ? '#bae6fd' : '#1d4ed8');
+  /* captions */
+  ctx.font = simFont(20, true);
+  ctx.fillStyle = P.dark ? '#f9a8d4' : '#9d174d';
+  ctx.fillText('অ্যানোড (−) • জারণ', znX, 428);
+  ctx.fillStyle = P.dark ? '#6ee7b7' : '#047857';
+  ctx.fillText('ক্যাথোড (+) • বিজারণ', cuX, 428);
+  ctx.font = simFont(16, true);
+  ctx.fillStyle = P.dark ? '#fbcfe8' : '#be185d';
+  ctx.fillText('Zn ক্ষয়ে Zn²⁺ হয়ে দ্রবণে যাচ্ছে', znX, 454);
+  ctx.fillStyle = P.dark ? '#a7f3d0' : '#065f46';
+  ctx.fillText('Cu²⁺ ধাতু হয়ে পাতে জমছে', cuX, 454);
 }
 
 /* ================= shared 3D-lite drawing ================= */

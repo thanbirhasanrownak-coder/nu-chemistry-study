@@ -125,80 +125,60 @@
   /* ---------- scenes ---------- */
   function drawCell(sc, t) {
     var ctx = sc.ctx;
-    /* electron flow: Zn (180,120) up, across top wire, down to Cu (540,120).
-       Hop over the voltmeter circle (centre 360,62 r50) with an arc. */
-    var wire = [[180, 118], [180, 62], [306, 62]];
-    var wire2 = [[414, 62], [540, 62], [540, 118]];
-    var arcLen = Math.PI * 54;
+    /* electron flow along wire: Zn(170,148)->up->voltmeter arc->Cu(550,148) */
+    var wire = [[170, 146], [170, 80], [300, 80]];
+    var wire2 = [[420, 80], [550, 80], [550, 146]];
+    var arcLen = Math.PI * 60;
     var total = pathLen(wire) + arcLen + pathLen(wire2);
-    var speed = 78; /* slow enough to follow */
+    var speed = 78;
+    function ePos(d) {
+      if (d < pathLen(wire)) return along(wire, d);
+      if (d < pathLen(wire) + arcLen) {
+        var a = Math.PI + (d - pathLen(wire)) / arcLen * Math.PI;
+        return [360 + Math.cos(a) * 60, 80 + Math.sin(a) * 60];
+      }
+      return along(wire2, d - pathLen(wire) - arcLen);
+    }
     for (var i = 0; i < 7; i++) {
       var d = (t * speed + i * total / 7) % total;
-      var p;
-      if (d < pathLen(wire)) p = along(wire, d);
-      else if (d < pathLen(wire) + arcLen) {
-        var a = Math.PI + (d - pathLen(wire)) / arcLen * Math.PI;
-        p = [360 + Math.cos(a) * 54, 62 + Math.sin(a) * 54];
-      } else p = along(wire2, d - pathLen(wire) - arcLen);
-      var pulse = 0.75 + 0.25 * Math.sin(t * 6 + i);
-      /* trail so direction is obvious */
       for (var tr = 1; tr <= 3; tr++) {
-        var pd = d - tr * 16; if (pd < 0) pd += total;
-        var pp = pd < pathLen(wire) ? along(wire, pd)
-          : pd < pathLen(wire) + arcLen ? [360 + Math.cos(Math.PI + (pd - pathLen(wire)) / arcLen * Math.PI) * 54, 62 + Math.sin(Math.PI + (pd - pathLen(wire)) / arcLen * Math.PI) * 54]
-          : along(wire2, pd - pathLen(wire) - arcLen);
+        var pp = ePos(d - tr * 16 < 0 ? d - tr * 16 + total : d - tr * 16);
         ctx.globalAlpha = 0.35 - tr * 0.09;
         dot(ctx, X(sc, pp[0]), Y(sc, pp[1]), Math.max(3, 6 * sc.sx), '#f87171', false);
         ctx.globalAlpha = 1;
       }
-      dot(ctx, X(sc, p[0]), Y(sc, p[1]), Math.max(8, 12 * sc.sx) * pulse, '#dc2626', true);
+      var p = ePos(d);
+      var pulse = 0.85 + 0.15 * Math.sin(t * 6 + i);
+      dot(ctx, X(sc, p[0]), Y(sc, p[1]), Math.max(9, 13 * sc.sx) * pulse, '#dc2626', true);
       ctx.fillStyle = '#fff';
       ctx.font = '800 ' + Math.max(9, 12 * sc.sx) + 'px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('e⁻', X(sc, p[0]), Y(sc, p[1]));
     }
-    /* salt-bridge ions: K+ left->right (to cathode), NO3- right->left */
-    var bridge = [[242, 285], [242, 150], [478, 150], [478, 285]];
+    /* salt-bridge ions: pink K+ -> cathode (right/down), blue NO3- -> anode (left/down) */
+    var bridge = [[258, 318], [258, 196], [462, 196], [462, 318]];
     var bl = pathLen(bridge);
     for (var k = 0; k < 4; k++) {
-      var dk = (t * 34 + k * bl / 4) % bl;
-      var pk = along(bridge, dk);
-      chip(ctx, X(sc, pk[0]), Y(sc, pk[1]), 'K⁺', '#f59e0b', '#451a03', sc.sx);
-      var dn = (t * 34 + k * bl / 4 + bl / 8) % bl;
-      var pn = along(bridge.slice().reverse(), dn);
+      var pk = along(bridge, (t * 36 + k * bl / 4) % bl);
+      chip(ctx, X(sc, pk[0]), Y(sc, pk[1]), 'K⁺', '#ec4899', '#ffffff', sc.sx);
+      var pn = along(bridge.slice().reverse(), (t * 36 + k * bl / 4 + bl / 8) % bl);
       chip(ctx, X(sc, pn[0]), Y(sc, pn[1]), 'NO₃⁻', '#0284c7', '#ffffff', sc.sx);
     }
-    /* direction arrows + electrode mass-change labels */
-    arrow(ctx, X(sc, 215), Y(sc, 40), X(sc, 285), Y(sc, 40), '#dc2626', Math.max(2.6, 4 * sc.sx));
-    chip(ctx, X(sc, 250), Y(sc, 22), 'e⁻ প্রবাহ →', '#dc2626', '#fff', sc.sx);
-    arrow(ctx, X(sc, 300), Y(sc, 128), X(sc, 420), Y(sc, 128), '#b45309', Math.max(2.4, 3.6 * sc.sx));
-    chip(ctx, X(sc, 360), Y(sc, 106), 'K⁺ → ক্যাথোড · NO₃⁻ → অ্যানোড', '#4c1d95', '#fff', sc.sx);
-    chip(ctx, X(sc, 180), Y(sc, 372), 'Zn ক্ষয় ↓ ভর কমে (−)', '#475569', '#fff', sc.sx);
-    chip(ctx, X(sc, 540), Y(sc, 372), 'Cu জমা ↑ ভর বাড়ে (+)', '#b45309', '#fff', sc.sx);
-    /* ion drift / bubbles inside both solutions */
-    [[105, 255], [465, 255]].forEach(function (box, bi) {
+    /* bubbles in both beakers */
+    [[95, 170], [475, 550]].forEach(function (box, bi) {
       for (var b = 0; b < 14; b++) {
-        var bx = box[0] + ((b * 37 + bi * 53) % 140) + Math.sin(t * 1.4 + b * 2.1) * 5;
-        var rise = ((t * (14 + (b % 4) * 5) + b * 23) % 95);
-        var by = 345 - rise;
-        ctx.globalAlpha = 0.25 + 0.45 * (rise / 95);
-        dot(ctx, X(sc, bx), Y(sc, by), Math.max(1.4, (2 + (b % 3)) * sc.sx), bi ? '#93c5fd' : '#7dd3fc', false);
+        var bx = box[0] + ((b * 37 + bi * 53) % 150) + Math.sin(t * 1.4 + b * 2.1) * 5;
+        var rise = ((t * (14 + (b % 4) * 5) + b * 23) % 100);
+        ctx.globalAlpha = 0.25 + 0.5 * (rise / 100);
+        dot(ctx, X(sc, bx), Y(sc, 392 - rise), Math.max(1.6, (2 + (b % 3)) * sc.sx), bi ? '#93c5fd' : '#bae6fd', false);
       }
       ctx.globalAlpha = 1;
     });
-    /* electrode glow + voltmeter pulse ring */
+    /* voltmeter pulse ring */
     var g = 0.5 + 0.5 * Math.sin(t * 2.6);
-    [[180, '#94a3b8'], [540, '#f59e0b']].forEach(function (e) {
-      var grad = ctx.createRadialGradient(X(sc, e[0]), Y(sc, 210), 4, X(sc, e[0]), Y(sc, 210), X(sc, 52));
-      grad.addColorStop(0, e[1] + '55'); grad.addColorStop(1, e[1] + '00');
-      ctx.globalAlpha = 0.35 + 0.4 * g;
-      ctx.fillStyle = grad;
-      ctx.fillRect(X(sc, e[0] - 52), Y(sc, 120), X(sc, 104), Y(sc, 220));
-      ctx.globalAlpha = 1;
-    });
     ctx.strokeStyle = 'rgba(217,119,6,' + (0.55 - 0.4 * g) + ')';
     ctx.lineWidth = Math.max(1.5, 3 * sc.sx);
-    ctx.beginPath(); ctx.arc(X(sc, 360), Y(sc, 62), X(sc, 52 + g * 9), 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(sc, 360), Y(sc, 80), X(sc, 59 + g * 9), 0, 6.2832); ctx.stroke();
   }
 
   function drawPh(sc, t) {
@@ -303,6 +283,15 @@
       if (!sc.visible || document.hidden) return;
       anyVisible = true;
       if (sc.playing && !REDUCED) sc.t += dt * sc.speed;
+      if (sc.autoStep && sc.playing && TEACH[sc.id]) {
+        sc.stepT = (sc.stepT || 0) + dt;
+        if (sc.stepT > 3.6) {
+          sc.stepT = 0;
+          sc.step = (sc.step + 1) % TEACH[sc.id].steps.length;
+          var capEl = document.querySelector('.teach-cell .teach-caption');
+          if (capEl) { capEl.hidden = false; capEl.innerHTML = '<b>' + TEACH[sc.id].steps[sc.step].c + '</b>'; }
+        }
+      }
       size(sc);
       sc.ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
       sc.ctx.clearRect(0, 0, sc.w, sc.h);
@@ -337,12 +326,12 @@
 
   /* ---------- teaching panels: legend + controls + step captions ---------- */
   var TEACH = {
-    simCellCanvas: { title: 'ড্যানিয়েল কোষ — কী ঘটছে?', legend: [['#dc2626','e⁻ ইলেকট্রন (তার দিয়ে যায়)'],['#f59e0b','K⁺ (ক্যাথোডের দিকে)'],['#0284c7','NO₃⁻ (অ্যানোডের দিকে)']],
+    simCellCanvas: { title: 'ড্যানিয়েল কোষ — কী ঘটছে?', legend: [['#dc2626','e⁻ লাল ইলেকট্রন — তার দিয়ে অ্যানোড থেকে ক্যাথোডে যায়'],['#ec4899','K⁺ গোলাপি — লবণ সেতু দিয়ে ক্যাথোডের দিকে যায়'],['#0284c7','NO₃⁻ নীল — লবণ সেতু দিয়ে অ্যানোডের দিকে যায়'],['#94a3b8','Zn ধূসর পাত ক্ষয়ে যায় · Cu কমলা পাতে তামা জমে']],
       steps: [
-        { c: 'ধাপ ১ · Zn অ্যানোডে জারণ: Zn → Zn²⁺ + 2e⁻। Zn দণ্ড ক্ষয়ে ভর কমে।', f: [0.02,0.28,0.42,0.68] },
-        { c: 'ধাপ ২ · মুক্ত e⁻ বাইরের তার দিয়ে Zn থেকে Cu-এর দিকে ছোটে — এটাই বিদ্যুৎ প্রবাহ। ভোল্টমিটার বিভব দেখায় (≈১.১০ V)।', f: [0.08,0.0,0.84,0.34] },
-        { c: 'ধাপ ৩ · Cu ক্যাথোডে বিজারণ: Cu²⁺ + 2e⁻ → Cu। দণ্ডে তামা জমে ভর বাড়ে।', f: [0.56,0.28,0.42,0.68] },
-        { c: 'ধাপ ৪ · লবণ সেতু আধান ঠিক রাখে: K⁺ যায় ক্যাথোডে, NO₃⁻ যায় অ্যানোডে। না হলে বিক্রিয়া থেমে যেত।', f: [0.28,0.24,0.44,0.55] } ] },
+        { c: 'ধাপ ১ · Zn অ্যানোডে জারণ: Zn → Zn²⁺ + 2e⁻। Zn দণ্ড ক্ষয়ে ভর কমে।', f: [0.02,0.26,0.42,0.70] },
+        { c: 'ধাপ ২ · মুক্ত e⁻ বাইরের তার দিয়ে Zn থেকে Cu-এর দিকে ছোটে — এটাই বিদ্যুৎ প্রবাহ। ভোল্টমিটার বিভব দেখায় (≈১.১০ V)।', f: [0.08,0.0,0.84,0.30] },
+        { c: 'ধাপ ৩ · Cu ক্যাথোডে বিজারণ: Cu²⁺ + 2e⁻ → Cu। দণ্ডে তামা জমে ভর বাড়ে।', f: [0.56,0.26,0.42,0.70] },
+        { c: 'ধাপ ৪ · লবণ সেতু আধান ঠিক রাখে: K⁺ যায় ক্যাথোডে, NO₃⁻ যায় অ্যানোডে। না হলে বিক্রিয়া থেমে যেত।', f: [0.30,0.30,0.40,0.42] } ] },
     simPhCanvas: { title: 'pH ও বাফার — কী ঘটছে?', legend: [['#ef4444','H⁺ অম্লের আয়ন'],['#2563eb','OH⁻ ক্ষারের আয়ন'],['#4c1d95','নিচে পানি বনাম বাফারের pH']],
       steps: [
         { c: 'ধাপ ১ · লাল H⁺ বাড়লে দ্রবণ অম্লীয় হয়, pH কমে। নীল OH⁻ বাড়লে ক্ষারীয় হয়, pH বাড়ে।', f: [0.03,0.03,0.94,0.55] },
@@ -441,10 +430,44 @@
     var wrap = sc.cv.parentNode;
     if (!wrap || wrap.nextSibling && wrap.nextSibling.classList && wrap.nextSibling.classList.contains('teach-panel')) return;
     var panel = document.createElement('div');
-    panel.className = 'teach-panel';
+    panel.className = 'teach-panel' + (sc.id === 'simCellCanvas' ? ' teach-cell' : '');
     panel.innerHTML = teachPanelHTML(cfg);
-    wrap.parentNode.insertBefore(panel, wrap.nextSibling);
+    if (sc.id === 'simCellCanvas') {
+      /* personal-site layout: controls row above diagram, legend below */
+      var controls = panel.querySelector('.teach-controls');
+      var bar = document.createElement('div');
+      bar.className = 'teach-controls teach-topbar';
+      panel.insertBefore(bar, panel.firstChild);
+      bar.appendChild(panel.querySelector('.teach-play'));
+      var auto = document.createElement('button');
+      auto.type = 'button'; auto.className = 'teach-btn teach-auto teach-on';
+      auto.textContent = '✓ নিজে নিজে ধাপ দেখাচ্ছে';
+      bar.appendChild(auto);
+      var spLabel = document.createElement('span');
+      spLabel.className = 'teach-speed-label'; spLabel.textContent = 'গতি:';
+      bar.appendChild(spLabel);
+      bar.appendChild(panel.querySelector('.teach-speed'));
+      sc.autoStep = !REDUCED;
+      auto.addEventListener('click', function () {
+        sc.autoStep = !sc.autoStep;
+        auto.classList.toggle('teach-on', sc.autoStep);
+        auto.textContent = (sc.autoStep ? '✓ ' : '') + 'নিজে নিজে ধাপ দেখাচ্ছে';
+        if (!sc.autoStep) { sc.step = -1; var cap = panel.querySelector('.teach-caption'); if (cap) cap.hidden = true; }
+        kick();
+      });
+      wrap.parentNode.insertBefore(panel, wrap.nextSibling);
+      var top = document.createElement('div');
+      top.className = 'teach-panel teach-cell-top';
+      top.appendChild(bar);
+      wrap.parentNode.insertBefore(top, wrap);
+    } else {
+      wrap.parentNode.insertBefore(panel, wrap.nextSibling);
+    }
     wireTeachPanel(panel, sc);
+    if (sc.id === 'simCellCanvas') {
+      var pb = document.querySelector('.teach-cell-top .teach-play');
+      if (pb) pb.textContent = sc.playing ? '⏸ অ্যানিমেশন থামাও' : '▶ অ্যানিমেশন চালাও';
+    }
   }
   /* Lab diagrams (SVG): caption panel with step-through, no canvas scene */
   function buildLabTeach(el, key) {
