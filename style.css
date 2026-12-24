@@ -1482,3 +1482,8 @@ html body .topbar #navBackBtn:disabled{opacity:.6;border-style:solid!important}
   .tb-aa{width:42px;min-width:42px;height:44px}
   #parityBtn{padding:9px 9px;font-size:.86rem}
 }
+
+/* Entry scroll fix (v36): no scroll anchoring anywhere, so async
+   content lengthening the page can never drag the viewport down
+   away from the hero on entry. */
+html,body,*{overflow-anchor:none!important}

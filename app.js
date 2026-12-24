@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=35')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=36')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=35'),loadScript('premium.js?v=35')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=36'),loadScript('premium.js?v=36')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<div class="skel-wrap" role="status" aria-label="'+esc(msg||'লোড হচ্ছে')+'"><p class="loading skel-msg">'+esc(msg||'লোড হচ্ছে…')+'</p><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div></div>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -562,13 +562,13 @@ function scrollToContent(){
   try{window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'});}catch(e){window.scrollTo(0,Math.max(0,y));}
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=35',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=35',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=35',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=35',fn:'showTests',data:true},
-  study:{src:'study.js?v=35',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=35',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=35',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=36',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=36',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=36',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=36',fn:'showTests',data:true},
+  study:{src:'study.js?v=36',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=36',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=36',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}

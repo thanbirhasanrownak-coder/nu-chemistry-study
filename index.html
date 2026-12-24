@@ -11,16 +11,91 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="NU Chemistry">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23db2777'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M25 5h14M28 5v16L15.5 48a5 5 0 0 0 4.4 7h24.2a5 5 0 0 0 4.4-7L36 21V5' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 39h22l4.6 9.4a3.4 3.4 0 0 1-3 4.6H19.4a3.4 3.4 0 0 1-3-4.6z' fill='url(%23g)'/%3E%3Ccircle cx='27' cy='46' r='2.4' fill='%23fff'/%3E%3Ccircle cx='35' cy='49' r='1.8' fill='%23fff'/%3E%3Ccircle cx='32' cy='42.5' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='.55' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23db2777'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M25 5h14M28 5v16L15.5 48a5 5 0 0 0 4.4 7h24.2a5 5 0 0 0 4.4-7L36 21V5' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 39h22l4.6 9.4a3.4 3.4 0 0 1-3 4.6H19.4a3.4 3.4 0 0 1-3-4.6z' fill='url(%23g)'/%3E%3Ccircle cx='27' cy='46' r='2.4' fill='%23fff'/%3E%3Ccircle cx='36' cy='49' r='1.8' fill='%23fff'/%3E%3Ccircle cx='32' cy='42.5' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
 <script>
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
-/* Entry starts at the hero: manual scroll restoration, set before
-   first paint. Deep links (#chapter=, #tool=, ...) are unaffected. */
-try{history.scrollRestoration='manual';}catch(e){}
-window.scrollTo(0,0);
+/* Entry starts at the hero — definitively. Chrome on Android can
+   restore the previous scroll position LATE (seconds after load,
+   once async modules lengthen the page), which left the hero
+   scrolled off and the progress/course cards filling the screen.
+   Manual restoration alone did not stop it on the user's phone,
+   so a top guard re-asserts scrollY=0 for the first 15 seconds:
+   every 100ms, on every DOM mutation and resize, and on
+   DOMContentLoaded / load / pageshow. It stops the moment the
+   user genuinely touches, wheels, keys or presses — programmatic
+   scrolls never stop it — so it never fights the user's own
+   scrolling or a tap that navigates elsewhere. Deep links
+   (#chapter=, #tool=, #sim=, #lab=, #periodic=, #test=,
+   #challenge=) skip the guard entirely; any other stray hash
+   (e.g. #app from the skip link) is cleared so the browser has
+   no anchor to jump to. */
+(function(){
+  try{history.scrollRestoration='manual';}catch(e){}
+  var deep=/^#(chapter|tool|sim|lab|periodic|test|challenge)=/.test(location.hash||'');
+  if(deep)return;
+  if(location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+  var until=Date.now()+15000, stopped=false, rafPending=false;
+  function forceTop(){
+    if(stopped)return;
+    if(window.scrollY||window.pageYOffset||document.documentElement.scrollTop){
+      try{window.scrollTo({top:0,left:0,behavior:'instant'});}
+      catch(e){window.scrollTo(0,0);}
+    }
+  }
+  function queueForce(){
+    if(stopped||rafPending)return;
+    rafPending=true;
+    requestAnimationFrame(function(){rafPending=false;forceTop();});
+  }
+  var timer=setInterval(function(){
+    if(Date.now()>until){stop();return;}
+    forceTop();
+  },100);
+  var observer=null;
+  function stop(){
+    if(stopped)return;
+    stopped=true;
+    clearInterval(timer);
+    if(observer)observer.disconnect();
+    ['touchstart','touchmove','wheel','keydown','pointerdown','mousedown']
+      .forEach(function(t){window.removeEventListener(t,stop,true);});
+    window.removeEventListener('resize',queueForce);
+    if(window.visualViewport)window.visualViewport.removeEventListener('resize',queueForce);
+  }
+  /* Genuine user input only: capture phase, passive, so the guard
+     yields before any tap/click handler navigates or scrolls. */
+  ['touchstart','touchmove','wheel','keydown','pointerdown','mousedown']
+    .forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:true});});
+  window.addEventListener('resize',queueForce,{passive:true});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',queueForce,{passive:true});
+  document.addEventListener('DOMContentLoaded',forceTop);
+  window.addEventListener('load',forceTop);
+  window.addEventListener('pageshow',function(e){
+    /* bfcache / PWA re-entry: start a fresh guard window at top. */
+    if(e.persisted&&stopped){
+      stopped=false;until=Date.now()+15000;
+      timer=setInterval(function(){
+        if(Date.now()>until){stop();return;}
+        forceTop();
+      },100);
+      ['touchstart','touchmove','wheel','keydown','pointerdown','mousedown']
+        .forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:true});});
+      window.addEventListener('resize',queueForce,{passive:true});
+      if(observer)observer.observe(document.documentElement,{childList:true,subtree:true});
+    }
+    forceTop();
+  });
+  try{
+    observer=new MutationObserver(queueForce);
+    observer.observe(document.documentElement,{childList:true,subtree:true});
+  }catch(e){}
+  window.__nucsEntryGuardStop=stop;
+  forceTop();
+})();
 </script>
-<link rel="stylesheet" href="style.css?v=35">
+<style>html,body,*{overflow-anchor:none!important}</style>
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
@@ -68,7 +143,7 @@ window.scrollTo(0,0);
 <noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
 <!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
      course JSON files are lazy-loaded by app.js when first needed. -->
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 <script>
 /* Home must never be a dead button: if app.js failed to load or a
    stale cached copy left navHome undefined, fall back to a clean
@@ -77,9 +152,9 @@ if(typeof window.navHome!=='function'){
   window.navHome=function(){window.location.href=window.location.pathname;};
 }
 </script>
-<script src="animations.js?v=35" defer></script>
-<script src="parity.js?v=35" defer></script>
-<script src="easy.js?v=35" defer></script>
+<script src="animations.js?v=36" defer></script>
+<script src="parity.js?v=36" defer></script>
+<script src="easy.js?v=36" defer></script>
 <script>
 /* PWA: register the service worker (sw.js + manifest.json ship alongside).
    updateViaCache:'none' + an update check on load/return means a new
@@ -93,13 +168,13 @@ if('serviceWorker' in navigator){
     if(!hadController||reloading)return;
     reloading=true;
     try{
-      if(sessionStorage.getItem('nucs_sw_reloaded')==='35')return;
-      sessionStorage.setItem('nucs_sw_reloaded','35');
+      if(sessionStorage.getItem('nucs_sw_reloaded')==='36')return;
+      sessionStorage.setItem('nucs_sw_reloaded','36');
     }catch(e){}
     window.location.reload();
   });
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('sw.js?v=35',{updateViaCache:'none'})
+    navigator.serviceWorker.register('sw.js?v=36',{updateViaCache:'none'})
       .then(function(reg){
         reg.update().catch(function(){});
         document.addEventListener('visibilitychange',function(){
