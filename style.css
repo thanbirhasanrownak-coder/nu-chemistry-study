@@ -33,14 +33,22 @@ html[data-theme="dark"] a{color:#f0abfc}
 
 
 /* ---------- Sticky home/back bar + beaker logo ---------- */
-.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;
-  padding:8px 14px;background:var(--surface);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-bottom:2px solid var(--border-soft);box-shadow:0 6px 20px rgba(30,27,75,.12)}
-.topbar-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;font-size:.98rem;flex:0 0 auto}
-.topbar-btn:disabled{opacity:.38;cursor:default}
-.topbar-arrow{font-size:1.15rem;line-height:1}
-.topbar-home{background:var(--grad);color:#fff;border:2px solid transparent;font-weight:800;font-size:1.05rem;padding:10px 20px;border-radius:999px;box-shadow:0 8px 22px rgba(124,58,237,.45)}
-.topbar-current{flex:1;min-width:0;text-align:center;font-weight:700;color:var(--heading);
+.topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:12px;
+  min-height:68px;padding:12px 18px;
+  background:linear-gradient(90deg,rgba(219,234,254,.96),rgba(237,233,254,.96) 55%,rgba(252,231,243,.96));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:2px solid #c4b5fd;box-shadow:0 8px 24px rgba(76,29,149,.18)}
+html[data-theme="dark"] .topbar{background:linear-gradient(90deg,rgba(23,37,84,.96),rgba(59,7,100,.96) 55%,rgba(80,7,36,.96));border-bottom-color:#6d28d9}
+.topbar-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
+  padding:10px 20px;font-size:1rem;line-height:1.2;flex:0 0 auto;border-radius:999px}
+#navBackBtn{background:#fff;color:#4c1d95;border:2px solid #7c3aed;font-weight:800;
+  box-shadow:0 4px 14px rgba(124,58,237,.25)}
+html[data-theme="dark"] #navBackBtn{background:#2e1065;color:#ede9fe;border-color:#a78bfa}
+.topbar-btn:disabled{opacity:.55;cursor:default}
+.topbar-arrow{font-size:1.2rem;line-height:1;font-weight:900}
+.topbar-home{background:var(--grad);color:#fff;border:2px solid rgba(255,255,255,.65);font-weight:800;
+  font-size:1.08rem;padding:10px 22px;border-radius:999px;box-shadow:0 8px 22px rgba(124,58,237,.45)}
+.topbar-current{flex:1;min-width:0;text-align:right;font-weight:800;color:var(--heading);font-size:1.05rem;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo{flex:0 0 auto;overflow:visible}
 .logo-small{width:30px;height:30px;background:rgba(255,255,255,.9);border-radius:50%;padding:2px}
@@ -52,8 +60,10 @@ html[data-theme="dark"] a{color:#f0abfc}
 @keyframes bubble-rise{0%{transform:translateY(0);opacity:.95}70%{opacity:.85}100%{transform:translateY(-7px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bubble{animation:none}}
 @media(max-width:560px){
-  .topbar{padding:7px 10px;gap:8px}
-  .topbar-btn{padding:8px 13px}
+  .topbar{padding:10px;gap:8px;min-height:62px}
+  .topbar-btn{padding:9px 14px;min-height:44px;font-size:.95rem}
+  .topbar-home{padding:9px 16px}
+  .topbar-current{font-size:.95rem}
   .logo-big{width:50px;height:50px}
   .brand{gap:9px}
 }
