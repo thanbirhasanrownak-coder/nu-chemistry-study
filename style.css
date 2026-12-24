@@ -901,3 +901,20 @@ canvas,.panel canvas,.lab-canvas,.sim-canvas{background:var(--canvas-bg);border-
 html[data-theme="dark"] main .card h3,html[data-theme="dark"] main .flashcard :is(h2,h3,h4){color:#fff!important}
 .flash-cue{color:#ffffff}
 @media print{body{background:#fff;color:#000}.article,.panel{background:#fff;color:#000}}
+
+/* --- Select chevron fix: exactly ONE arrow, right side, both modes.
+   Module-injected select rules + background shorthands could reset
+   background-repeat/position and tile the chevron across the field;
+   these final longhands with !important win over every module rule. */
+html body select{
+  appearance:none!important;-webkit-appearance:none!important;
+  background-color:var(--input-bg)!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b21b6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 14px center!important;
+  background-size:16px 16px!important;
+  padding-right:44px!important;
+  color:var(--text)!important;
+  text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer}
+html[data-theme="dark"] body select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8b4fe' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")!important}
