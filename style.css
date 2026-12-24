@@ -166,7 +166,7 @@ html[data-theme="dark"] .chapter,html[data-theme="dark"] .lab-card,html[data-the
 html[data-theme="dark"] .tst-panel,html[data-theme="dark"] .stu-card,html[data-theme="dark"] .per-detail,
 html[data-theme="dark"] .lab-note,html[data-theme="dark"] .tst-q,html[data-theme="dark"] .stu-q,
 html[data-theme="dark"] .sim-out,html[data-theme="dark"] .lab-result,html[data-theme="dark"] .lab-readout,
-html[data-theme="dark"] .el,html[data-theme="dark"] .per-el{background:var(--surface)!important;color:var(--text);border-color:var(--border-soft)}
+html[data-theme="dark"] .el{background:var(--surface)!important;color:var(--text);border-color:var(--border-soft)}
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:var(--input-bg);color:var(--text);border-color:var(--border)}
 html[data-theme="dark"] .lab-btn2,html[data-theme="dark"] .sim-btns button,html[data-theme="dark"] .tst-btn2,
 html[data-theme="dark"] .stu-btn2,html[data-theme="dark"] .lab-tab,html[data-theme="dark"] .sim-tab,
@@ -1027,3 +1027,61 @@ button:active{transform:scale(.97)}
   .course-card:hover,.tool-card:hover,.feat-card:hover{transform:none}
   button:active{transform:none}
 }
+
+/* ===== v19: dark canvas diagrams + unmistakable active options =====
+   Canvas diagrams are drawn with dark ink on a light plot. In dark mode
+   invert+hue-rotate turns the plot deep navy and ink/labels bright while
+   keeping hues (red stays red, blue stays blue). Animation overlays are
+   excluded so electron/particle colours stay true. Theme toggle needs
+   no redraw: the filter follows data-theme instantly. */
+html[data-theme="dark"] canvas:not(.anim-overlay){
+  filter:invert(.93) hue-rotate(180deg) saturate(1.15) contrast(1.05);
+  border:2px solid #6d5bb5!important;border-radius:16px;
+  box-shadow:0 12px 32px rgba(0,0,0,.5)}
+html[data-theme="light"] canvas:not(.anim-overlay){
+  border:2px solid var(--border-soft);border-radius:16px}
+.sim-mol-canvas,.per-3d{background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef2ff 72%,#dbe4ff 100%)!important}
+
+/* Active/selected pill: gradient + white bold + check + ring, beating
+   every module-injected and v17 safety-net rule in both modes. */
+html body main :is(.tab.active,.subtab.active,.sim-tab.sim-active,.lab-tab.lab-active,
+.lab-btn2.lab-active,.stu-subtabs button.stu-on,.per-leg.per-leg-on,.th-cat.active,
+.prem-tool.prem-on,.prem-preset.prem-on,.th-chip.active,button[aria-pressed="true"].prem-preset){
+  background:linear-gradient(90deg,#1d4ed8,#7c3aed 55%,#db2777)!important;
+  color:#fff!important;border:2px solid #f9a8d4!important;font-weight:800!important;
+  box-shadow:0 0 0 3px rgba(219,39,119,.35),0 8px 20px rgba(124,58,237,.45)!important;
+  opacity:1!important}
+html body main :is(.sim-tab.sim-active,.lab-tab.lab-active,.lab-btn2.lab-active,
+.stu-subtabs button.stu-on,.per-leg.per-leg-on,.th-cat.active,.prem-preset.prem-on)::before{
+  content:"✓ ";font-weight:900}
+/* Simulator choice pills: active has no .sim-off class */
+html body main .sim-btns button:not(.sim-off){
+  background:linear-gradient(90deg,#1d4ed8,#7c3aed 55%,#db2777)!important;color:#fff!important;
+  border:2px solid #f9a8d4!important;font-weight:800!important;
+  box-shadow:0 0 0 3px rgba(219,39,119,.35),0 8px 20px rgba(124,58,237,.45)!important}
+html body main .sim-btns button.sim-off,html body main .lab-btn2:not(.lab-active),
+html body main .per-leg:not(.per-leg-on),html body main .sim-tab:not(.sim-active),
+html body main .lab-tab:not(.lab-active),html body main .stu-subtabs button:not(.stu-on),
+html body main .th-cat:not(.active),html body main .prem-preset:not(.prem-on){
+  background:var(--surface-solid)!important;color:var(--heading)!important;
+  border:2px solid var(--border)!important;font-weight:700!important;box-shadow:none!important;opacity:1!important}
+
+/* Periodic tiles: category tint (inline) + readable mass + clear selection */
+html body main .per-el{color:#1e1b4b!important}
+html body main .per-el .per-mass{color:#312e81!important;font-weight:800!important;
+  font-size:clamp(.6rem,.85vw,.7rem)!important}
+html body main .per-el .per-name{color:#3730a3!important;font-weight:700}
+html body main .per-el.per-sel{outline:4px solid #db2777!important;outline-offset:-2px;
+  box-shadow:0 0 0 3px #f9a8d4,0 10px 22px rgba(219,39,119,.5)!important;transform:scale(1.06);z-index:2}
+html body main .per-el.per-dim{opacity:.18!important;filter:grayscale(.7)}
+
+/* Sliders: thick clear track + big thumb both modes */
+html body main input[type="range"]{-webkit-appearance:none;appearance:none;background:transparent;min-height:36px;cursor:pointer}
+html body main input[type="range"]::-webkit-slider-runnable-track{height:10px!important;
+  background:linear-gradient(90deg,#93c5fd,#c4b5fd,#f9a8d4)!important;border:2px solid var(--border)!important}
+html[data-theme="dark"] body main input[type="range"]::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777)!important;border-color:#a78bfa!important}
+html body main input[type="range"]::-moz-range-track{height:10px!important;
+  background:linear-gradient(90deg,#93c5fd,#c4b5fd,#f9a8d4)!important;border:2px solid var(--border)!important}
+html[data-theme="dark"] body main input[type="range"]::-moz-range-track{
+  background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777)!important;border-color:#a78bfa!important}

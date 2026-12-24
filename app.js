@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=18')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=19')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=18'),loadScript('premium.js?v=18')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=19'),loadScript('premium.js?v=19')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -542,13 +542,13 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=18',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=18',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=18',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=18',fn:'showTests',data:true},
-  study:{src:'study.js?v=18',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=18',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=18',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=19',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=19',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=19',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=19',fn:'showTests',data:true},
+  study:{src:'study.js?v=19',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=19',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=19',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}
@@ -597,7 +597,14 @@ paintThemeToggle();
 
 /* ---------- Accessibility: keyboard access for clickable divs that
    module scripts render (cards/chapters), flashcard arrow keys ---------- */
+function enhanceAria(root){
+  root.querySelectorAll('.sim-tab,.lab-tab,.lab-btn2,.per-leg,.stu-subtabs button,.th-cat,.prem-preset,.tab,.subtab').forEach(el=>{
+    const on=/\b(active|sim-active|lab-active|stu-on|per-leg-on|prem-on)\b/.test(el.className);
+    el.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
 function enhanceClickable(root){
+  enhanceAria(root);
   root.querySelectorAll('.card,.chapter,.flashcard,[onclick]').forEach(el=>{
     if(el.tagName==='BUTTON'||el.tagName==='A'||el.hasAttribute('tabindex'))return;
     if(el.querySelector('button,input,select,textarea,a'))return;

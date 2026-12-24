@@ -1,4 +1,4 @@
-/* animations.js — premium motion layer for NU Chemistry Study (v18)
+/* animations.js — premium motion layer for NU Chemistry Study (v19)
    Animated science diagrams (Daniell cell electron/ion flow, titration drops,
    reagent-mixing bubbles/precipitate, pH particles, molecule/crystal glow)
    + UI micro-animations. Canvas overlays sit on top of the existing diagram
