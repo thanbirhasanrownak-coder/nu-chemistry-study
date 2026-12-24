@@ -284,6 +284,7 @@ function tstSubmitExam(auto){
   history.unshift({date:new Date().toISOString(),label:ex.label,total:ex.qs.length,
     correct:correct,wrong:wrong,skipped:skipped,score:score,weak:weak});
   tstLSSet('nucs_testhistory',history.slice(0,50));
+  if(typeof featAward==='function')featAward(20+correct*2);
   var pct=ex.qs.length?Math.round(correct/ex.qs.length*100):0;
   var review=ex.qs.map(function(q,i){
     var mine=ex.answers[i],ok=mine===q.answer;

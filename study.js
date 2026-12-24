@@ -11,6 +11,16 @@ var stuQSection = 'all';
 var stuQCourse = 'all';
 var stuQSearch = '';
 var stuQShown = 40;
+var stuQStar = 'all';
+function stuStarScore(q){
+  var t=q.text||'';var score=0;
+  ['ব্যাখ্যা','প্রমাণ','নির্ণয়','পার্থক্য','উদাহরণ','গাণিতিক','আলোচনা','বর্ণনা','কীভাবে','কেন'].forEach(function(w){if(t.indexOf(w)>=0)score+=2;});
+  if(q.section==='গ')score+=3; else if(q.section==='খ')score+=1;
+  if(t.length>90)score+=2; else if(t.length>55)score+=1;
+  if(/[0-9০-৯]/.test(t))score+=1;
+  return score;
+}
+function stuIsStar(q){return stuStarScore(q)>=6;}
 var stuFormulaSearch = '';
 var stuChat = [];
 var stuBusy = false;
@@ -333,6 +343,7 @@ function stuRenderQuestions(body) {
     if (stuQSource !== 'all' && q.source !== stuQSource) return false;
     if (stuQSection !== 'all' && q.section !== stuQSection) return false;
     if (stuQCourse !== 'all' && q.course !== stuQCourse) return false;
+    if (stuQStar === 'star' && !stuIsStar(q)) return false;
     if (stuQSearch && (q.text + ' ' + q.course + ' ' + q.chapter).toLowerCase()
         .indexOf(stuQSearch.toLowerCase()) < 0) return false;
     return true;
@@ -344,7 +355,8 @@ function stuRenderQuestions(body) {
   var html = '<div class="stu-card"><h3>প্রশ্নব্যাংক — অনুশীলনী প্রশ্ন</h3>' +
     '<div class="stu-note"><b>গুরুত্বপূর্ণ:</b> এখানকার সব প্রশ্নই <b>অনুশীলনের জন্য তৈরি (practice)</b> — ' +
     'এগুলো জাতীয় বিশ্ববিদ্যালয়ের অফিসিয়াল বিগত বছরের প্রশ্নপত্র নয়। অধ্যায়ের নোট থেকে নেওয়া প্রশ্নের সঙ্গে উত্তরের ইঙ্গিত দেওয়া আছে। ' +
-    'আপনার কাছে আসল বিগত প্রশ্ন থাকলে নিচের ফর্মে নিজে যোগ করে রাখতে পারবেন (শুধু আপনার ব্রাউজারে সংরক্ষিত হবে)।</div>' +
+    'আপনার কাছে আসল বিগত প্রশ্ন থাকলে নিচের ফর্মে নিজে যোগ করে রাখতে পারবেন (শুধু আপনার ব্রাউজারে সংরক্ষিত হবে)। ' +
+    '★ চিহ্ন দেওয়া প্রশ্নগুলো প্রশ্নের ধরন দেখে গুরুত্বপূর্ণ হিসেবে বাছাই করা অনুশীলনী প্রশ্ন, বিগত বছরে কতবার এসেছে তার হিসাব নয়।</div>' +
     '<p class="stu-muted">মোট ' + all.length + 'টি প্রশ্ন (নোট থেকে ' + noteQs.length +
     'টি, প্রস্তুত অনুশীলনী ' + stuPrepared.length + 'টি, আপনার যোগ করা ' + own.length + 'টি)' +
     (data.length ? '' : ' — কোর্সের তথ্য এখনো লোড হয়নি, তাই নোটের প্রশ্ন দেখা যাচ্ছে না।') + '</p>' +
@@ -359,6 +371,9 @@ function stuRenderQuestions(body) {
       courses.map(function (c) {
         return '<option value="' + stuEsc(c) + '"' + (stuQCourse === c ? ' selected' : '') + '>' + stuEsc(c) + '</option>';
       }).join('') + '</select>' +
+    '<select onchange="stuQStar=this.value;stuQShown=40;showStudy()">' +
+      [['all', 'সব প্রশ্ন'], ['star', '★ শুধু গুরুত্বপূর্ণ']]
+      .map(function (o) { return '<option value="' + o[0] + '"' + (stuQStar === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<input type="search" placeholder="প্রশ্ন খুঁজুন…" value="' + stuEsc(stuQSearch) +
       '" oninput="stuQSearch=this.value;stuQShown=40;stuRefreshQList()">' +
     '</div><div id="stuQList">' + stuQListHtml(filtered) + '</div></div>';
@@ -379,7 +394,7 @@ function stuQListHtml(filtered) {
   var html = '<p class="stu-muted">দেখানো হচ্ছে ' + show.length + ' / ' + filtered.length + 'টি</p>';
   html += show.map(function (q, idx) {
     var id = 'stuAns' + idx;
-    var h = '<div class="stu-q"><span class="stu-tag">' + stuEsc(q.section) + '-বিভাগ</span>' +
+    var h = '<div class="stu-q">' + (stuIsStar(q) ? '<span class="stu-tag" style="background:#f59e0b;color:#fff">★ গুরুত্বপূর্ণ</span>' : '') + '<span class="stu-tag">' + stuEsc(q.section) + '-বিভাগ</span>' +
       '<span class="stu-tag">' + stuEsc(q.course) + '</span>' +
       (q.chapter ? '<span class="stu-tag">' + stuEsc(q.chapter) + '</span>' : '') +
       '<p style="margin:8px 0">' + stuEsc(q.text) + '</p><div class="stu-row" style="margin:0">';

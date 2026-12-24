@@ -37,7 +37,7 @@ async function load(){
 function showCourses(){
   setTab('courses');
   const totalCh=DATA.reduce((a,c)=>a+c.chapters.length,0);
-  app.innerHTML='<p class="meta" style="text-align:center">'+DATA.length+'টি কোর্স · '+totalCh+'টি অধ্যায় · '+allCards.length+'টি ফ্ল্যাশকার্ড</p><div class="grid">'+
+  app.innerHTML=(typeof featHomeBanner==='function'?featHomeBanner():'')+'<p class="meta" style="text-align:center">'+DATA.length+'টি কোর্স · '+totalCh+'টি অধ্যায় · '+allCards.length+'টি ফ্ল্যাশকার্ড</p><div class="grid">'+
     DATA.map((c,i)=>'<div class="card" onclick="showCourse('+i+')"><h3>'+esc(c.course.title)+'</h3><div class="meta">কোর্স কোড: '+esc(c.course.code)+' · '+c.chapters.length+'টি অধ্যায়</div></div>').join('')+'</div>';
 }
 function showCourse(i){
@@ -48,7 +48,10 @@ function showCourse(i){
 }
 function showChapter(i,j){
   const c=DATA[i],ch=c.chapters[j];
+  if(typeof featAward==='function')featAward(5,'chapter-'+i+'-'+j);
   app.innerHTML='<button class="back" onclick="showCourse('+i+')">← '+esc(c.course.title)+'</button><article class="article"><h2>'+esc(ch.title)+'</h2>'+
+    '<p><button onclick="featRevision('+i+','+j+')">📄 এক পৃষ্ঠার রিভিশন শিট</button></p>'+
+    (typeof featAudioBar==='function'?featAudioBar(i,j):'')+
     (ch.summary?'<h3>সারসংক্ষেপ</h3>'+md(ch.summary):'')+'<h3>বিস্তারিত নোট</h3>'+md(ch.notes)+
     ((ch.flashcards||[]).length?'<h3>ফ্ল্যাশকার্ড</h3>'+ch.flashcards.map(f=>'<p><b>প্রশ্ন:</b> '+esc(f.front)+'<br><b>উত্তর:</b> '+esc(f.back)+'</p>').join(''):'')+
     '</article>';
@@ -79,7 +82,7 @@ function renderCard(){
     '<p class="meta">'+(cardFlipped?'উত্তর দেখানো হচ্ছে':'কার্ডে চাপ দিলে উত্তর দেখা যাবে')+'</p>'+
     '<div class="flashbtns"><button onclick="moveCard(-1)">← আগের</button><button onclick="flipCard()">উল্টান</button><button onclick="moveCard(1)">পরের →</button><button onclick="shuffleCards()">এলোমেলো</button></div></div>';
 }
-function flipCard(){cardFlipped=!cardFlipped;renderCard();}
+function flipCard(){cardFlipped=!cardFlipped;if(cardFlipped&&typeof featAward==='function')featAward(2);renderCard();}
 function moveCard(d){cardIdx=(cardIdx+d+allCards.length)%allCards.length;cardFlipped=false;renderCard();}
 function shuffleCards(){for(let i=allCards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[allCards[i],allCards[j]]=[allCards[j],allCards[i]];}cardIdx=0;cardFlipped=false;renderCard();}
 /* Tools */
@@ -165,6 +168,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   else if(v==='periodic'&&typeof showPeriodic==='function')showPeriodic();
   else if(v==='tests'&&typeof showTests==='function')showTests();
   else if(v==='study'&&typeof showStudy==='function')showStudy();
+  else if(v==='planner'&&typeof showPlanner==='function')showPlanner();
   else showTools();
 }));
 document.getElementById('searchBtn').addEventListener('click',doSearch);
