@@ -4,7 +4,9 @@
 
 ## সাইটটি ব্যবহার করুন
 
-👉 **[NU Chemistry Study খুলুন](https://muse.ai/s/nu-chemistry-study-pxm77ntcxctp5/Zk7QvILB3t0pTq_q9eZR72ktXxL_vPvWVLZbp4qrEl0)**
+👉 **[NU Chemistry Study-র GitHub পেজ](https://thanbirhasanrownak-coder.github.io/nu-chemistry-study/)**
+
+মূল সাইটের public লিংক শীঘ্রই এখানে যোগ করা হবে।
 
 ## যা যা আছে
 
