@@ -70,13 +70,32 @@
     var bar = document.querySelector('.topbar');
     if (!bar || document.getElementById('parityBtn')) return;
     var btn = document.createElement('button');
-    btn.type = 'button'; btn.id = 'parityBtn'; btn.className = 'theme-toggle';
-    btn.textContent = 'সব টুলস';
-    btn.setAttribute('aria-label', 'সব টুলস ও পড়ার সেটিংস');
-    bar.insertBefore(btn, document.getElementById('themeToggle'));
+    btn.type = 'button'; btn.id = 'parityBtn'; btn.className = 'theme-toggle tb-tools';
+    btn.innerHTML = '<span aria-hidden="true">🧰</span><span class="tb-tools-label">সব টুলস</span>';
+    btn.setAttribute('aria-label', 'সব টুলস');
+    btn.title = 'সব টুলস';
+    var aa = document.createElement('button');
+    aa.type = 'button'; aa.id = 'aaBtn'; aa.className = 'theme-toggle tb-aa';
+    aa.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>';
+    aa.setAttribute('aria-label', 'পড়ার সেটিংস (হরফ, থিম, লাইনের ফাঁক)');
+    aa.title = 'পড়ার সেটিংস';
+    var themeEl = document.getElementById('themeToggle');
+    bar.insertBefore(btn, themeEl);
+    bar.insertBefore(aa, themeEl);
     document.body.insertAdjacentHTML('beforeend', drawerHTML());
     var drawer = document.getElementById('parityDrawer');
-    btn.addEventListener('click', function () { drawer.hidden = false; paintSettings(); });
+    btn.addEventListener('click', function () { drawer.hidden = false; paintSettings();
+      var ps = document.getElementById('paritySearch'); if (ps) ps.focus(); });
+    aa.addEventListener('click', function () { drawer.hidden = false; paintSettings();
+      var sheet = drawer.querySelector('.parity-sheet');
+      var heads = drawer.querySelectorAll('.parity-head');
+      if (sheet && heads[1]) sheet.scrollTop = heads[1].offsetTop - 12;
+      var fp = document.getElementById('parityFontPlus'); if (fp) fp.focus(); });
+    window.openReadingSettings = function () { aa.click(); };
+    window.openAllTools = function () { btn.click(); };
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !drawer.hidden) drawer.hidden = true;
+    });
     drawer.addEventListener('click', function (e) {
       if (e.target === drawer || e.target.closest('.parity-close')) drawer.hidden = true;
       var item = e.target.closest('.parity-item');

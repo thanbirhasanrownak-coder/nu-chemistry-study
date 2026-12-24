@@ -1,4 +1,4 @@
-/* NU Chemistry Study — ease-of-use layer (v28)
+/* NU Chemistry Study — ease-of-use layer (v29)
    আজ কী পড়ব flow, mobile bottom nav, global search (chapters+tools+
    simulators), first-time guide, share deep links, install prompt.
    Loaded with defer after app.js; uses its globals (showChapter,
@@ -102,7 +102,7 @@
     if ((m = hash.match(/^#chapter=(\d+)\.(\d+)$/))) { var i = +m[1], j = +m[2]; return go(function () { return showChapter(i, j); }); }
     if ((m = hash.match(/^#course=(\d+)$/))) { var ci = +m[1]; return go(function () { return showCourse(ci); }); }
     if ((m = hash.match(/^#tool=([\w-]+)$/))) { var id = m[1]; return go(function () {
-      return loadScript('tools.js?v=28').then(function () { showTools(); toolOpen(id); }); }); }
+      return loadScript('tools.js?v=29').then(function () { showTools(); toolOpen(id); }); }); }
     if ((m = hash.match(/^#sim=([\w-]+)$/))) { var s = m[1]; return go(function () {
       return openView('sims').then(function () { if (typeof simSetTab === 'function') simSetTab(s); }); }); }
     if ((m = hash.match(/^#lab=([\w-]+)$/))) { var l = m[1]; return go(function () {
@@ -199,7 +199,13 @@
     var what = weak.length ? ('দুর্বল অধ্যায়: ' + weak[0].title)
       : pick.title ? (pick.why + ': ' + pick.title) : (pick.why + ' · ' + pick.course);
     var doneToday = f && f.step > 3;
-    return '<div class="panel easy-today" id="easyToday">' +
+    var doneMap = lsGet('nucs_done_chapters', {});
+    var doneN = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).length;
+    var pct = Math.min(100, Math.round(doneN / 91 * 100));
+    var ring = '<div class="easy-ring" role="img" aria-label="৯১টি অধ্যায়ের মধ্যে ' +
+      bnF(doneN) + 'টি শেষ, ' + bnF(pct) + ' শতাংশ" style="--pct:' + pct + '">' +
+      '<span><b>' + bnF(pct) + '%</b><small>' + bnF(doneN) + '/৯১ অধ্যায়</small></span></div>';
+    return '<div class="panel easy-today" id="easyToday">' + ring +
       '<div class="easy-today-text"><h3>🌅 আজ কী পড়ব?</h3>' +
       '<p>' + escF(what) + '</p>' +
       '<p class="meta">এক চাপেই শুরু: ১) অধ্যায় পড়ুন → ২) ফ্ল্যাশকার্ড → ৩) ছোট কুইজ। ভাবতে হবে না কোথা থেকে শুরু করবেন।</p></div>' +
@@ -289,13 +295,38 @@
       loadAll().then(function () { searchDataReady = true; paintSearch(input.value); }).catch(function () {});
     else searchDataReady = true;
     input.addEventListener('input', function () { paintSearch(input.value); });
+    input.addEventListener('keydown', function (e) {
+      var items = Array.prototype.slice.call(
+        document.querySelectorAll('#easySearchOut .easy-result'));
+      var idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); (items[idx + 1] || items[0]).focus(); }
+      else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); (items[idx - 1] || items[items.length - 1]).focus(); }
+      else if (e.key === 'Enter' && items.length && document.activeElement === input) {
+        e.preventDefault(); items[0].click();
+      }
+    });
+    wrap.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.easy-result')) {
+        var q = input.value.trim();
+        if (q.length >= 2) {
+          var rec = lsGet('nucs_recent_search', []).filter(function (x) { return x !== q; });
+          rec.unshift(q); lsSet('nucs_recent_search', rec.slice(0, 6));
+        }
+      }
+    });
   };
   function paintSearch(qRaw) {
     var out = document.getElementById('easySearchOut'); if (!out) return;
     var q = String(qRaw || '').trim().toLowerCase();
     if (q.length < 2) {
       var recent = lsGet('nucs_recent', []).slice(0, 4);
-      out.innerHTML = '<p class="meta">কমপক্ষে ২টি অক্ষর লিখুন।</p>' + (recent.length
+      var recQ = lsGet('nucs_recent_search', []);
+      out.innerHTML = '<p class="meta">কমপক্ষে ২টি অক্ষর লিখুন। <kbd>↑</kbd><kbd>↓</kbd> দিয়ে বেছে <kbd>Enter</kbd> চাপুন।</p>' +
+        (recQ.length ? '<h4 class="easy-group">🔎 সাম্প্রতিক খোঁজ</h4><div class="easy-recent-q">' +
+          recQ.map(function (q) {
+            return '<button type="button" class="easy-chip-btn" onclick="easySearchAgain(this)" data-q="' +
+              escF(q) + '">' + escF(q) + '</button>';
+          }).join('') + '</div>' : '') + (recent.length
         ? '<h4 class="easy-group">🕘 সম্প্রতি দেখা অধ্যায়</h4>' + recent.map(function (r) {
             return '<button type="button" class="easy-result" onclick="easySheetClose();showChapter(' + r.i + ',' + r.j + ')"><b>' +
               escF(r.title) + '</b><span>' + escF(r.course) + '</span></button>';
@@ -329,8 +360,12 @@
       }));
     out.innerHTML = html || '<p class="empty">কিছু পাওয়া যায়নি। অন্য শব্দে চেষ্টা করুন।</p>';
   }
+  window.easySearchAgain = function (btn) {
+    var input = document.getElementById('easySearchInput');
+    if (input) { input.value = btn.dataset.q; paintSearch(input.value); input.focus(); }
+  };
   window.easyOpenTool = function (id) {
-    loadScript('tools.js?v=28').then(function () { showTools(); toolOpen(id); }).catch(function () {});
+    loadScript('tools.js?v=29').then(function () { showTools(); toolOpen(id); }).catch(function () {});
   };
   window.easyOpenPlace = function (key) {
     var parts = key.split(':'), kind = parts[0], name = parts[1];
@@ -411,6 +446,89 @@
     mk('easyShareBtn', '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span class="easy-top-label"> শেয়ার</span>', 'এই পেজের লিংক শেয়ার করুন', function () { easyShare(); });
   }
 
+  /* ---------- Overflow (⋯) menu: secondary actions on small screens ---------- */
+  function injectOverflow() {
+    var bar = document.querySelector('.topbar');
+    if (!bar || document.getElementById('easyOverflowBtn')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'tb-overflow-wrap';
+    wrap.innerHTML =
+      '<button type="button" id="easyOverflowBtn" class="theme-toggle tb-overflow" ' +
+      'aria-haspopup="menu" aria-expanded="false" aria-label="আরও অপশন">⋯</button>' +
+      '<div id="easyOverflowMenu" class="tb-menu" role="menu" hidden>' +
+      '<button type="button" role="menuitem" data-act="tools">🧰 সব টুলস</button>' +
+      '<button type="button" role="menuitem" data-act="aa">🎚️ পড়ার সেটিংস</button>' +
+      '<button type="button" role="menuitem" data-act="search">🔍 সবকিছু খুঁজুন</button>' +
+      '<button type="button" role="menuitem" data-act="share">🔗 শেয়ার করুন</button>' +
+      '<button type="button" role="menuitem" data-act="theme">🌙 ডার্ক / লাইট মোড</button>' +
+      '<button type="button" role="menuitem" data-act="install">📲 অ্যাপ ইনস্টল করুন</button>' +
+      '<button type="button" role="menuitem" data-act="guide">❓ কীভাবে ব্যবহার করব</button>' +
+      '</div>';
+    bar.appendChild(wrap);
+    var btn = wrap.querySelector('#easyOverflowBtn');
+    var menu = wrap.querySelector('#easyOverflowMenu');
+    function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.hidden;
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { var f = menu.querySelector('button'); if (f) f.focus(); }
+    });
+    menu.addEventListener('click', function (e) {
+      var item = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!item) return;
+      close();
+      var act = item.dataset.act;
+      if (act === 'tools' && window.openAllTools) openAllTools();
+      else if (act === 'aa' && window.openReadingSettings) openReadingSettings();
+      else if (act === 'search') easySearchOpen();
+      else if (act === 'share') easyShare();
+      else if (act === 'theme') { var t = document.getElementById('themeToggle'); if (t) t.click(); }
+      else if (act === 'install') easyInstall();
+      else if (act === 'guide') easyGuide(true);
+    });
+    document.addEventListener('click', function (e) {
+      if (!menu.hidden && !wrap.contains(e.target)) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !menu.hidden) { close(); btn.focus(); }
+    });
+  }
+
+  /* ---------- Offline indicator + back-to-top ---------- */
+  function injectChrome() {
+    if (!document.getElementById('easyOffline')) {
+      var off = document.createElement('div');
+      off.id = 'easyOffline'; off.className = 'easy-offline'; off.hidden = true;
+      off.setAttribute('role', 'status');
+      off.textContent = '📴 অফলাইন — সংরক্ষিত নোট ও টুল চলবে';
+      document.body.appendChild(off);
+      function paintOff() { off.hidden = navigator.onLine; }
+      window.addEventListener('online', function () { paintOff(); toast('✅ আবার অনলাইন'); });
+      window.addEventListener('offline', paintOff);
+      paintOff();
+    }
+    if (!document.getElementById('easyTop')) {
+      var top = document.createElement('button');
+      top.type = 'button'; top.id = 'easyTop'; top.className = 'easy-top';
+      top.setAttribute('aria-label', 'উপরে ফিরুন'); top.title = 'উপরে ফিরুন';
+      top.textContent = '↑'; top.hidden = true;
+      top.addEventListener('click', function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      });
+      document.body.appendChild(top);
+      var ticking = false;
+      window.addEventListener('scroll', function () {
+        if (ticking) return; ticking = true;
+        requestAnimationFrame(function () {
+          top.hidden = window.scrollY < 600; ticking = false;
+        });
+      }, { passive: true });
+    }
+  }
+
   /* ---------- Footer guide link ---------- */
   function injectFooter() {
     var f = document.querySelector('.site-footer');
@@ -467,7 +585,7 @@
 
   /* ---------- Init + observers ---------- */
   function init() {
-    injectTopbar(); injectBnav(); injectFooter(); injectHomeExtras(); paintFlowPill();
+    injectTopbar(); injectOverflow(); injectChrome(); injectBnav(); injectFooter(); injectHomeExtras(); paintFlowPill();
     var app = document.getElementById('app');
     if (app) new MutationObserver(function () {
       injectHomeExtras(); injectToolJobs(); paintBnav(); paintCrumb(); wrapToasts();
@@ -475,6 +593,9 @@
     setInterval(function(){paintBnav();paintCrumb();wrapToasts();}, 1500);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeSheet();
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault(); easySearchOpen();
+      }
     });
     if (location.hash && !/#challenge=/.test(location.hash)) {
       /* Let the initial home render settle, then follow the deep link. */
