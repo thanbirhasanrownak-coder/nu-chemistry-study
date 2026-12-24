@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=23')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=24')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=23'),loadScript('premium.js?v=23')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=24'),loadScript('premium.js?v=24')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -542,13 +542,13 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=23',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=23',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=23',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=23',fn:'showTests',data:true},
-  study:{src:'study.js?v=23',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=23',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=23',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=24',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=24',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=24',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=24',fn:'showTests',data:true},
+  study:{src:'study.js?v=24',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=24',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=24',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}

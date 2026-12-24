@@ -23,6 +23,11 @@
     wrap.appendChild(cv);
     var ov = document.createElement('canvas');
     ov.className = 'anim-overlay';
+    /* Inline transparent: generic canvas background rules must never
+       paint this overlay opaque over the base diagram. */
+    ov.style.background = 'transparent';
+    ov.style.border = 'none';
+    ov.style.boxShadow = 'none';
     ov.setAttribute('aria-hidden', 'true');
     wrap.appendChild(ov);
     return ov;
@@ -59,6 +64,12 @@
   /* ---------- helpers ---------- */
   function size(sc) {
     var r = sc.base.getBoundingClientRect();
+    /* Align overlay exactly over the base canvas (base may be centred /
+       max-width capped, e.g. molecule viewer, inside a full-width wrap). */
+    sc.cv.style.left = sc.base.offsetLeft + 'px';
+    sc.cv.style.top = sc.base.offsetTop + 'px';
+    sc.cv.style.width = r.width + 'px';
+    sc.cv.style.height = r.height + 'px';
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = Math.max(50, Math.round(r.width)), h = Math.max(50, Math.round(r.height));
     if (sc.cv.width !== w * dpr || sc.cv.height !== h * dpr) {

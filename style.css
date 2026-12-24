@@ -1163,3 +1163,14 @@ html.eye-comfort body{background:#f3e5c8}
 .th-quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .th-quiz-opt{min-height:52px;font-size:1.05rem;font-weight:800}
 @media(max-width:560px){.parity-list{grid-template-columns:1fr}.th-quiz-opts{grid-template-columns:1fr}}
+
+/* ===== v24: animation overlay must be TRANSPARENT =====
+   Root cause of invisible diagrams: generic canvas rules
+   (html[data-theme="dark"] canvas{background:#171038} and
+   canvas{background:var(--canvas-bg)}) also painted the absolutely
+   positioned .anim-overlay canvas opaque, covering the base diagram
+   canvas underneath in BOTH modes. Only overlay particles showed. */
+html body .anim-overlay,html[data-theme="dark"] body .anim-overlay,
+html[data-theme="light"] body .anim-overlay,html.eye-comfort body .anim-overlay{
+  background:transparent!important;background-image:none!important;
+  border:none!important;box-shadow:none!important;border-radius:0!important}
