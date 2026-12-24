@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=27')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=28')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,8 +169,8 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=27'),loadScript('premium.js?v=27')]).then(()=>{navWrapModules();}).catch(()=>null);
-function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=28'),loadScript('premium.js?v=28')]).then(()=>{navWrapModules();}).catch(()=>null);
+function loadingView(msg){app.innerHTML='<div class="skel-wrap" role="status" aria-label="'+esc(msg||'লোড হচ্ছে')+'"><p class="loading skel-msg">'+esc(msg||'লোড হচ্ছে…')+'</p><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div></div>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
     '<button type="button" id="retryBtn">আবার চেষ্টা করুন</button></div>';
@@ -421,7 +421,7 @@ async function doSearch(){
     (hits.length?hits.map(h=>'<button type="button" class="chapter" onclick="showChapter('+h.i+','+h.j+')"><b>'+highlight(h.ch.title)+'</b>'+
       '<span class="meta" style="display:block">'+esc(h.c.course.title)+'</span>'+
       (h.snippet?'<span class="snippet">…'+highlight(h.snippet)+'…</span>':'')+'</button>').join('')
-    :'<p class="empty">কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।</p>');
+     :'<div class="empty"><p>কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন — যেমন “বাফার”, “pH” বা “টাইট্রেশন”।</p><p><button type="button" onclick="showCourses()">📚 সব কোর্স দেখুন</button> <button type="button" class="btn-secondary" onclick="openView(\'tools\')">🧰 স্টাডি টুলস</button></p></div>');
   scrollToContent();
 }
 
@@ -542,13 +542,13 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=27',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=27',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=27',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=27',fn:'showTests',data:true},
-  study:{src:'study.js?v=27',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=27',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=27',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=28',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=28',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=28',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=28',fn:'showTests',data:true},
+  study:{src:'study.js?v=28',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=28',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=28',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}

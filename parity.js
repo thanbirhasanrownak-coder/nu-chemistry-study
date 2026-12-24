@@ -71,7 +71,7 @@
     if (!bar || document.getElementById('parityBtn')) return;
     var btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'parityBtn'; btn.className = 'theme-toggle';
-    btn.textContent = 'Aa সব টুলস';
+    btn.textContent = 'সব টুলস';
     btn.setAttribute('aria-label', 'সব টুলস ও পড়ার সেটিংস');
     bar.insertBefore(btn, document.getElementById('themeToggle'));
     document.body.insertAdjacentHTML('beforeend', drawerHTML());

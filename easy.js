@@ -1,4 +1,4 @@
-/* NU Chemistry Study — ease-of-use layer (v27)
+/* NU Chemistry Study — ease-of-use layer (v28)
    আজ কী পড়ব flow, mobile bottom nav, global search (chapters+tools+
    simulators), first-time guide, share deep links, install prompt.
    Loaded with defer after app.js; uses its globals (showChapter,
@@ -9,6 +9,7 @@
   var bnF = window.bn || function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); };
   function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  window.easyToast = toast;
   function toast(msg) {
     var t = document.getElementById('easyToast');
     if (!t) { t = document.createElement('div'); t.id = 'easyToast'; t.className = 'easy-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -101,7 +102,7 @@
     if ((m = hash.match(/^#chapter=(\d+)\.(\d+)$/))) { var i = +m[1], j = +m[2]; return go(function () { return showChapter(i, j); }); }
     if ((m = hash.match(/^#course=(\d+)$/))) { var ci = +m[1]; return go(function () { return showCourse(ci); }); }
     if ((m = hash.match(/^#tool=([\w-]+)$/))) { var id = m[1]; return go(function () {
-      return loadScript('tools.js?v=27').then(function () { showTools(); toolOpen(id); }); }); }
+      return loadScript('tools.js?v=28').then(function () { showTools(); toolOpen(id); }); }); }
     if ((m = hash.match(/^#sim=([\w-]+)$/))) { var s = m[1]; return go(function () {
       return openView('sims').then(function () { if (typeof simSetTab === 'function') simSetTab(s); }); }); }
     if ((m = hash.match(/^#lab=([\w-]+)$/))) { var l = m[1]; return go(function () {
@@ -292,7 +293,16 @@
   function paintSearch(qRaw) {
     var out = document.getElementById('easySearchOut'); if (!out) return;
     var q = String(qRaw || '').trim().toLowerCase();
-    if (q.length < 2) { out.innerHTML = '<p class="meta">কমপক্ষে ২টি অক্ষর লিখুন।</p>'; return; }
+    if (q.length < 2) {
+      var recent = lsGet('nucs_recent', []).slice(0, 4);
+      out.innerHTML = '<p class="meta">কমপক্ষে ২টি অক্ষর লিখুন।</p>' + (recent.length
+        ? '<h4 class="easy-group">🕘 সম্প্রতি দেখা অধ্যায়</h4>' + recent.map(function (r) {
+            return '<button type="button" class="easy-result" onclick="easySheetClose();showChapter(' + r.i + ',' + r.j + ')"><b>' +
+              escF(r.title) + '</b><span>' + escF(r.course) + '</span></button>';
+          }).join('')
+        : '');
+      return;
+    }
     function hit(s) { return String(s || '').toLowerCase().indexOf(q) >= 0; }
     var chapters = [];
     if (typeof DATA !== 'undefined' && Array.isArray(DATA))
@@ -320,7 +330,7 @@
     out.innerHTML = html || '<p class="empty">কিছু পাওয়া যায়নি। অন্য শব্দে চেষ্টা করুন।</p>';
   }
   window.easyOpenTool = function (id) {
-    loadScript('tools.js?v=27').then(function () { showTools(); toolOpen(id); }).catch(function () {});
+    loadScript('tools.js?v=28').then(function () { showTools(); toolOpen(id); }).catch(function () {});
   };
   window.easyOpenPlace = function (key) {
     var parts = key.split(':'), kind = parts[0], name = parts[1];
@@ -411,14 +421,58 @@
     f.appendChild(p);
   }
 
+  /* ---------- Breadcrumb: where am I ---------- */
+  function paintCrumb() {
+    var app = document.getElementById('app'); if (!app) return;
+    var key = '', label = '';
+    try { key = navEntries[navPos].key; label = navEntries[navPos].label; } catch (e) {}
+    var old = document.getElementById('easyCrumb');
+    if (!key || key === 'home') { if (old) old.remove(); return; }
+    var view = ''; try { view = currentView; } catch (e) {}
+    var parents = { courses: 'কোর্সসমূহ', flashcards: 'ফ্ল্যাশকার্ড', lab: 'ভার্চুয়াল ল্যাব',
+      sims: 'সিমুলেটর', periodic: 'পর্যায় সারণি', tests: 'মডেল টেস্ট',
+      study: 'প্রশ্ন ব্যাংক ও Alexa', tools: 'স্টাডি টুলস', planner: 'আমার পড়া' };
+    var parent = parents[view] || '';
+    var html = '<button type="button" class="easy-crumb-home" onclick="navHome()">🏠 হোম</button>' +
+      (parent && label !== parent ? '<span aria-hidden="true">›</span><span>' + escF(parent) + '</span>' : '') +
+      '<span aria-hidden="true">›</span><b aria-current="page">' + escF(label) + '</b>';
+    if (old) { if (old.innerHTML !== html) old.innerHTML = html; return; }
+    var div = document.createElement('nav');
+    div.id = 'easyCrumb'; div.className = 'easy-crumb'; div.setAttribute('aria-label', 'আপনি এখন কোথায়');
+    div.innerHTML = html;
+    app.insertAdjacentElement('afterbegin', div);
+  }
+
+  /* ---------- Toast confirmations for bookmark / favourite ---------- */
+  var toastWrapped = {};
+  function wrapToasts() {
+    [['premToggleBookmark', function (args, btn) {
+        return btn && btn.classList.contains('prem-on') ? '🔖 বুকমার্ক করা হয়েছে' : 'বুকমার্ক সরানো হয়েছে';
+      }],
+     ['toolToggleFav', function (args) {
+        var favs = lsGet('nucs_tool_fav', []);
+        return favs.indexOf(args[0]) >= 0 ? '★ প্রিয় টুলে যোগ হয়েছে' : 'প্রিয় থেকে সরানো হয়েছে';
+      }]].forEach(function (pair) {
+      var name = pair[0];
+      if (toastWrapped[name] || typeof window[name] !== 'function') return;
+      var orig = window[name];
+      window[name] = function () {
+        var r = orig.apply(this, arguments);
+        try { toast(pair[1](arguments, arguments[4])); } catch (e) {}
+        return r;
+      };
+      toastWrapped[name] = true;
+    });
+  }
+
   /* ---------- Init + observers ---------- */
   function init() {
     injectTopbar(); injectBnav(); injectFooter(); injectHomeExtras(); paintFlowPill();
     var app = document.getElementById('app');
     if (app) new MutationObserver(function () {
-      injectHomeExtras(); injectToolJobs(); paintBnav();
+      injectHomeExtras(); injectToolJobs(); paintBnav(); paintCrumb(); wrapToasts();
     }).observe(app, { childList: true, subtree: false });
-    setInterval(paintBnav, 1500);
+    setInterval(function(){paintBnav();paintCrumb();wrapToasts();}, 1500);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeSheet();
     });

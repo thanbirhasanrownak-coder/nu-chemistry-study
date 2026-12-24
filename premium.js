@@ -116,7 +116,7 @@ window.premChapterBar=function(i,j,title,course){
   var rm=lsGet('nucs_readmode',false);
   return '<div class="prem-readbar" aria-hidden="true"><span id="premReadBar" style="width:'+pct+'%"></span></div>'+
   '<div class="prem-toolbar" role="group" aria-label="পড়ার সরঞ্জাম">'+
-  '<button type="button" class="prem-tool'+(bm?' prem-on':'')+'" aria-pressed="'+bm+'" onclick="premToggleBookmark('+i+','+j+','+JSON.stringify(title)+','+JSON.stringify(course)+',this)">🔖 '+(bm?'বুকমার্ক করা আছে':'বুকমার্ক করুন')+'</button>'+
+  '<button type="button" class="prem-tool'+(bm?' prem-on':'')+'" aria-pressed="'+bm+'" onclick="premToggleBookmark('+i+','+j+','+JSON.stringify(title).replace(/"/g,'&quot;')+','+JSON.stringify(course).replace(/"/g,'&quot;')+',this)">🔖 '+(bm?'বুকমার্ক করা আছে':'বুকমার্ক করুন')+'</button>'+
   '<span class="prem-fontctl"><button type="button" class="prem-tool" onclick="premFontStep(-1)" aria-label="লেখা ছোট করুন">অ−</button>'+
   '<span id="premFontVal" class="prem-fontval">'+bn(premFontSize())+'%</span>'+
   '<button type="button" class="prem-tool" onclick="premFontStep(1)" aria-label="লেখা বড় করুন">অ+</button></span>'+
