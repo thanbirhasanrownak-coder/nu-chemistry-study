@@ -1179,3 +1179,14 @@ html[data-theme="light"] body .anim-overlay,html.eye-comfort body .anim-overlay{
 html body main .per-big{color:#1e1b4b!important}
 html body main .flash-label-q{color:#451a03!important}
 html body main .flash-label-a{color:#065f46!important}
+
+/* Font-size control: ONE scale drives all chapter note text.
+   (Previously a later .article{font-size:var(--note-font)} rule
+   overrode the calc() using --read-scale, so অ−/অ+ changed the
+   percentage label but not the words.) */
+html body .article{font-size:calc(1.06rem*var(--read-scale,1));line-height:var(--note-lh,1.95)}
+html body .article h2{font-size:1.55em}
+html body .article h3{font-size:1.2em}
+html body .article .formula{font-size:1.05em}
+html body .article :is(p,li,td,th,blockquote){font-size:1em}
+body.reading-mode .article{font-size:calc(1.14rem*var(--read-scale,1))}

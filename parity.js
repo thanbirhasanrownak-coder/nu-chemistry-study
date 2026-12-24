@@ -16,7 +16,10 @@
       else if (settings.theme === 'system')
         root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
-    root.style.setProperty('--note-font', (settings.font / 100) + 'rem');
+    settings.font = Math.max(80, Math.min(160, settings.font || 100));
+    root.style.setProperty('--read-scale', (settings.font / 100).toFixed(2));
+    root.style.setProperty('--note-font', (1.06 * settings.font / 100).toFixed(3) + 'rem');
+    lsSet('nucs_fontsize', settings.font);
     root.style.setProperty('--note-lh', settings.lh);
     if (window.redrawCanvases) window.redrawCanvases();
     var tg = document.getElementById('themeToggle');
@@ -103,11 +106,11 @@
       });
     });
     document.getElementById('parityFontMinus').addEventListener('click', function () {
-      settings.font = Math.max(85, settings.font - 10); lsSet('nucs_reading', settings);
+      settings.font = Math.max(80, settings.font - 10); lsSet('nucs_reading', settings);
       applyReading(); paintSettings();
     });
     document.getElementById('parityFontPlus').addEventListener('click', function () {
-      settings.font = Math.min(140, settings.font + 10); lsSet('nucs_reading', settings);
+      settings.font = Math.min(160, settings.font + 10); lsSet('nucs_reading', settings);
       applyReading(); paintSettings();
     });
     applyReading();

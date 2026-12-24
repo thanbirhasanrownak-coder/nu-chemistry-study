@@ -94,11 +94,13 @@ window.premWatchProgress=function(i,j){
 /* ---------- Reading comfort: font size + reading mode ---------- */
 window.premFontSize=function(){return lsGet('nucs_fontsize',100);};
 window.premApplyFont=function(){
-  document.documentElement.style.setProperty('--read-scale',(premFontSize()/100).toFixed(2));
+  var v=premFontSize();
+  document.documentElement.style.setProperty('--read-scale',(v/100).toFixed(2));
+  document.documentElement.style.setProperty('--note-font',(1.06*v/100).toFixed(3)+'rem');
 };
 window.premFontStep=function(d){
-  var v=Math.max(85,Math.min(130,premFontSize()+d*5));
-  lsSet('nucs_fontsize',v);premApplyFont();
+  var v=Math.max(80,Math.min(160,premFontSize()+d*5));
+  lsSet('nucs_fontsize',v);var rd=lsGet('nucs_reading',{});rd.font=v;lsSet('nucs_reading',rd);premApplyFont();
   var el=document.getElementById('premFontVal');if(el)el.textContent=bn(v)+'%';
 };
 window.premToggleReadMode=function(btn){

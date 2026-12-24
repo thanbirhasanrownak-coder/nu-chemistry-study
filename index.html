@@ -16,7 +16,7 @@
 /* Apply saved/system theme before first paint to avoid a flash. */
 (function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <a class="skip" href="#app">মূল অংশে যান</a>
@@ -64,9 +64,9 @@
 <noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
 <!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
      course JSON files are lazy-loaded by app.js when first needed. -->
-<script src="app.js?v=25"></script>
-<script src="animations.js?v=25" defer></script>
-<script src="parity.js?v=25" defer></script>
+<script src="app.js?v=26"></script>
+<script src="animations.js?v=26" defer></script>
+<script src="parity.js?v=26" defer></script>
 <script>
 /* PWA: register the service worker (sw.js + manifest.json ship alongside). */
 if('serviceWorker' in navigator){
