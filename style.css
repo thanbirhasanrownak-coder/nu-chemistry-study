@@ -1493,3 +1493,28 @@ html body .topbar #navBackBtn:disabled{opacity:.6;border-style:solid!important}
    content lengthening the page can never drag the viewport down
    away from the hero on entry. */
 html,body,*{overflow-anchor:none!important}
+
+/* Phone fit v39: no card/content may exceed the viewport.
+   Grid tracks use minmax(0,1fr) so long Bengali/English words
+   cannot force a track wider than the screen; cards wrap text. */
+html,body{max-width:100%;overflow-x:clip}
+main,#app{min-width:0;max-width:100%}
+.grid,.th-grid,.th-form,.th-ref-grid,.skel-grid,.prem-badges,.elements{
+  grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.th-form,.th-ref-grid,.skel-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.th-card,.course-card,.panel,.tool,.chapter,.feat-card,.th-panel,.th-formula{
+  min-width:0;max-width:100%;overflow-wrap:break-word}
+.th-card-title,.th-card-desc,.th-simple,.th-tool-titles,.th-formula-main{
+  min-width:0;overflow-wrap:anywhere}
+.th-star{right:10px;max-width:44px}
+.flash-filter{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+.flash-filter select{flex:1 1 100%;min-width:0;max-width:100%;width:100%}
+select,input,textarea{max-width:100%;min-width:0}
+img,canvas,svg,video,iframe{max-width:100%}
+@media(max-width:600px){
+  .th-grid,.grid{grid-template-columns:minmax(0,1fr)}
+  .th-card{width:100%;padding:20px 18px}
+  .th-form{grid-template-columns:minmax(0,1fr)}
+  .flash-filter select{flex-basis:100%}
+}
