@@ -995,3 +995,35 @@ html body main input[type="range"]::-moz-range-thumb{
   width:18px;height:18px;border-radius:50%;
   background:linear-gradient(135deg,#2563eb,#7c3aed 55%,#db2777);
   border:3px solid var(--surface-solid);box-shadow:0 3px 10px rgba(46,16,101,.45);cursor:pointer}
+
+/* ===== v18 animation layer ===== */
+.anim-wrap{position:relative;display:block}
+.anim-wrap>canvas{display:block;width:100%}
+.anim-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes animRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.anim-rise{animation:animRise .55s cubic-bezier(.22,.9,.3,1) both}
+.course-card,.tool-card,.feat-card{transition:transform .25s ease,box-shadow .25s ease}
+.course-card:hover,.tool-card:hover,.feat-card:hover{transform:translateY(-4px)}
+button{transition:transform .12s ease,filter .15s ease}
+button:active{transform:scale(.97)}
+.anim-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:animRip .6s ease-out forwards;pointer-events:none}
+@keyframes animRip{to{transform:scale(1);opacity:0}}
+@keyframes animBubble{0%{transform:translateY(0);opacity:0}18%{opacity:.95}100%{transform:translateY(-62px);opacity:0}}
+.anim-bubble{animation:animBubble 2.6s ease-in infinite}
+@keyframes animSettle{0%{transform:translateY(0);opacity:0}25%{opacity:.8}100%{transform:translateY(46px);opacity:.25}}
+.anim-settle{animation:animSettle 3.4s ease-in infinite}
+@keyframes animPour{0%{transform:rotate(0)}35%{transform:rotate(-38deg) translateY(-6px)}70%{transform:rotate(-38deg) translateY(-6px)}100%{transform:rotate(0)}}
+.anim-pour{transform-origin:85% 12%;animation:animPour 1.15s ease-in-out}
+.lab-drop{animation:animDrop 1.1s ease-in infinite}
+@keyframes animDrop{0%{transform:translateY(-4px);opacity:0}25%{opacity:1}80%{transform:translateY(16px);opacity:1}100%{transform:translateY(20px);opacity:0}}
+@keyframes animFlame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.14) rotate(2deg)}}
+.anim-flame{display:inline-block;animation:animFlame 1.1s ease-in-out infinite;transform-origin:50% 85%}
+[class*="progress"]>[class*="fill"],.progress-fill,.bar-fill{transition:width .8s cubic-bezier(.22,.9,.3,1)}
+.per-3d{filter:drop-shadow(0 10px 24px rgba(124,58,237,.28))}
+#app{animation:animPage .4s ease both}
+@keyframes animPage{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .anim-rise,.anim-bubble,.anim-settle,.anim-pour,.lab-drop,.anim-flame,#app{animation:none!important}
+  .course-card:hover,.tool-card:hover,.feat-card:hover{transform:none}
+  button:active{transform:none}
+}
