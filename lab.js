@@ -32,12 +32,13 @@ var labCSS=[
 '.lab-card h3{color:#4c1d95;margin:0 0 10px;line-height:1.55}',
 '.lab-card h4{color:#6d28d9;margin:16px 0 6px}',
 '.lab-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}',
-'.lab-btn{cursor:pointer;border:none;border-radius:999px;padding:11px 20px;font-weight:700;font-size:.98rem;background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777);color:#fff;font-family:inherit}',
+'.lab-select{width:100%}',
+'.lab-btn{min-height:44px;cursor:pointer;border:none;border-radius:999px;padding:11px 20px;font-weight:700;font-size:.98rem;background:linear-gradient(90deg,#2563eb,#7c3aed,#db2777);color:#fff;font-family:inherit}',
 '.lab-btn:active{transform:scale(.97)}',
 '.lab-btn2{cursor:pointer;border:2px solid #c4b5fd;border-radius:999px;padding:9px 18px;font-weight:700;font-size:.95rem;background:#fff;color:#3730a3;font-family:inherit}',
 '.lab-btn2.lab-active{background:#ede9fe;border-color:#7c3aed;color:#4c1d95}',
 '.lab-btn-danger{cursor:pointer;border:2px solid #fda4af;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.88rem;background:#fff1f2;color:#be123c;font-family:inherit}',
-'.lab-input,.lab-select,.lab-textarea{padding:11px 14px;border:2px solid #c4b5fd;border-radius:12px;font-size:1rem;background:#fff;color:#172554;font-family:inherit;max-width:100%}',
+'.lab-input,.lab-select,.lab-textarea{padding:11px 14px;min-height:44px;border:2px solid #c4b5fd;border-radius:12px;font-size:1rem;background:#fff;color:#172554;font-family:inherit;max-width:100%}',
 '.lab-textarea{width:100%;min-height:110px;resize:vertical;line-height:1.7}',
 '.lab-input{width:170px}',
 '.lab-label{font-weight:700;color:#3730a3}',
@@ -79,7 +80,7 @@ var labCSS=[
 '.lab-list li{margin:4px 0}',
 '.lab-small{font-size:.92rem;color:#475569}',
 '.lab-guess-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}',
-'@media(max-width:560px){.lab-card{padding:16px}.lab-input{width:100%}.lab-select{width:100%}.lab-btn,.lab-btn2{flex:1 1 auto}}'
+'@media(max-width:560px){.lab-card{padding:16px}.lab-input{width:100%}.lab-select{width:100%}.lab-btn,.lab-btn2{flex:1 1 42%;min-height:44px}.lab-tab{flex:1 1 42%;min-height:44px}.lab-readouts{grid-template-columns:repeat(2,1fr)}.lab-flaskwrap{gap:10px}.lab-tubes{gap:6px}.lab-tube{width:52px;height:128px}.lab-plus{padding-bottom:44px;font-size:1.25rem}.lab-grid,.lab-grid2{grid-template-columns:1fr}}'
 ].join('\n');
 
 var labState={
@@ -87,7 +88,7 @@ var labState={
   tit:null,
   mix:{a:'hcl',b:'na2co3',result:null},
   unk:null,
-  prac:{current:null,step:0,calcMsg:{},calcVal:{}}
+  prac:{current:null,step:0,calcMsg:{},calcVal:{},calcTries:{},radical:null}
 };
 
 function labRandomUnknownConc(){
@@ -108,7 +109,8 @@ function labTitFresh(mode){
     message:'',
     checkMsg:'',
     checkClass:'',
-    revealed:false
+    revealed:false,
+    guess:''
   };
 }
 labState.tit=labTitFresh('unknown');
@@ -173,10 +175,11 @@ function labTitPH(addedMl){
   var molBase=t.naohConc*(addedMl/1000);
   var totalL=(t.acidVol+addedMl)/1000;
   var diff=molAcid-molBase;
-  var ph;
-  if(Math.abs(diff)<1e-12)ph=7;
-  else if(diff>0)ph=-Math.log10(diff/totalL);
-  else ph=14+Math.log10((-diff)/totalL);
+  /* আধান-ভারসাম্য: [H+] = (D + sqrt(D^2+4Kw))/2, D = অতিরিক্ত অম্লের ঘনমাত্রা।
+     সমতুল্য বিন্দুর খুব কাছে পানির স্ব-আয়নীকরণ ধরলেই pH সঠিক পাশে থাকে। */
+  var D=diff/totalL;
+  var h=(D+Math.sqrt(D*D+4e-14))/2;
+  var ph=-Math.log10(h);
   if(ph<0)ph=0;
   if(ph>14.5)ph=14.5;
   return ph;
@@ -233,8 +236,9 @@ function labRenderTitration(box){
     '<div><div class="lab-burette"><div class="lab-burette-fill" style="height:'+(buretteLeft/50*100)+'%"></div></div>'+
     '<div class="lab-cap">বুরেট: NaOH<br>বাকি '+labNum(buretteLeft,2)+' mL</div></div>'+
     '<div><svg width="170" height="190" viewBox="0 0 170 190" role="img" aria-label="কনিক্যাল ফ্লাস্ক">'+
-      '<path d="M70 8 h30 v42 l46 108 a10 10 0 0 1 -9 14 h-104 a10 10 0 0 1 -9 -14 l46 -108 z" fill="rgba(255,255,255,0.55)" stroke="#a78bfa" stroke-width="3"/>'+
-      '<path d="M47 118 l13 -30 h50 l13 30 a10 10 0 0 1 -9 14 h-58 a10 10 0 0 1 -9 -14 z" fill="'+col.fill+'" transform="translate(0,18)"/>'+
+      '<defs><clipPath id="labFlaskClip"><path d="M70 8 h30 v42 l46 108 a10 10 0 0 1 -9 14 h-104 a10 10 0 0 1 -9 -14 l46 -108 z"/></clipPath></defs>'+
+      '<rect x="15" y="112" width="140" height="66" fill="'+col.fill+'" clip-path="url(#labFlaskClip)"/>'+
+      '<path d="M70 8 h30 v42 l46 108 a10 10 0 0 1 -9 14 h-104 a10 10 0 0 1 -9 -14 l46 -108 z" fill="none" stroke="#a78bfa" stroke-width="3"/>'+
       '</svg><div class="lab-cap">কনিক্যাল ফ্লাস্ক: '+labNum(t.acidVol,0)+' mL HCl + নির্দেশক</div></div>'+
     '</div>';
   html+='<p style="text-align:center"><span class="lab-badge">ফ্লাস্কের রঙ: '+labE(col.label)+'</span></p>';
@@ -267,7 +271,7 @@ function labRenderTitration(box){
   html+='<h4>ফলাফল হিসাব ও যাচাই</h4>'+
     '<div class="lab-eq">C(HCl) × V(HCl) = C(NaOH) × V(NaOH)  ⇒  C(HCl) = C(NaOH) × V(NaOH) / V(HCl)</div>'+
     '<div class="lab-row"><label class="lab-label">আপনার হিসাব করা HCl ঘনমাত্রা (mol/L) '+
-    '<input class="lab-input" id="labTitGuess" type="number" step="0.001" min="0" placeholder="যেমন 0.098"></label>'+
+    '<input class="lab-input" id="labTitGuess" type="number" step="0.001" min="0" placeholder="যেমন 0.098" value="'+labE(t.guess||'')+'"></label>'+
     '<button class="lab-btn" onclick="labTitCheck()">যাচাই করুন</button>'+
     '<button class="lab-btn2" onclick="labTitShowCalc()">এন্ডপয়েন্ট থেকে হিসাব দেখুন</button>'+
     (t.mode==='unknown'?'<button class="lab-btn2" onclick="labTitReveal()">উত্তর দেখুন (হাল ছাড়লে)</button>':'')+
@@ -291,9 +295,14 @@ function labTitSetMode(mode){
   labRenderSection();
 }
 function labTitSetIndicator(ind){
-  labState.tit.indicator=ind;
-  labState.tit.endpointVol=null;
-  labState.tit.message='নির্দেশক বদলানো হয়েছে। রঙের পরিবর্তন আবার লক্ষ করুন (আগের এন্ডপয়েন্ট রেকর্ড মুছে গেছে)।';
+  var t=labState.tit;
+  if(t.indicator===ind)return;
+  t.indicator=ind;
+  /* নতুন নির্দেশকের এন্ডপয়েন্ট আগের যোগ করা আয়তনের আগেই পেরিয়ে যেতে পারে,
+     তাই টাইট্রেশন শুরু থেকে আবার করতে হয়। */
+  t.added=0;t.endpointVol=null;t.checkMsg='';t.checkClass='';t.guess='';
+  t.points=[[0,labTitPH(0)]];
+  t.message='নির্দেশক বদলানো হয়েছে বলে টাইট্রেশন আবার শুরু থেকে সাজানো হয়েছে। এবার নতুন নির্দেশকের রঙ বদল লক্ষ করুন।';
   labRenderSection();
 }
 function labTitApplyKnown(){
@@ -305,12 +314,16 @@ function labTitApplyKnown(){
     t.message='সঠিক মান দিন: ঘনমাত্রা ধনাত্মক হতে হবে, HCl আয়তন 5–100 mL।';
     labRenderSection();return;
   }
+  if(ca*va/cb>49){
+    t.message='এই মানগুলোতে সমতুল্য আয়তন হবে প্রায় '+labNum(ca*va/cb,1)+' mL, যা 50 mL বুরেটে ধরবে না। NaOH-এর ঘনমাত্রা বাড়ান বা HCl-এর আয়তন/ঘনমাত্রা কমান।';
+    labRenderSection();return;
+  }
   t.acidConcKnown=ca;t.acidVol=va;t.naohConc=cb;
   labTitReset(false);
 }
 function labTitReset(newUnknown){
   var t=labState.tit;
-  t.added=0;t.endpointVol=null;t.message='';t.checkMsg='';t.checkClass='';t.revealed=false;
+  t.added=0;t.endpointVol=null;t.message='';t.checkMsg='';t.checkClass='';t.revealed=false;t.guess='';
   if(newUnknown&&t.mode==='unknown')t.unknownConc=labRandomUnknownConc();
   t.points=[[0,labTitPH(0)]];
   labRenderSection();
@@ -330,8 +343,8 @@ function labTitAdd(vol){
   if(t.endpointVol==null&&prevPH<th&&ph>=th){
     t.endpointVol=t.added;
     t.message='';
-  }else if(t.endpointVol!=null&&ph>11&&t.indicator==='phenol'){
-    t.message='অনেক বেশি NaOH যোগ হয়ে গেছে — রঙ গাঢ় গোলাপি। ভালো টাইট্রেশনে প্রথম স্থায়ী হালকা গোলাপিতেই থামতে হয়।';
+  }else if(t.endpointVol!=null&&ph>11){
+    t.message='অনেক বেশি NaOH যোগ হয়ে গেছে — এন্ডপয়েন্ট অনেক আগেই পেরিয়ে গেছে। ভালো টাইট্রেশনে নির্দেশকের প্রথম স্থায়ী রঙ বদলেই থামতে হয়।';
   }else{
     t.message='';
   }
@@ -339,7 +352,8 @@ function labTitAdd(vol){
 }
 function labTitCheck(){
   var t=labState.tit;
-  var guess=parseFloat((labEl('labTitGuess')||{}).value);
+  t.guess=(labEl('labTitGuess')||{}).value||'';
+  var guess=parseFloat(t.guess);
   if(!(guess>0)){
     t.checkMsg='আগে আপনার হিসাব করা ঘনমাত্রা (mol/L) লিখুন।';
     t.checkClass='lab-warn';labRenderSection();return;
@@ -350,7 +364,9 @@ function labTitCheck(){
     t.checkMsg='🎉 চমৎকার! আপনার উত্তর '+labNum(guess,3)+' mol/L, প্রকৃত মান '+labNum(truth,3)+' mol/L — ভুল মাত্র '+labNum(rel,1)+'%। নির্ভুল টাইট্রেশন!';
     t.checkClass='lab-ok';
   }else if(rel<=5){
-    t.checkMsg='👍 কাছাকাছি! আপনার উত্তর '+labNum(guess,3)+' mol/L, প্রকৃত মান '+labNum(truth,3)+' mol/L — ভুল '+labNum(rel,1)+'%। এন্ডপয়েন্টের কাছে আরও ধীরে ফোঁটা যোগ করলে আরও নির্ভুল হবে।';
+    t.checkMsg='👍 কাছাকাছি! আপনার উত্তর '+labNum(guess,3)+' mol/L — ভুল প্রায় '+labNum(rel,1)+'%' +
+      (t.mode==='unknown'?'। প্রকৃত মান এখনই বলা হচ্ছে না; এন্ডপয়েন্ট আয়তন দিয়ে হিসাবটি আবার যাচাই করে আরেকবার চেষ্টা করুন।'
+       :' (প্রকৃত মান '+labNum(truth,3)+' mol/L)। এন্ডপয়েন্টের কাছে আরও ধীরে ফোঁটা যোগ করলে আরও নির্ভুল হবে।');
     t.checkClass='lab-warn';
   }else{
     var hint=t.endpointVol==null?'আগে এন্ডপয়েন্ট পর্যন্ত টাইট্রেট করুন, তারপর সেই আয়তন দিয়ে হিসাব করুন।':
@@ -394,7 +410,7 @@ function labDrawTitCurve(){
   ctx.fillRect(padL,Y(band[1]),W-padL-padR,Y(band[0])-Y(band[1]));
   /* গ্রিড ও অক্ষ */
   ctx.strokeStyle='#ddd6fe';ctx.fillStyle='#3730a3';ctx.lineWidth=1;
-  ctx.font='13px system-ui,sans-serif';ctx.textAlign='right';
+  ctx.font='16px system-ui,sans-serif';ctx.textAlign='right';
   [0,3.5,7,10.5,14].forEach(function(ph){
     ctx.beginPath();ctx.moveTo(padL,Y(ph));ctx.lineTo(W-padR,Y(ph));ctx.stroke();
     ctx.fillText(String(ph),padL-8,Y(ph)+4);
@@ -406,7 +422,7 @@ function labDrawTitCurve(){
   });
   ctx.strokeStyle='#7c3aed';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,H-padB);ctx.lineTo(W-padR,H-padB);ctx.stroke();
-  ctx.fillStyle='#4c1d95';ctx.font='bold 14px system-ui,sans-serif';
+  ctx.fillStyle='#4c1d95';ctx.font='bold 17px system-ui,sans-serif';
   ctx.fillText('যোগ করা NaOH (mL)',(padL+W-padR)/2,H-8);
   ctx.save();ctx.translate(16,(padT+H-padB)/2);ctx.rotate(-Math.PI/2);
   ctx.fillText('pH',0,0);ctx.restore();
@@ -429,7 +445,7 @@ function labDrawTitCurve(){
     ctx.strokeStyle='rgba(22,163,74,0.8)';ctx.setLineDash([4,4]);ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(X(t.endpointVol),padT);ctx.lineTo(X(t.endpointVol),H-padB);ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle='#166534';ctx.font='bold 13px system-ui,sans-serif';
+    ctx.fillStyle='#166534';ctx.font='bold 16px system-ui,sans-serif';
     ctx.fillText('এন্ডপয়েন্ট '+labNum(t.endpointVol,2)+' mL',Math.min(X(t.endpointVol)+54,W-70),padT+16);
   }
 }
@@ -488,8 +504,8 @@ var labReactions={
 'hcl|mg':['দ্রুত বুদবুদসহ H2 গ্যাস বের হয়, ম্যাগনেসিয়াম দ্রুত দ্রবীভূত হয়, মিশ্রণ গরম হয়।','Mg + 2HCl -> MgCl2 + H2↑','gas','rgba(219,234,254,0.7)'],
 'hcl|cu':['কোনো বিক্রিয়া হয় না — কপার হাইড্রোজেনের চেয়ে কম সক্রিয়, লঘু HCl থেকে H2 সরাতে পারে না।','Cu + HCl -> বিক্রিয়া নেই','none','rgba(254,215,170,0.6)'],
 'hcl|limewater':['প্রশমন বিক্রিয়া; দৃশ্যমান রঙ বদল নেই।','2HCl + Ca(OH)2 -> CaCl2 + 2H2O','neutral','rgba(241,245,249,0.85)'],
-'hcl|kmno4':['বেগুনি রঙ ধীরে মিলিয়ে যায় এবং সবুজাভ-হলুদ ক্লোরিন গ্যাসের ঝাঁঝালো গন্ধ পাওয়া যায় (বিশেষত গাঢ় HCl-এ দ্রুত)।','2KMnO4 + 16HCl -> 2KCl + 2MnCl2 + 8H2O + 5Cl2↑','gas,colour','rgba(254,249,195,0.7)'],
-'hcl|k2cr2o7':['গরম করলে কমলা রঙ সবুজ হয় (Cr3+) এবং ক্লোরিন গ্যাস বের হয়।','K2Cr2O7 + 14HCl -> 2KCl + 2CrCl3 + 7H2O + 3Cl2↑','gas,colour','rgba(34,197,94,0.5)'],
+'hcl|kmno4':['লঘু HCl-এ বিক্রিয়া ধীর; গাঢ় HCl-এ বেগুনি রঙ মিলিয়ে সবুজাভ-হলুদ ক্লোরিন গ্যাস বের হয় (সমীকরণটি গাঢ় অম্লের)। ক্লোরিন বিষাক্ত — বাস্তবে এই মিশ্রণ এড়িয়ে চলুন।','2KMnO4 + 16HCl -> 2KCl + 2MnCl2 + 8H2O + 5Cl2↑','gas,colour','rgba(254,249,195,0.7)'],
+'hcl|k2cr2o7':['গাঢ় HCl-সহ গরম করলে কমলা রঙ সবুজ হয় (Cr3+) এবং ক্লোরিন গ্যাস বের হয়; লঘু ঠান্ডা HCl-এ তেমন পরিবর্তন দেখা যায় না।','K2Cr2O7 + 14HCl -> 2KCl + 2CrCl3 + 7H2O + 3Cl2↑','gas,colour','rgba(34,197,94,0.5)'],
 'hcl|vinegar':['দুটি অম্ল মেশালে দৃশ্যমান কোনো বিক্রিয়া হয় না।','—','none','rgba(254,249,195,0.6)'],
 'hcl|nacl':['দৃশ্যমান কোনো বিক্রিয়া হয় না (দুটি ক্লোরাইড-সমৃদ্ধ দ্রবণ)।','—','none','rgba(219,234,254,0.7)'],
 'hcl|bacl2':['দৃশ্যমান কোনো বিক্রিয়া হয় না।','—','none','rgba(219,234,254,0.7)'],
@@ -515,13 +531,13 @@ var labReactions={
 'naoh|k2cr2o7':['কমলা রঙ হলুদ হয়ে যায় (ডাইক্রোমেট → ক্রোমেট, ক্ষারীয় মাধ্যমে)।','K2Cr2O7 + 2NaOH -> K2CrO4 + Na2CrO4 + H2O','colour','rgba(250,204,21,0.7)'],
 'naoh|feso4':['সবুজাভ সাদা অধঃক্ষেপ (Fe(OH)2) পড়ে; বাতাসে দ্রুত বাদামি হয়ে যায় (Fe(OH)3-তে জারিত)।','FeSO4 + 2NaOH -> Fe(OH)2↓ + Na2SO4','ppt','rgba(74,222,128,0.5)'],
 'naoh|cacl2':['সাদা ঘোলাটে অধঃক্ষেপ (Ca(OH)2, সামান্য দ্রবণীয়) — অতিরিক্ত NaOH দিলে স্পষ্ট হয়।','CaCl2 + 2NaOH -> Ca(OH)2↓ + 2NaCl','ppt','rgba(248,250,252,0.9)'],
-'naoh|zn':['গরম করলে ধীরে বুদবুদসহ H2 গ্যাস বের হয়, জিংক দ্রবীভূত হয়ে সোডিয়াম জিংকেট হয়।','Zn + 2NaOH -> Na2ZnO2 + H2↑','gas','rgba(224,231,255,0.7)'],
+'naoh|zn':['গরম ও গাঢ় NaOH-এ ধীরে বুদবুদসহ H2 গ্যাস বের হয়, জিংক দ্রবীভূত হয়ে টেট্রাহাইড্রক্সোজিংকেট হয়।','Zn + 2NaOH + 2H2O -> Na2[Zn(OH)4] + H2↑','gas','rgba(224,231,255,0.7)'],
 'naoh|h2o2':['অক্সিজেন গ্যাসের বুদবুদ ওঠে — ক্ষারীয় মাধ্যমে H2O2 দ্রুত বিয়োজিত হয়।','2H2O2 -> 2H2O + O2↑','gas','rgba(224,242,254,0.8)'],
 'nh4oh|cuso4':['প্রথমে হালকা নীল অধঃক্ষেপ, অতিরিক্ত NH4OH-এ দ্রবীভূত হয়ে গাঢ় নীল দ্রবণ ([Cu(NH3)4]2+ জটিল আয়ন) হয় — Cu2+ শনাক্তকরণ।','CuSO4 + 4NH4OH -> [Cu(NH3)4]SO4 + 4H2O','ppt,colour','rgba(29,78,216,0.75)'],
 'nh4oh|fecl3':['লালচে-বাদামি অধঃক্ষেপ (Fe(OH)3) পড়ে; অতিরিক্ত NH4OH-এ দ্রবীভূত হয় না।','FeCl3 + 3NH4OH -> Fe(OH)3↓ + 3NH4Cl','ppt','rgba(180,83,9,0.65)'],
 'nh4oh|znso4':['সাদা অধঃক্ষেপ (Zn(OH)2) পড়ে; অতিরিক্ত NH4OH-এ দ্রবীভূত হয় (জটিল আয়ন)।','ZnSO4 + 2NH4OH -> Zn(OH)2↓ + (NH4)2SO4','ppt','rgba(248,250,252,0.95)'],
 'nh4oh|pbno3':['সাদা অধঃক্ষেপ (Pb(OH)2) পড়ে; অতিরিক্ত NH4OH-এ দ্রবীভূত হয় না (NaOH থেকে পার্থক্য)।','Pb(NO3)2 + 2NH4OH -> Pb(OH)2↓ + 2NH4NO3','ppt','rgba(248,250,252,0.95)'],
-'nh4oh|agno3':['প্রথমে বাদামি Ag2O অধঃক্ষেপ, অতিরিক্ত NH4OH-এ দ্রবীভূত হয়ে বর্ণহীন জটিল দ্রবণ হয় (টলেন বিকারকের ভিত্তি)।','AgNO3 + NH4OH -> [Ag(NH3)2]+ জটিল দ্রবণ','ppt,colour','rgba(241,245,249,0.85)'],
+'nh4oh|agno3':['প্রথমে বাদামি Ag2O অধঃক্ষেপ, অতিরিক্ত NH4OH-এ দ্রবীভূত হয়ে বর্ণহীন জটিল দ্রবণ হয় (টলেন বিকারকের ভিত্তি)।','AgNO3 + 2NH4OH -> [Ag(NH3)2]NO3 + 2H2O','ppt,colour','rgba(241,245,249,0.85)'],
 'nh4oh|feso4':['সবুজাভ সাদা অধঃক্ষেপ (Fe(OH)2), বাতাসে বাদামি হয়ে যায়।','FeSO4 + 2NH4OH -> Fe(OH)2↓ + (NH4)2SO4','ppt','rgba(74,222,128,0.5)'],
 'nh4oh|cacl2':['কোনো অধঃক্ষেপ পড়ে না — Ca2+ NH4OH-এ অধঃক্ষিপ্ত হয় না (NaOH থেকে পার্থক্য)।','—','none','rgba(241,245,249,0.85)'],
 'nh4oh|vinegar':['প্রশমন বিক্রিয়া; অ্যামোনিয়াম অ্যাসিটেট তৈরি হয়।','CH3COOH + NH4OH -> CH3COONH4 + H2O','neutral','rgba(241,245,249,0.85)'],
@@ -540,10 +556,10 @@ var labReactions={
 'bacl2|cuso4':['সাদা অধঃক্ষেপ (BaSO4) পড়ে, নীল রঙ হালকা হয়।','BaCl2 + CuSO4 -> BaSO4↓ + CuCl2','ppt','rgba(191,219,254,0.7)'],
 'bacl2|znso4':['সাদা অধঃক্ষেপ (BaSO4) পড়ে — সালফেটের পরীক্ষা।','BaCl2 + ZnSO4 -> BaSO4↓ + ZnCl2','ppt','rgba(248,250,252,0.95)'],
 'bacl2|feso4':['সাদা অধঃক্ষেপ (BaSO4) পড়ে, দ্রবণ হালকা সবুজ থাকে।','BaCl2 + FeSO4 -> BaSO4↓ + FeCl2','ppt','rgba(187,247,208,0.7)'],
-'bacl2|k2cr2o7':['হলুদ অধঃক্ষেপ (BaCrO4) পড়ে।','BaCl2 + K2Cr2O7 -> BaCrO4↓ + 2KCl (ক্ষারীয়/নিরপেক্ষে)','ppt','rgba(250,204,21,0.75)'],
+'bacl2|k2cr2o7':['হলুদ অধঃক্ষেপ (BaCrO4) পড়ে।','2BaCl2 + K2Cr2O7 + H2O -> 2BaCrO4↓ + 2KCl + 2HCl','ppt','rgba(250,204,21,0.75)'],
 'pbno3|ki':['উজ্জ্বল হলুদ অধঃক্ষেপ (PbI2) পড়ে — "সোনালি বৃষ্টি" পরীক্ষা; গরম পানিতে দ্রবীভূত হয়ে ঠান্ডায় সোনালি স্ফটিক হয়।','Pb(NO3)2 + 2KI -> PbI2↓ + 2KNO3','ppt','rgba(234,179,8,0.8)'],
 'pbno3|na2co3':['সাদা অধঃক্ষেপ (PbCO3) পড়ে।','Pb(NO3)2 + Na2CO3 -> PbCO3↓ + 2NaNO3','ppt','rgba(248,250,252,0.95)'],
-'pbno3|k2cr2o7':['হলুদ অধঃক্ষেপ (PbCrO4, ক্রোম ইয়েলো) পড়ে।','Pb(NO3)2 + K2Cr2O7 -> PbCrO4↓ + 2KNO3','ppt','rgba(250,204,21,0.8)'],
+'pbno3|k2cr2o7':['হলুদ অধঃক্ষেপ (PbCrO4, ক্রোম ইয়েলো) পড়ে।','2Pb(NO3)2 + K2Cr2O7 + H2O -> 2PbCrO4↓ + 2KNO3 + 2HNO3','ppt','rgba(250,204,21,0.8)'],
 'pbno3|cuso4':['সাদা অধঃক্ষেপ (PbSO4) পড়ে, দ্রবণ হালকা নীল থাকে।','Pb(NO3)2 + CuSO4 -> PbSO4↓ + Cu(NO3)2','ppt','rgba(191,219,254,0.7)'],
 'pbno3|znso4':['সাদা অধঃক্ষেপ (PbSO4) পড়ে।','Pb(NO3)2 + ZnSO4 -> PbSO4↓ + Zn(NO3)2','ppt','rgba(248,250,252,0.95)'],
 'pbno3|nacl':['সাদা অধঃক্ষেপ (PbCl2) পড়ে; গরম পানিতে দ্রবণীয়।','Pb(NO3)2 + 2NaCl -> PbCl2↓ + 2NaNO3','ppt','rgba(248,250,252,0.95)'],
@@ -594,8 +610,127 @@ var labReactions={
 };
 var labTypeNames={ppt:'⬇️ অধঃক্ষেপ',gas:'🫧 গ্যাস নির্গমন',colour:'🎨 রঙ পরিবর্তন',neutral:'⚖️ প্রশমন',disp:'🔁 প্রতিস্থাপন',none:'— দৃশ্যমান বিক্রিয়া নেই'};
 
+/* তালিকায় সরাসরি না থাকা জোড়ার জন্য নিয়ম-ভিত্তিক অনুমান।
+   লক্ষ্য: ৩০টি বিকারকের সব 435টি জোড়াতেই লঘু দ্রবণ, কক্ষ-তাপমাত্রার
+   প্রত্যাশিত পর্যবেক্ষণ দেওয়া। বিশেষ বিক্রিয়াগুলো নিচের ব্যতিক্রম-তালিকায়,
+   বাকিগুলোতে দ্রবণীয় আয়নগুলো পাশাপাশি থেকে যায় (দৃশ্যমান বিক্রিয়া নেই)। */
+var labMixExceptions={
+'hcl|ki':['লঘু HCl-এ তাৎক্ষণিক পরিবর্তন নেই; বাতাসের অক্সিজেনে ধীরে আয়োডিন (I2) তৈরি হয়ে হালকা বাদামি রঙ আসতে পারে।','4KI + 4HCl + O2 -> 4KCl + 2I2 + 2H2O','colour','rgba(217,119,6,0.45)'],
+'hcl|k4fec':['⚠️ অম্লের সঙ্গে ফেরোসায়ানাইড গরম করলে বিষাক্ত HCN গ্যাস বের হতে পারে — বাস্তব ল্যাবে এই মিশ্রণ গরম করবেন না। ঠান্ডা লঘু অম্লে ধীরে সাদা/হালকা নীল অধঃক্ষেপ আসতে পারে।','—','ppt','rgba(191,219,254,0.7)'],
+'hcl|h2o2':['লঘু অবস্থায় বিক্রিয়া খুব ধীর; গাঢ় হলে ক্লোরাইড জারিত হয়ে ক্লোরিন গ্যাস বের হতে পারে — মিশ্রণটি এড়িয়ে চলুন।','H2O2 + 2HCl -> Cl2↑ + 2H2O','gas','rgba(254,249,195,0.7)'],
+'hcl|starch':['রঙ বদল হয় না; গরম করলে অম্ল স্টার্চকে আর্দ্রবিশ্লেষণ করে গ্লুকোজে ভাঙে।','(C6H10O5)n + nH2O -> nC6H12O6','none','rgba(248,250,252,0.9)'],
+'h2so4|agno3':['সাদা ঘোলাটে অধঃক্ষেপ (Ag2SO4, সামান্য দ্রবণীয়) পড়তে পারে।','2AgNO3 + H2SO4 -> Ag2SO4↓ + 2HNO3','ppt','rgba(248,250,252,0.95)'],
+'h2so4|k2cr2o7':['কমলা রঙই থাকে — অম্লীয় মাধ্যমে ডাইক্রোমেট (Cr2O7^2-) স্থিতিশীল, জারণ ক্ষমতা বাড়ে।','—','colour','rgba(249,115,22,0.7)'],
+'h2so4|kmno4':['বেগুনি রঙই থাকে — অম্লীয় মাধ্যমে পারম্যাঙ্গানেট শক্তিশালী জারক হয় (গাঢ় H2SO4-এর সঙ্গে বিস্ফোরক, কখনো মেশাবেন না)।','—','colour','rgba(168,85,247,0.75)'],
+'h2so4|ki':['লঘু অম্লে ধীরে বাদামি আয়োডিন (I2) তৈরি হয়; গাঢ় H2SO4 আয়োডাইডকে জোরালোভাবে জারিত করে।','2KI + 2H2SO4 -> I2 + SO2↑ + K2SO4 + 2H2O','colour,gas','rgba(146,64,14,0.65)'],
+'h2so4|k4fec':['⚠️ অম্লের সঙ্গে ফেরোসায়ানাইড গরম করলে বিষাক্ত HCN গ্যাস বের হতে পারে — বাস্তবে মেশাবেন না।','—','gas','rgba(254,240,138,0.6)'],
+'h2so4|benedict':['নীল রঙ নষ্ট হয়ে সবুজাভ-হলুদ হয় — অম্ল বেনেডিক্ট দ্রবণের ক্ষারীয় মাধ্যম প্রশমিত করে।','—','colour,neutral','rgba(163,230,53,0.55)'],
+'naoh|nahco3':['দৃশ্যমান রঙ বদল নেই, কিন্তু প্রশমন হয় — বাইকার্বনেট কার্বনেটে বদলে যায়।','NaHCO3 + NaOH -> Na2CO3 + H2O','neutral','rgba(241,245,249,0.85)'],
+'naoh|kmno4':['লঘু NaOH-এ বেগুনি রঙ থাকে; গাঢ় ক্ষারে ধীরে সবুজ ম্যাঙ্গানেট (MnO4^2-) তৈরি হয়।','4KMnO4 + 4NaOH -> 2K2MnO4 + 2Na2MnO4 + O2↑ + 2H2O','colour,gas','rgba(34,197,94,0.55)'],
+'nh4oh|k2cr2o7':['কমলা রঙ হলুদ হয়ে যায় — ক্ষারীয় মাধ্যমে ডাইক্রোমেট ক্রোমেটে বদলায়।','K2Cr2O7 + 2NH4OH -> (NH4)2CrO4 + K2CrO4 + H2O','colour','rgba(250,204,21,0.7)'],
+'nh4oh|kmno4':['বেগুনি রঙ ধীরে মিলিয়ে বাদামি MnO2 অধঃক্ষেপ পড়ে — অ্যামোনিয়া জারিত হয়।','—','colour,ppt','rgba(146,64,14,0.6)'],
+'nh4oh|cu':['তাৎক্ষণিক বিক্রিয়া নেই; বাতাসের উপস্থিতিতে ধীরে কপার দ্রবীভূত হয়ে গাঢ় নীল [Cu(NH3)4]2+ দ্রবণ হয়।','—','colour','rgba(29,78,216,0.6)'],
+'nh4oh|h2o2':['অক্সিজেন গ্যাসের বুদবুদ ওঠে — ক্ষারীয় মাধ্যমে H2O2 বিয়োজিত হয়।','2H2O2 -> 2H2O + O2↑','gas','rgba(224,242,254,0.8)'],
+'nh4oh|benedict':['রঙ আরও গাঢ় নীল হয় — [Cu(NH3)4]2+ জটিল আয়ন তৈরি হয়।','—','colour','rgba(29,78,216,0.75)'],
+'agno3|cuso4':['সামান্য সাদা ঘোলাটে ভাব আসতে পারে (Ag2SO4, সামান্য দ্রবণীয়); দ্রবণ নীলই থাকে।','2AgNO3 + CuSO4 -> Ag2SO4↓ + Cu(NO3)2','ppt','rgba(191,219,254,0.7)'],
+'agno3|znso4':['সামান্য সাদা ঘোলাটে ভাব আসতে পারে (Ag2SO4, সামান্য দ্রবণীয়)।','2AgNO3 + ZnSO4 -> Ag2SO4↓ + Zn(NO3)2','ppt','rgba(248,250,252,0.95)'],
+'agno3|caco3':['কঠিনের গায়ে হলদে-সাদা Ag2CO3-এর আস্তরণ পড়ে।','CaCO3 + 2AgNO3 -> Ag2CO3↓ + Ca(NO3)2','ppt','rgba(254,240,138,0.7)'],
+'agno3|limewater':['বাদামি অধঃক্ষেপ (Ag2O) পড়ে।','2AgNO3 + Ca(OH)2 -> Ag2O↓ + Ca(NO3)2 + H2O','ppt','rgba(120,53,15,0.6)'],
+'agno3|k2cr2o7':['ইট-লাল অধঃক্ষেপ (Ag2CrO4) পড়ে — মোহর পদ্ধতিতে এন্ডপয়েন্ট নির্দেশক হিসেবে ব্যবহৃত হয়।','4AgNO3 + K2Cr2O7 + H2O -> 2Ag2CrO4↓ + 2KNO3 + 2HNO3','ppt','rgba(185,28,28,0.7)'],
+'agno3|feso4':['ধূসর-কালো সিলভার ধাতু জমে, দ্রবণ হলদে-বাদামি হয় (Fe2+ → Fe3+) — রেডক্স বিক্রিয়া।','Fe2+ + Ag+ -> Fe3+ + Ag↓','disp,colour','rgba(217,119,6,0.55)'],
+'agno3|k4fec':['সাদা অধঃক্ষেপ (Ag4[Fe(CN)6]) পড়ে।','4AgNO3 + K4[Fe(CN)6] -> Ag4[Fe(CN)6]↓ + 4KNO3','ppt','rgba(248,250,252,0.95)'],
+'agno3|mg':['ম্যাগনেসিয়ামের গায়ে রুপালি সিলভারের আস্তরণ পড়ে — প্রতিস্থাপন বিক্রিয়া।','Mg + 2AgNO3 -> Mg(NO3)2 + 2Ag↓','disp','rgba(226,232,240,0.9)'],
+'agno3|vinegar':['সাদা ঘোলাটে অধঃক্ষেপ (সিলভার অ্যাসিটেট, সামান্য দ্রবণীয়) পড়তে পারে।','AgNO3 + CH3COOH -> CH3COOAg↓ + HNO3','ppt','rgba(248,250,252,0.9)'],
+'agno3|h2o2':['অক্সিজেনের বুদবুদ ওঠে, ধীরে কালো সিলভার/ Ag2O জমতে পারে — H2O2 এখানে বিজারক।','2AgNO3 + H2O2 -> 2Ag↓ + O2↑ + 2HNO3','gas,disp','rgba(100,116,139,0.6)'],
+'agno3|benedict':['বাদামি Ag2O অধঃক্ষেপ পড়ে (বেনেডিক্ট দ্রবণ ক্ষারীয় বলে)।','—','ppt','rgba(120,53,15,0.6)'],
+'bacl2|pbno3':['সাদা অধঃক্ষেপ (PbCl2) পড়ে; গরম পানিতে দ্রবীভূত হয়।','BaCl2 + Pb(NO3)2 -> PbCl2↓ + Ba(NO3)2','ppt','rgba(248,250,252,0.95)'],
+'bacl2|nahco3':['সাদা অধঃক্ষেপ (BaCO3) পড়ে।','BaCl2 + 2NaHCO3 -> BaCO3↓ + 2NaCl + H2O + CO2↑','ppt','rgba(248,250,252,0.95)'],
+'bacl2|k4fec':['সাদা/হালকা হলুদ অধঃক্ষেপ (Ba2[Fe(CN)6], সামান্য দ্রবণীয়) পড়ে।','2BaCl2 + K4[Fe(CN)6] -> Ba2[Fe(CN)6]↓ + 4KCl','ppt','rgba(254,240,138,0.65)'],
+'pbno3|fecl3':['সাদা অধঃক্ষেপ (PbCl2) পড়ে, দ্রবণ হলদে থাকে (Fe3+)।','3Pb(NO3)2 + 2FeCl3 -> 3PbCl2↓ + 2Fe(NO3)3','ppt','rgba(254,240,138,0.65)'],
+'pbno3|nahco3':['সাদা অধঃক্ষেপ (PbCO3) পড়ে, সামান্য CO2 বুদবুদ ওঠে।','Pb(NO3)2 + 2NaHCO3 -> PbCO3↓ + 2NaNO3 + H2O + CO2↑','ppt,gas','rgba(248,250,252,0.95)'],
+'pbno3|limewater':['সাদা অধঃক্ষেপ (Pb(OH)2) পড়ে।','Pb(NO3)2 + Ca(OH)2 -> Pb(OH)2↓ + Ca(NO3)2','ppt','rgba(248,250,252,0.95)'],
+'pbno3|feso4':['সাদা অধঃক্ষেপ (PbSO4) পড়ে।','Pb(NO3)2 + FeSO4 -> PbSO4↓ + Fe(NO3)2','ppt','rgba(248,250,252,0.95)'],
+'pbno3|kscn':['সাদা অধঃক্ষেপ (Pb(SCN)2, সামান্য দ্রবণীয়) পড়ে।','Pb(NO3)2 + 2KSCN -> Pb(SCN)2↓ + 2KNO3','ppt','rgba(248,250,252,0.95)'],
+'pbno3|k4fec':['সাদা অধঃক্ষেপ (Pb2[Fe(CN)6]) পড়ে।','2Pb(NO3)2 + K4[Fe(CN)6] -> Pb2[Fe(CN)6]↓ + 4KNO3','ppt','rgba(248,250,252,0.95)'],
+'pbno3|nh4cl':['সাদা অধঃক্ষেপ (PbCl2) পড়ে; গরম পানিতে দ্রবণীয়।','Pb(NO3)2 + 2NH4Cl -> PbCl2↓ + 2NH4NO3','ppt','rgba(248,250,252,0.95)'],
+'pbno3|zn':['জিংকের গায়ে ধূসর লেড ধাতুর আস্তরণ পড়ে — প্রতিস্থাপন।','Zn + Pb(NO3)2 -> Zn(NO3)2 + Pb↓','disp','rgba(148,163,184,0.85)'],
+'pbno3|mg':['ম্যাগনেসিয়ামের গায়ে ধূসর লেড জমে — প্রতিস্থাপন (দ্রুত)।','Mg + Pb(NO3)2 -> Mg(NO3)2 + Pb↓','disp','rgba(148,163,184,0.85)'],
+'fecl3|nahco3':['লালচে-বাদামি অধঃক্ষেপ (Fe(OH)3) ও CO2 বুদবুদ — পারস্পরিক আর্দ্রবিশ্লেষণ।','FeCl3 + 3NaHCO3 -> Fe(OH)3↓ + 3NaCl + 3CO2↑','ppt,gas','rgba(180,83,9,0.6)'],
+'fecl3|caco3':['ধীরে বুদবুদ (CO2) ওঠে, কঠিনের গায়ে বাদামি Fe(OH)3-এর আস্তরণ পড়ে।','2FeCl3 + 3CaCO3 + 3H2O -> 2Fe(OH)3↓ + 3CaCl2 + 3CO2↑','ppt,gas','rgba(180,83,9,0.6)'],
+'fecl3|zn':['হলদে রঙ হালকা সবুজ হয় — Zn, Fe3+-কে Fe2+-এ বিজারিত করে; অতিরিক্ত Zn-এ লোহার আস্তরণও পড়তে পারে।','Zn + 2FeCl3 -> ZnCl2 + 2FeCl2','colour,disp','rgba(187,247,208,0.7)'],
+'fecl3|mg':['হলদে রঙ হালকা হয়, ম্যাগনেসিয়াম দ্রবীভূত হয় — Fe3+ থেকে Fe2+ (ও পরে Fe) হয়।','Mg + 2FeCl3 -> MgCl2 + 2FeCl2','colour,disp','rgba(187,247,208,0.7)'],
+'fecl3|vinegar':['গাঢ় লালচে-বাদামি রঙ হয় — ফেরিক অ্যাসিটেট জটিল যৌগ তৈরি হয়।','—','colour','rgba(153,27,27,0.65)'],
+'fecl3|benedict':['লালচে-বাদামি অধঃক্ষেপ (Fe(OH)3) পড়ে — বেনেডিক্ট দ্রবণ ক্ষারীয় বলে।','—','ppt','rgba(180,83,9,0.65)'],
+'cuso4|nahco3':['সবুজাভ অধঃক্ষেপ (ক্ষারীয় কপার কার্বনেট) পড়ে, CO2 বুদবুদ ওঠে।','2CuSO4 + 4NaHCO3 -> Cu2(OH)2CO3↓ + 2Na2SO4 + 3CO2↑ + H2O','ppt,gas','rgba(45,212,191,0.6)'],
+'cuso4|caco3':['ধীরে কঠিনের গায়ে সবুজাভ ক্ষারীয় কপার কার্বনেটের আস্তরণ পড়ে, নীল রঙ হালকা হয়।','—','ppt,colour','rgba(45,212,191,0.55)'],
+'cuso4|kscn':['গাঢ় রঙের অস্থিতিশীল অধঃক্ষেপ (Cu(SCN)2) পড়ে, ধীরে সাদা CuSCN-এ বদলায়।','—','ppt,colour','rgba(69,26,3,0.65)'],
+'cuso4|nh4cl':['নীল রঙ সবুজাভ হয় — Cl- আয়ন Cu2+-এর সঙ্গে সবুজ জটিল আয়ন গড়ে।','—','colour','rgba(21,128,61,0.55)'],
+'znso4|nahco3':['সাদা অধঃক্ষেপ (ZnCO3) পড়ে, সামান্য CO2 বুদবুদ ওঠে।','ZnSO4 + 2NaHCO3 -> ZnCO3↓ + Na2SO4 + H2O + CO2↑','ppt,gas','rgba(248,250,252,0.95)'],
+'znso4|mg':['ম্যাগনেসিয়ামের গায়ে জিংকের আস্তরণ পড়ে — প্রতিস্থাপন।','Mg + ZnSO4 -> MgSO4 + Zn↓','disp','rgba(203,213,225,0.9)'],
+'znso4|benedict':['সাদা অধঃক্ষেপ (Zn(OH)2) পড়ে — বেনেডিক্ট দ্রবণ ক্ষারীয় বলে; অতিরিক্ত ক্ষারে দ্রবীভূত হয়।','—','ppt','rgba(248,250,252,0.9)'],
+'na2co3|k2cr2o7':['কমলা রঙ হলুদ হয়ে যায় — ক্ষারীয় কার্বনেট ডাইক্রোমেটকে ক্রোমেটে বদলায়।','K2Cr2O7 + Na2CO3 -> K2CrO4 + Na2CrO4 + CO2↑','colour','rgba(250,204,21,0.7)'],
+'na2co3|h2o2':['অক্সিজেনের বুদবুদ ওঠে — ক্ষারীয় মাধ্যমে H2O2 বিয়োজিত হয়।','2H2O2 -> 2H2O + O2↑','gas','rgba(224,242,254,0.8)'],
+'nahco3|feso4':['সবুজাভ সাদা অধঃক্ষেপ (FeCO3) পড়ে, CO2 বুদবুদ ওঠে; বাতাসে বাদামি হয়।','FeSO4 + 2NaHCO3 -> FeCO3↓ + Na2SO4 + H2O + CO2↑','ppt,gas','rgba(187,247,208,0.7)'],
+'nahco3|nh4cl':['ঠান্ডায় তেমন পরিবর্তন নেই; গরম করলে NH3 ও CO2 গ্যাস বের হয়।','NaHCO3 + NH4Cl -> NaCl + H2O + CO2↑ + NH3↑','gas','rgba(241,245,249,0.85)'],
+'nahco3|cacl2':['সাদা অধঃক্ষেপ (CaCO3) পড়ে, সামান্য CO2 বুদবুদ ওঠে।','CaCl2 + 2NaHCO3 -> CaCO3↓ + 2NaCl + H2O + CO2↑','ppt,gas','rgba(248,250,252,0.95)'],
+'caco3|nh4cl':['ঠান্ডায় খুব ধীর; গরম করলে NH3 ও CO2 গ্যাস বের হয়, CaCO3 দ্রবীভূত হয়।','CaCO3 + 2NH4Cl -> CaCl2 + 2NH3↑ + CO2↑ + H2O','gas','rgba(241,245,249,0.85)'],
+'limewater|k2cr2o7':['কমলা রঙ হলুদ হয়, হলুদ CaCrO4 অধঃক্ষেপও পড়তে পারে।','K2Cr2O7 + 2Ca(OH)2 -> 2CaCrO4↓ + 2KOH + H2O','ppt,colour','rgba(250,204,21,0.7)'],
+'limewater|feso4':['সবুজাভ সাদা অধঃক্ষেপ (Fe(OH)2) পড়ে; বাতাসে বাদামি হয়।','FeSO4 + Ca(OH)2 -> Fe(OH)2↓ + CaSO4','ppt','rgba(74,222,128,0.5)'],
+'limewater|h2o2':['সাদা ঘোলাটে ভাব (CaO2) আসতে পারে, অক্সিজেনের বুদবুদও ওঠে।','Ca(OH)2 + H2O2 -> CaO2↓ + 2H2O','ppt,gas','rgba(248,250,252,0.9)'],
+'k2cr2o7|ki':['নিরপেক্ষ দ্রবণে ধীর; অম্ল যোগ করলে বাদামি আয়োডিন (I2) তৈরি হয়, রঙ সবুজাভ হয়।','K2Cr2O7 + 6KI + 7H2SO4 -> Cr2(SO4)3 + 3I2 + 4K2SO4 + 7H2O','colour','rgba(146,64,14,0.65)'],
+'k2cr2o7|k4fec':['কমলা রঙ ধীরে সবুজাভ-বাদামি হয় — ডাইক্রোমেট ফেরোসায়ানাইডকে ফেরিসায়ানাইডে জারিত করে (অম্লে দ্রুত)।','—','colour','rgba(101,163,13,0.55)'],
+'k2cr2o7|zn':['কমলা রঙ সবুজ হয় (Cr3+), জিংক দ্রবীভূত হয় — বিশেষত অম্লীয় মাধ্যমে দ্রুত।','—','colour,disp','rgba(34,197,94,0.55)'],
+'k2cr2o7|mg':['কমলা রঙ সবুজ হয়, ম্যাগনেসিয়াম দ্রবীভূত হয় — রেডক্স বিক্রিয়া।','—','colour,disp','rgba(34,197,94,0.55)'],
+'k2cr2o7|cu':['ঠান্ডা নিরপেক্ষ দ্রবণে ধীর; অম্লসহ গরম করলে রঙ সবুজ হয়, কপার দ্রবীভূত হয়।','—','colour','rgba(34,197,94,0.5)'],
+'k2cr2o7|h2o2':['অক্সিজেনের বুদবুদ ওঠে, কমলা রঙ সবুজ হয় (অম্লে ক্ষণস্থায়ী নীল পারঅক্সো যৌগ CrO5 তৈরি হয়)।','—','gas,colour','rgba(34,197,94,0.55)'],
+'k2cr2o7|benedict':['রঙ সবুজাভ-হলুদ হয় — ক্ষারীয় বেনেডিক্ট ডাইক্রোমেটকে ক্রোমেটে বদলায়, নীল Cu2+ রঙের সঙ্গে মেশে।','—','colour','rgba(163,230,53,0.55)'],
+'k2cr2o7|cacl2':['হলুদ অধঃক্ষেপ (CaCrO4, সামান্য দ্রবণীয়) পড়তে পারে।','K2Cr2O7 + CaCl2 + H2O -> CaCrO4↓ + 2KCl + H2CrO4','ppt','rgba(250,204,21,0.7)'],
+'kmno4|kscn':['বেগুনি রঙ ধীরে মিলিয়ে যায়, বাদামি MnO2 অধঃক্ষেপ পড়তে পারে — থায়োসায়ানেট জারিত হয়।','—','colour,ppt','rgba(146,64,14,0.6)'],
+'kmno4|k4fec':['বেগুনি রঙ মিলিয়ে যায় — ফেরোসায়ানাইড ফেরিসায়ানাইডে জারিত হয়; নিরপেক্ষ মাধ্যমে বাদামি MnO2 পড়তে পারে।','—','colour,ppt','rgba(217,119,6,0.55)'],
+'kmno4|zn':['বেগুনি রঙ মিলিয়ে যায়, বাদামি MnO2 জমতে পারে, জিংক দ্রবীভূত হয় — রেডক্স বিক্রিয়া।','—','colour,disp','rgba(146,64,14,0.55)'],
+'kmno4|mg':['বেগুনি রঙ দ্রুত মিলিয়ে যায়, ম্যাগনেসিয়াম দ্রবীভূত হয়।','—','colour,disp','rgba(248,250,252,0.85)'],
+'kmno4|cu':['বেগুনি রঙ ধীরে হালকা হয়; অম্লীয় মাধ্যমে কপার দ্রবীভূত হয়ে নীল রঙ আসে।','—','colour','rgba(96,165,250,0.55)'],
+'kmno4|vinegar':['ঠান্ডায় ধীর; গরম করলে বেগুনি রঙ মিলিয়ে যায় — অ্যাসিটিক অ্যাসিড জারিত হয়।','—','colour','rgba(248,250,252,0.85)'],
+'kmno4|starch':['বেগুনি রঙ ধীরে মিলিয়ে বাদামি হয় — স্টার্চ জারিত হয়। নীল-কালো রঙ হয় না (মুক্ত I2 নেই)।','—','colour','rgba(146,64,14,0.55)'],
+'kmno4|benedict':['বেগুনি ও নীল রঙ মেশে; টারটারেট জারিত হয়ে বাদামি MnO2 অধঃক্ষেপ পড়তে পারে।','—','colour,ppt','rgba(120,53,15,0.6)'],
+'feso4|zn':['জিংকের গায়ে ধূসর-কালো লোহার আস্তরণ পড়ে, সবুজ রঙ হালকা হয় — প্রতিস্থাপন।','Zn + FeSO4 -> ZnSO4 + Fe↓','disp,colour','rgba(100,116,139,0.7)'],
+'feso4|mg':['ম্যাগনেসিয়ামের গায়ে লোহার আস্তরণ পড়ে, সবুজ রঙ মিলিয়ে যায় — প্রতিস্থাপন।','Mg + FeSO4 -> MgSO4 + Fe↓','disp,colour','rgba(100,116,139,0.7)'],
+'feso4|h2o2':['হালকা সবুজ রঙ হলদে-বাদামি হয় (Fe2+ → Fe3+, ফেন্টন বিক্রিয়া); বাদামি Fe(OH)3 অধঃক্ষেপও পড়তে পারে।','2FeSO4 + H2O2 + H2SO4 -> Fe2(SO4)3 + 2H2O','colour,ppt','rgba(180,83,9,0.6)'],
+'feso4|benedict':['সবুজাভ অধঃক্ষেপ (Fe(OH)2) পড়ে বাতাসে বাদামি হয়, নীল রঙ হালকা হয়।','—','ppt,colour','rgba(146,64,14,0.55)'],
+'ki|benedict':['সাদা অধঃক্ষেপ (CuI) ও বাদামি আয়োডিন (I2) তৈরি হয় — Cu2+ আয়োডাইডকে জারিত করে।','2Cu2+ + 4I- -> 2CuI↓ + I2','ppt,colour','rgba(146,64,14,0.65)'],
+'kscn|h2o2':['ধীরে থায়োসায়ানেট জারিত হয়; তাৎক্ষণিক রঙ বদল সাধারণত দেখা যায় না।','—','colour','rgba(254,249,195,0.6)'],
+'kscn|benedict':['গাঢ় রঙের অস্থিতিশীল অধঃক্ষেপ (Cu(SCN)2) পড়তে পারে।','—','ppt,colour','rgba(69,26,3,0.6)'],
+'k4fec|h2o2':['হলদে রঙ গাঢ় হয় — ফেরোসায়ানাইড ফেরিসায়ানাইডে জারিত হয়, ধীরে O2 বুদবুদ উঠতে পারে।','—','colour,gas','rgba(217,119,6,0.5)'],
+'k4fec|vinegar':['⚠️ অম্লের সঙ্গে ফেরোসায়ানাইড গরম করলে বিষাক্ত HCN বের হতে পারে — গরম করবেন না। ঠান্ডায় তেমন পরিবর্তন নেই।','—','none','rgba(254,240,138,0.6)'],
+'k4fec|benedict':['চকলেট-বাদামি অধঃক্ষেপ (Cu2[Fe(CN)6]) পড়ে — Cu2+ শনাক্তকরণ।','—','ppt','rgba(120,53,15,0.75)'],
+'nh4cl|zn':['ধীরে ক্ষয় হয় — সামান্য H2/NH3 গ্যাস বের হতে পারে (অ্যামোনিয়াম ক্লোরাইড দ্রবণ জিংককে আক্রমণ করে)।','Zn + 2NH4Cl -> ZnCl2 + 2NH3↑ + H2↑','gas','rgba(241,245,249,0.85)'],
+'nh4cl|mg':['ধীরে বুদবুদ ওঠে, ম্যাগনেসিয়াম দ্রবীভূত হয় — NH4+ আয়ন অম্লীয় আচরণ করে।','Mg + 2NH4Cl -> MgCl2 + 2NH3↑ + H2↑','gas','rgba(241,245,249,0.85)'],
+'nh4cl|cu':['তাৎক্ষণিক বিক্রিয়া নেই; বাতাসে ধীরে সবুজাভ ক্ষয় (প্যাটিনা) হতে পারে।','—','none','rgba(234,88,12,0.5)'],
+'nh4cl|benedict':['রঙ গাঢ় নীল হয় — ক্ষারীয় মাধ্যমে NH4+ থেকে NH3 তৈরি হয়ে [Cu(NH3)4]2+ গড়ে।','—','colour','rgba(29,78,216,0.7)'],
+'zn|h2o2':['ধীরে সাদা Zn(OH)2-এর আস্তরণ পড়ে, সামান্য বুদবুদ উঠতে পারে।','Zn + H2O2 -> Zn(OH)2↓','ppt','rgba(248,250,252,0.9)'],
+'zn|benedict':['জিংকের গায়ে লালচে-বাদামি কপার জমে, নীল রঙ মিলিয়ে যায় — প্রতিস্থাপন।','—','disp,colour','rgba(191,219,254,0.6)'],
+'mg|h2o2':['সাদা Mg(OH)2-এর আস্তরণ পড়ে, বিক্রিয়া ধীরে হয়।','Mg + H2O2 -> Mg(OH)2↓','ppt','rgba(248,250,252,0.9)'],
+'mg|benedict':['ম্যাগনেসিয়ামের গায়ে কপার জমে, নীল রঙ মিলিয়ে যায় — প্রতিস্থাপন (দ্রুত)।','—','disp,colour','rgba(191,219,254,0.6)'],
+'cu|vinegar':['শুধু ভিনেগারে H2 বের হয় না; বাতাসের উপস্থিতিতে ধীরে নীলাভ-সবুজ কপার অ্যাসিটেট তৈরি হয়।','2Cu + 4CH3COOH + O2 -> 2Cu(CH3COO)2 + 2H2O','colour','rgba(45,212,191,0.5)'],
+'cu|h2o2':['অক্সিজেনের বুদবুদ ওঠে — কপার H2O2 বিয়োজনে প্রভাবক; পৃষ্ঠ কালচে হতে পারে।','2H2O2 -> 2H2O + O2↑','gas','rgba(224,242,254,0.7)'],
+'vinegar|h2o2':['দৃশ্যমান পরিবর্তন নেই; সাম্যাবস্থায় সামান্য পারঅ্যাসিটিক অ্যাসিড তৈরি হয় (মিশ্রণটি ক্ষয়কারী)।','CH3COOH + H2O2 -> CH3COOOH + H2O','none','rgba(254,249,195,0.6)'],
+'h2o2|benedict':['অক্সিজেনের বুদবুদ ওঠে — Cu2+ প্রভাবক হিসেবে H2O2 বিয়োজিত করে, নীল রঙ হালকা হতে পারে।','2H2O2 -> 2H2O + O2↑','gas,colour','rgba(96,165,250,0.6)'],
+'benedict|cacl2':['সাদা ঘোলাটে অধঃক্ষেপ (ক্যালসিয়াম টারটারেট/সাইট্রেট) পড়তে পারে, দ্রবণ নীলই থাকে।','—','ppt','rgba(191,219,254,0.7)']
+};
+function labInferReaction(a,b){
+  var ex=labMixExceptions[a+'|'+b]||labMixExceptions[b+'|'+a];
+  if(ex)return ex;
+  var ra=labReagentById(a),rb=labReagentById(b);
+  var coloured=['fecl3','cuso4','k2cr2o7','kmno4','feso4','benedict'];
+  var keep=coloured.indexOf(a)>=0?ra:(coloured.indexOf(b)>=0?rb:null);
+  return ['দৃশ্যমান অধঃক্ষেপ, গ্যাস বা রঙ বদল হয় না — লঘু দ্রবণে আয়নগুলো পাশাপাশি থেকে যায়'+
+    (keep?' (রঙিন আয়নের রঙই দেখা যায়)':'')+
+    '। গাঢ় দ্রবণ, তাপ বা অতিরিক্ত বিকারকে আচরণ বদলাতে পারে।',
+    '—','none',keep?keep.color:'rgba(241,245,249,0.85)'];
+}
+
 function labFindReaction(a,b){
-  return labReactions[a+'|'+b]||labReactions[b+'|'+a]||null;
+  return labReactions[a+'|'+b]||labReactions[b+'|'+a]||labInferReaction(a,b);
 }
 function labMixOptions(selected){
   return labReagents.map(function(r){
@@ -605,8 +740,8 @@ function labMixOptions(selected){
 function labRenderMixing(box){
   var m=labState.mix;
   var ra=labReagentById(m.a),rb=labReagentById(m.b);
-  var html='<div class="lab-card"><h3>বিকারক মেশানো ('+labReagents.length+'টি বিকারক)</h3>'+
-    '<p>দুটি বিকারক বেছে "মেশান" চাপুন। পর্যবেক্ষণ, সমীকরণ এবং অধঃক্ষেপ/গ্যাস/রঙ বদল দেখানো হবে। তালিকায় না থাকা জোড়ার ক্ষেত্রে সৎভাবে জানানো হবে।</p>'+
+  var html='<div class="lab-card"><h3>বিকারক মেশানো ('+labReagents.length+'টি বিকারক, '+(labReagents.length*(labReagents.length-1)/2)+'টি জোড়া)</h3>'+
+    '<p>দুটি বিকারক বেছে "মেশান" চাপুন। সব জোড়ার জন্যই লঘু দ্রবণে কক্ষ-তাপমাত্রার প্রত্যাশিত পর্যবেক্ষণ, সমীকরণ (প্রযোজ্য হলে) এবং অধঃক্ষেপ/গ্যাস/রঙ বদল দেখানো হবে।</p>'+
     '<div class="lab-grid2">'+
     '<label class="lab-label">বিকারক ১<br><select class="lab-select" id="labMixA" onchange="labMixChange()">'+labMixOptions(m.a)+'</select></label>'+
     '<label class="lab-label">বিকারক ২<br><select class="lab-select" id="labMixB" onchange="labMixChange()">'+labMixOptions(m.b)+'</select></label>'+
@@ -635,8 +770,6 @@ function labRenderMixing(box){
     html+='<p>'+r[2].split(',').map(function(t){
       return '<span class="lab-badge">'+labE(labTypeNames[t]||t)+'</span>';
     }).join('')+'</p>';
-  }else if(m.tried){
-    html+='<div class="lab-result lab-warn">এই জোড়ার জন্য আমাদের তালিকায় কোনো দৃশ্যমান বিক্রিয়া (অধঃক্ষেপ, গ্যাস বা রঙ বদল) নথিভুক্ত নেই। এর মানে হতে পারে সত্যিই দৃশ্যমান বিক্রিয়া হয় না, অথবা জোড়াটি এখনো তালিকায় যোগ করা হয়নি — নিশ্চিত হতে পাঠ্যবই/শিক্ষকের সঙ্গে মিলিয়ে নিন।</div>';
   }
   if(ra.hazard||rb.hazard){
     html+='<p class="lab-small">⚠️ সতর্কতা: নির্বাচিত বিকারকের মধ্যে ক্ষয়কারী/বিষাক্ত পদার্থ আছে (যেমন অম্ল, ক্ষার, লেড/সিলভার লবণ, ডাইক্রোমেট)। বাস্তব ল্যাবে সুরক্ষা চশমা ও গ্লাভস পরুন, মুখে/ত্বকে লাগাবেন না, বর্জ্য নির্দিষ্ট পাত্রে ফেলুন।</p>';
@@ -755,10 +888,14 @@ var labUnknownSalts=[
 ];
 function labUnkFresh(keepScore){
   var prev=labState.unk;
-  var salt=labUnknownSalts[Math.floor(Math.random()*labUnknownSalts.length)];
+  var salt;
+  do{
+    salt=labUnknownSalts[Math.floor(Math.random()*labUnknownSalts.length)];
+  }while(prev&&labUnknownSalts.length>1&&salt.id===prev.saltId);
   return {
     saltId:salt.id,
     used:[],
+    wrong:[],
     log:[],
     solved:false,
     revealed:false,
@@ -788,7 +925,8 @@ function labRenderUnknown(box){
     '<h4>পরীক্ষা বেছে নিন</h4><div class="lab-row">'+
     labUnknownTests.map(function(t){
       var done=u.used.indexOf(t.id)>=0;
-      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labUnkTest(\''+t.id+'\')"'+(done?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labE(t.name)+'</button>';
+      var locked=done||u.solved||u.revealed;
+      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labUnkTest(\''+t.id+'\')"'+(locked?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labE(t.name)+'</button>';
     }).join('')+'</div>';
   if(u.log.length){
     html+='<h4>পর্যবেক্ষণের খাতা</h4>'+u.log.map(function(entry){
@@ -799,7 +937,9 @@ function labRenderUnknown(box){
   }
   html+='<h4>আপনার অনুমান</h4><div class="lab-guess-grid">'+
     labUnknownSalts.map(function(s){
-      return '<button class="lab-btn2" onclick="labUnkGuess(\''+s.id+'\')">'+labE(s.formula)+'<br><small>'+labE(s.name)+'</small></button>';
+      var eliminated=(u.wrong||[]).indexOf(s.id)>=0;
+      var locked=eliminated||u.solved||u.revealed;
+      return '<button class="lab-btn2" onclick="labUnkGuess(\''+s.id+'\')"'+(locked?' disabled style="opacity:.5"':'')+'>'+(eliminated?'✗ ':'')+labE(s.formula)+'<br><small>'+labE(s.name)+'</small></button>';
     }).join('')+'</div>';
   if(u.feedback)html+='<div class="lab-result '+labE(u.feedbackClass)+'">'+labE(u.feedback)+'</div>';
   if(u.solved||u.revealed){
@@ -814,7 +954,7 @@ function labRenderUnknown(box){
 }
 function labUnkTest(testId){
   var u=labState.unk,salt=labUnkSalt();
-  if(u.used.indexOf(testId)>=0)return;
+  if(u.solved||u.revealed||u.used.indexOf(testId)>=0)return;
   var test=null;
   labUnknownTests.forEach(function(t){if(t.id===testId)test=t;});
   if(!test)return;
@@ -828,16 +968,18 @@ function labUnkGuess(saltId){
     u.feedback='এই রাউন্ড শেষ। "নতুন অজ্ঞাত লবণ" চাপুন।';
     u.feedbackClass='lab-warn';labRenderSection();return;
   }
+  if((u.wrong||[]).indexOf(saltId)>=0)return;
   if(saltId===salt.id){
-    var pts=Math.max(2,10-u.used.length);
+    var pts=Math.max(1,10-u.used.length-2*(u.wrong||[]).length);
     u.score+=pts;u.solvedCount++;u.solved=true;
-    u.feedback='🎉 সঠিক! লবণটি '+salt.formula+' ('+salt.name+')। '+u.used.length+'টি পরীক্ষায় শনাক্ত করেছেন — পেয়েছেন '+pts+' পয়েন্ট।';
+    u.feedback='🎉 সঠিক! লবণটি '+salt.formula+' ('+salt.name+')। '+u.used.length+'টি পরীক্ষা ও '+(u.wrong||[]).length+'টি ভুল অনুমানের পর শনাক্ত করেছেন — পেয়েছেন '+pts+' পয়েন্ট।';
     u.feedbackClass='lab-ok';
   }else{
+    u.wrong=u.wrong||[];u.wrong.push(saltId);
     u.score=Math.max(0,u.score-1);
     var guessed=null;
     labUnknownSalts.forEach(function(s){if(s.id===saltId)guessed=s;});
-    u.feedback='❌ '+(guessed?guessed.formula:'')+' নয়। ১ পয়েন্ট কাটা গেছে। পর্যবেক্ষণগুলো আবার মিলিয়ে আরেকটি পরীক্ষা করে দেখুন।';
+    u.feedback='❌ '+(guessed?guessed.formula:'')+' নয়। ১ পয়েন্ট কাটা গেছে। পর্যবেক্ষণগুলো আবার মিলিয়ে আরেকটি পরীক্ষা করে দেখুন। (ভুল অনুমানে চূড়ান্ত পয়েন্টও কমবে।)';
     u.feedbackClass='lab-err';
   }
   labRenderSection();
@@ -907,7 +1049,20 @@ function labRenderCalc(box){
   '<div class="lab-row"><button class="lab-btn" onclick="labCalcMass()">ভর বের করুন</button></div>'+
   '<div id="labCalcMassOut"></div>'+
   '<p class="lab-small">পদ্ধতি: হিসাব করা ভর নির্ভুলভাবে ওজন করে আয়তনমাপক ফ্লাস্কে দ্রবীভূত করুন, তারপর দাগ পর্যন্ত পাতিত পানি যোগ করুন। স্ফটিক পানিযুক্ত লবণে (যেমন CuSO4·5H2O) মোলার ভরে স্ফটিক পানির ভরও ধরতে হয়।</p>'+
-  '</div>';
+  '</div>'+
+  '<div class="lab-card"><h3>🧪 মোলার ভর ক্যালকুলেটর</h3>'+
+  '<p>যেকোনো সংকেত লিখুন — বন্ধনী ও স্ফটিক পানিসহ। যেমন: H2SO4, Ca(OH)2, K4[Fe(CN)6], CuSO4·5H2O, FeSO4·(NH4)2SO4·6H2O</p>'+
+  '<div class="lab-row"><input class="lab-input" id="labMMFormula" style="flex:1 1 220px;width:auto" placeholder="যেমন CuSO4·5H2O">'+
+  '<button class="lab-btn" onclick="labCalcMolarMass()">মোলার ভর বের করুন</button></div>'+
+  '<div id="labMMOut"></div></div>'+
+  '<div class="lab-card"><h3>📊 শতকরা ঘনমাত্রা (% w/v) ও ppm</h3>'+
+  '<div class="lab-eq">% (w/v) = দ্রাবের ভর (g) / দ্রবণের আয়তন (mL) × 100 · ppm ≈ mg/L (লঘু জলীয় দ্রবণে)</div>'+
+  '<div class="lab-grid2">'+
+    '<label class="lab-label">দ্রাবের ভর (g)<br><input class="lab-input" id="labPctMass" type="number" step="any" min="0" placeholder="যেমন 5"></label>'+
+    '<label class="lab-label">দ্রবণের আয়তন (mL)<br><input class="lab-input" id="labPctVol" type="number" step="any" min="0" placeholder="যেমন 250"></label>'+
+  '</div>'+
+  '<div class="lab-row"><button class="lab-btn" onclick="labCalcPercent()">ঘনমাত্রা বের করুন</button></div>'+
+  '<div id="labPctOut"></div></div>';
 }
 function labCalcVal(id){
   var el=labEl(id);
@@ -972,11 +1127,99 @@ function labCalcMass(){
     'এই ভর ওজন করে '+labNum(vol,2)+' '+unit+' আয়তনমাপক ফ্লাস্কে দ্রবীভূত করে দাগ পর্যন্ত পাতিত পানি যোগ করুন।');
 }
 
+var labAtomicMass={H:1.008,He:4.003,Li:6.94,Be:9.012,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.18,Na:22.99,Mg:24.305,Al:26.982,Si:28.085,P:30.974,S:32.06,Cl:35.45,Ar:39.948,K:39.098,Ca:40.078,Sc:44.956,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.63,As:74.922,Se:78.971,Br:79.904,Kr:83.798,Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Mo:95.95,Ag:107.87,Cd:112.41,Sn:118.71,Sb:121.76,Te:127.6,I:126.9,Xe:131.29,Cs:132.91,Ba:137.33,Pt:195.08,Au:196.97,Hg:200.59,Pb:207.2,U:238.03};
+/* সংকেত পার্সার: বন্ধনী (), [], স্ফটিক পানি (· বা . দিয়ে, যেমন CuSO4·5H2O)।
+   ফেরত: {counts:{মৌল:সংখ্যা}} অথবা {error:'...'} */
+function labParseFormula(formula){
+  var f=String(formula||'').trim().replace(/\s+/g,'').replace(/\^?\d*[+-]$/,'');
+  if(!f)return {error:'আগে একটি সংকেত লিখুন।'};
+  var segments=f.split(/[·.*]/);
+  var total={};
+  for(var s=0;s<segments.length;s++){
+    var seg=segments[s];
+    if(!seg)return {error:'সংকেতের গঠন ঠিক নেই — স্ফটিক পানির আগে · ঠিকভাবে দিন।'};
+    var coef=1,rest=seg;
+    var m=seg.match(/^(\d+)([A-Z(\\[].*)$/);
+    if(m){coef=parseInt(m[1],10);rest=m[2];}
+    var i=0;
+    function parseGroup(close){
+      var local={};
+      while(i<rest.length&&rest[i]!==close){
+        var ch=rest[i];
+        if(ch==='('||ch==='['){
+          i++;
+          var inner=parseGroup(ch==='('?')':']');
+          if(inner.error)return inner;
+          if(rest[i]!==(ch==='('?')':']'))return {error:'বন্ধনী বন্ধ করা হয়নি।'};
+          i++;
+          var num='';while(i<rest.length&&/\d/.test(rest[i]))num+=rest[i++];
+          var mult=num?parseInt(num,10):1;
+          for(var k in inner)local[k]=(local[k]||0)+inner[k]*mult;
+        }else if(/[A-Z]/.test(ch)){
+          var el=ch;i++;
+          if(i<rest.length&&/[a-z]/.test(rest[i]))el+=rest[i++];
+          if(!(el in labAtomicMass))return {error:'"'+el+'" মৌলটি এই ক্যালকুলেটরে নেই বা সংকেত ভুল।'};
+          var n='';while(i<rest.length&&/\d/.test(rest[i]))n+=rest[i++];
+          local[el]=(local[el]||0)+(n?parseInt(n,10):1);
+        }else{
+          return {error:'অপ্রত্যাশিত অক্ষর "'+ch+'" — সংকেত যাচাই করুন (মৌলের প্রথম অক্ষর বড় হাতের)।'};
+        }
+      }
+      return local;
+    }
+    var part=parseGroup('');
+    if(part.error)return part;
+    if(i<rest.length)return {error:'সংকেতের গঠন ঠিক নেই — অতিরিক্ত বন্ধনী আছে কি?'};
+    for(var el2 in part)total[el2]=(total[el2]||0)+part[el2]*coef;
+  }
+  return {counts:total};
+}
+function labMolarMass(formula){
+  var parsed=labParseFormula(formula);
+  if(parsed.error)return parsed;
+  var total=0,parts=[];
+  for(var el in parsed.counts){
+    var sub=labAtomicMass[el]*parsed.counts[el];
+    total+=sub;
+    parts.push(el+'×'+parsed.counts[el]+' = '+labNum(sub,3));
+  }
+  return {mass:total,counts:parsed.counts,parts:parts};
+}
+function labCalcMolarMass(){
+  var out=labEl('labMMOut');if(!out)return;
+  var f=(labEl('labMMFormula')||{}).value||'';
+  var r=labMolarMass(f);
+  if(r.error){out.innerHTML='<div class="lab-result lab-err">'+labE(r.error)+'</div>';return;}
+  var pct=Object.keys(r.counts).map(function(el){
+    return el+' '+labNum(labAtomicMass[el]*r.counts[el]/r.mass*100,1)+'%';
+  }).join(' · ');
+  out.innerHTML='<div class="lab-result lab-ok">✅ '+labE(f.trim())+' এর মোলার ভর ≈ '+labNum(r.mass,2)+' g/mol\n'+
+    'ভাগে ভাগে: '+labE(r.parts.join(' + '))+' = '+labNum(r.mass,3)+' g/mol\n'+
+    'ভর অনুযায়ী শতকরা সংযুতি: '+labE(pct)+'</div>';
+}
+function labCalcPercent(){
+  var out=labEl('labPctOut');if(!out)return;
+  var mass=labCalcVal('labPctMass'),vol=labCalcVal('labPctVol');
+  if(!(mass>0)||!(vol>0)){
+    out.innerHTML='<div class="lab-result lab-err">ভর ও আয়তন — দুটিই ধনাত্মক সংখ্যা দিন।</div>';return;
+  }
+  var pct=mass/vol*100;
+  var gPerL=mass/(vol/1000);
+  out.innerHTML='<div class="lab-result lab-ok">✅ ঘনমাত্রা = '+labNum(pct,3)+'% (w/v) = '+labNum(gPerL,3)+' g/L ≈ '+labNum(gPerL*1000,0)+' ppm (mg/L)\n'+
+    'হিসাব: '+labNum(mass,3)+' g / '+labNum(vol,1)+' mL × 100 = '+labNum(pct,3)+'%</div>';
+}
+
 /* ================= ৫. ল্যাব নোটবুক ================= */
 
 function labNoteLoad(){
   var notes=labStoreGet('nucs_labnotebook',[]);
-  return Array.isArray(notes)?notes:[];
+  if(!Array.isArray(notes))return [];
+  return notes.filter(function(n){return n&&typeof n==='object';}).map(function(n){
+    return {
+      id:String(n.id||'').replace(/[^A-Za-z0-9-]/g,'')||'note',
+      title:String(n.title||''),text:String(n.text||''),date:String(n.date||'')
+    };
+  });
 }
 function labRenderNotebook(box){
   box.innerHTML=
@@ -985,7 +1228,8 @@ function labRenderNotebook(box){
   '<div class="lab-row"><label class="lab-label" style="flex:1 1 260px">শিরোনাম<br>'+
   '<input class="lab-input" id="labNoteTitle" style="width:100%" placeholder="যেমন: টাইট্রেশন — HCl এর ঘনমাত্রা"></label></div>'+
   '<label class="lab-label">নোট<br><textarea class="lab-textarea" id="labNoteText" placeholder="পর্যবেক্ষণ, তথ্য, হিসাব, সিদ্ধান্ত…"></textarea></label>'+
-  '<div class="lab-row"><button class="lab-btn" onclick="labNoteAdd()">💾 নোট সংরক্ষণ করুন</button>'+
+  '<div class="lab-row"><button class="lab-btn" id="labNoteSaveBtn" onclick="labNoteAdd()">💾 নোট সংরক্ষণ করুন</button>'+
+  '<button class="lab-btn2" onclick="labNoteExport()">⬇️ সব নোট .txt ডাউনলোড</button>'+
   '<span id="labNoteMsg" class="lab-small"></span></div>'+
   '<div class="lab-row"><label class="lab-label" style="flex:1 1 260px">নোট খুঁজুন<br>'+
   '<input class="lab-input" id="labNoteSearch" style="width:100%" placeholder="শিরোনাম বা লেখা দিয়ে খুঁজুন" oninput="labNoteRenderList()"></label></div>'+
@@ -1014,7 +1258,8 @@ function labNoteRenderList(){
       return '<div class="lab-note"><h4>'+labE(n.title||'(শিরোনামহীন)')+'</h4>'+
         '<div class="lab-note-date">🗓️ '+labE(dateStr)+'</div>'+
         '<div class="lab-note-text">'+labE(n.text||'')+'</div>'+
-        '<button class="lab-btn-danger" onclick="labNoteDelete(\''+labE(String(n.id))+'\')">🗑️ মুছে ফেলুন</button></div>';
+        '<span class="lab-row" style="margin:0"><button class="lab-btn2" onclick="labNoteEdit(\''+labE(String(n.id))+'\')">✏️ সম্পাদনা</button>'+
+        '<button class="lab-btn-danger" onclick="labNoteDelete(\''+labE(String(n.id))+'\')">🗑️ মুছে ফেলুন</button></span></div>';
     }).join('')+
     '<div class="lab-row"><button class="lab-btn-danger" onclick="labNoteClearAll()">সব নোট মুছে ফেলুন</button></div>';
 }
@@ -1027,12 +1272,28 @@ function labNoteAdd(){
     return;
   }
   var notes=labNoteLoad();
-  notes.unshift({
-    id:String(Date.now())+'-'+Math.floor(Math.random()*100000),
-    title:title||'(শিরোনামহীন)',
-    text:text,
-    date:new Date().toISOString()
-  });
+  if(labState.noteEditId){
+    var found=false;
+    notes=notes.map(function(n){
+      if(String(n.id)===String(labState.noteEditId)){
+        found=true;
+        return {id:n.id,title:title||'(শিরোনামহীন)',text:text,date:new Date().toISOString()};
+      }
+      return n;
+    });
+    if(!found)labState.noteEditId=null;
+  }
+  if(!labState.noteEditId){
+    notes.unshift({
+      id:String(Date.now())+'-'+Math.floor(Math.random()*100000),
+      title:title||'(শিরোনামহীন)',
+      text:text,
+      date:new Date().toISOString()
+    });
+  }
+  labState.noteEditId=null;
+  var saveBtn=labEl('labNoteSaveBtn');
+  if(saveBtn)saveBtn.textContent='💾 নোট সংরক্ষণ করুন';
   if(!labStoreSet('nucs_labnotebook',notes)){
     if(msg)msg.textContent='সংরক্ষণ করা যায়নি — ব্রাউজারের storage বন্ধ থাকতে পারে।';
     return;
@@ -1042,6 +1303,43 @@ function labNoteAdd(){
   if(msg)msg.textContent='✅ নোট সংরক্ষিত হয়েছে।';
   labNoteRenderList();
 }
+function labNoteEdit(id){
+  var notes=labNoteLoad();
+  for(var i=0;i<notes.length;i++){
+    if(String(notes[i].id)===String(id)){
+      labState.noteEditId=notes[i].id;
+      var titleEl=labEl('labNoteTitle'),textEl=labEl('labNoteText'),msg=labEl('labNoteMsg');
+      var saveBtn=labEl('labNoteSaveBtn');
+      if(titleEl)titleEl.value=notes[i].title;
+      if(textEl)textEl.value=notes[i].text;
+      if(saveBtn)saveBtn.textContent='💾 পরিবর্তন সংরক্ষণ করুন';
+      if(msg)msg.textContent='সম্পাদনা চলছে — বদলে সংরক্ষণ চাপুন।';
+      if(titleEl)titleEl.focus();
+      return;
+    }
+  }
+}
+function labNoteExport(){
+  var notes=labNoteLoad();
+  var msg=labEl('labNoteMsg');
+  if(!notes.length){if(msg)msg.textContent='রপ্তানি করার মতো নোট নেই।';return;}
+  var text=notes.map(function(n){
+    return '=== '+(n.title||'(শিরোনামহীন)')+' ===\n'+(n.date||'')+'\n\n'+(n.text||'')+'\n';
+  }).join('\n');
+  try{
+    var blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download='lab-notebook.txt';
+    document.body.appendChild(a);a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    if(msg)msg.textContent='✅ '+notes.length+'টি নোট ডাউনলোড হয়েছে।';
+  }catch(e){
+    if(msg)msg.textContent='ডাউনলোড করা যায়নি — নোটগুলো কপি করে রাখুন।';
+  }
+}
+
 function labNoteDelete(id){
   var notes=labNoteLoad().filter(function(n){return String(n.id)!==String(id);});
   labStoreSet('nucs_labnotebook',notes);
@@ -1068,6 +1366,7 @@ var labPracticals=[
   'কোনো কিছু ছিটকে পড়লে বা ভাঙলে সঙ্গে সঙ্গে শিক্ষককে জানান; চোখে রাসায়নিক গেলে আই-ওয়াশ স্টেশনে অন্তত ১৫ মিনিট পানি দিন।',
   'কাজ শেষে বর্জ্য নির্দিষ্ট পাত্রে ফেলুন, যন্ত্রপাতি ধুয়ে রাখুন, হাত ধুয়ে ল্যাব ছাড়ুন।'],
  obs:['সঠিক কৌশলে পিপেট থেকে ঠিক 25.00 mL দ্রবণ মাপা যায়।','বুরেটের পাঠ দুই দশমিক ঘর পর্যন্ত (যেমন 24.35 mL) নেওয়া হয়।'],
+ result:'নিরাপত্তা নিয়ম, বিপদ চিহ্ন ও বুরেট-পিপেটের সঠিক কৌশল আয়ত্ত হলো; লঘুকরণ গুণকের হিসাব মিলল।',
  calc:{q:'5 mL গাঢ় দ্রবণকে 250 mL পর্যন্ত লঘু করলে লঘুকরণ গুণক (dilution factor) কত?',a:50,unit:'গুণ',tol:0.5,explain:'লঘুকরণ গুণক = চূড়ান্ত আয়তন / প্রাথমিক আয়তন = 250 / 5 = 50 গুণ।'},
  prec:['কখনো ল্যাবে খাওয়া-দাওয়া করবেন না।','অজানা রাসায়নিকের গন্ধ সরাসরি শুঁকবেন না — হাত দিয়ে বাতাস টেনে (wafting) গন্ধ নিন।','ভাঙা কাচ হাতে তুলবেন না; ব্রাশ ও ডাস্টপ্যান ব্যবহার করুন।'],
  viva:[['অম্ল লঘু করতে পানিতে অম্ল ঢালা হয় কেন?','মিশ্রণে প্রচুর তাপ বের হয়; অম্লে পানি ঢাললে পানি ফুটে অম্ল ছিটকে আসতে পারে। পানির বড় আয়তন তাপ শোষণ করে।'],
@@ -1082,8 +1381,10 @@ var labPracticals=[
   'স্ফটিক ফিল্টার করে আলাদা করুন, সামান্য ঠান্ডা পানি দিয়ে ধুয়ে ফিল্টার কাগজের মধ্যে চেপে শুকান।',
   'পাতন: রঙিন পানি পাতন ফ্লাস্কে গরম করুন; বাষ্প কনডেনসারে ঠান্ডা হয়ে বিশুদ্ধ পানি হিসেবে জমবে, রঙ ফ্লাস্কেই থেকে যাবে।',
   'ঊর্ধ্বপাতন: আয়োডিন-বালি মিশ্রণ ধীরে গরম করুন; বেগুনি আয়োডিন বাষ্প ঠান্ডা পৃষ্ঠে স্ফটিক হয়ে জমবে, বালি থেকে যাবে।',
+  'নিষ্কাশন (extraction): পৃথকীকরণ ফানেলে জলীয় দ্রবণ ও অমিশ্রণীয় জৈব দ্রাবক নিয়ে ঝাঁকান, স্তর আলাদা হতে দিন, তারপর নিচের স্তর ছেড়ে দিন — দ্রাব্যতার পার্থক্যে পদার্থ এক স্তর থেকে অন্য স্তরে যায়।',
   'প্রতিটি প্রক্রিয়ায় কোন ভৌত ধর্মের পার্থক্য কাজে লাগল, খাতায় লিখুন।'],
  obs:['পরিস্রাবণে অদ্রবণীয় কঠিন আলাদা হয়।','ধীরে ঠান্ডা করলে বড় ও বিশুদ্ধ স্ফটিক পাওয়া যায়।','পাতনে পাওয়া পানি বর্ণহীন; ঊর্ধ্বপাতনে বেগুনি বাষ্প দেখা যায়।'],
+ result:'পরিস্রাবণ, কেলাসন, পাতন, ঊর্ধ্বপাতন ও নিষ্কাশন দিয়ে মিশ্রণ আলাদা করা গেল; প্রতিটি ক্ষেত্রে কোন ভৌত ধর্ম কাজে লাগল তা চিহ্নিত হলো।',
  calc:{q:'10.0 g অশুদ্ধ নমুনা থেকে কেলাসনে 8.0 g বিশুদ্ধ স্ফটিক পাওয়া গেলে শতকরা ফলন কত?',a:80,unit:'%',tol:0.5,explain:'শতকরা ফলন = (8.0 / 10.0) × 100% = 80%।'},
  prec:['গরম কাচপাত্র চিমটা দিয়ে ধরুন।','পাতনের সময় ফ্লাস্ক কখনো শুকনো পর্যন্ত গরম করবেন না।','আয়োডিন বাষ্প শ্বাসে নেবেন না — ফিউম হুডে কাজ করুন।'],
  viva:[['কেলাসনে ধীরে ঠান্ডা করা হয় কেন?','ধীরে ঠান্ডা হলে বড় ও বিশুদ্ধ স্ফটিক হয়; দ্রুত ঠান্ডা হলে অশুদ্ধি স্ফটিকে আটকে যায়।'],
@@ -1099,6 +1400,7 @@ var labPracticals=[
   'বলয় পরীক্ষা (ring test): দ্রবণে সদ্য তৈরি FeSO4 দ্রবণ মিশিয়ে টেস্টটিউবের গা বেয়ে ধীরে গাঢ় H2SO4 ঢালুন — সংযোগস্থলে বাদামি বলয় হলে NO3- আছে।',
   'প্রতিটি পরীক্ষার পর্যবেক্ষণ ও সিদ্ধান্ত ছক আকারে খাতায় লিখুন।'],
  obs:['কার্বনেট: CO2 বুদবুদ, চুনের পানি ঘোলা।','ক্লোরাইড: সাদা AgCl অধঃক্ষেপ।','সালফেট: অম্লে অদ্রবণীয় সাদা BaSO4।','নাইট্রেট: বাদামি বলয়।'],
+ result:'পরীক্ষার পর্যবেক্ষণ থেকে অজ্ঞাত লবণের অম্লীয় মূলক (CO3^2-/Cl-/SO4^2-/NO3-) শনাক্ত হলো।',
  calc:{q:'0.010 mol কার্বনেট লবণে অতিরিক্ত অম্ল দিলে STP-তে কত mL CO2 গ্যাস পাওয়া যাবে? (1 mol গ্যাস = 22400 mL)',a:224,unit:'mL',tol:2,explain:'1 mol CO3^2- থেকে 1 mol CO2 হয়। 0.010 × 22400 = 224 mL।'},
  prec:['গাঢ় H2SO4 অত্যন্ত ক্ষয়কারী — বলয় পরীক্ষায় টেস্টটিউব ঠান্ডা পানিতে রেখে ধীরে ঢালুন, নাড়াবেন না।','AgNO3 ত্বকে কালো দাগ ফেলে — গ্লাভস পরুন।'],
  viva:[['AgCl অধঃক্ষেপ NH4OH-এ দ্রবীভূত হয় কেন?','জটিল আয়ন [Ag(NH3)2]+ তৈরি হয় বলে।'],
@@ -1114,6 +1416,7 @@ var labPracticals=[
   'নিশ্চিতকরণ: Fe3+ এর জন্য KSCN (রক্ত-লাল) বা K4[Fe(CN)6] (প্রুশিয়ান ব্লু); Cu2+ এর জন্য K4[Fe(CN)6] (চকলেট-বাদামি অধঃক্ষেপ)।',
   'Ca2+ সন্দেহ হলে শিখা পরীক্ষা করুন (ইট-লাল শিখা)। পর্যবেক্ষণ ছকে সাজিয়ে সিদ্ধান্ত লিখুন।'],
  obs:['NH4+: NH3 গ্যাস।','Cu2+: নীল অধঃক্ষেপ, অতিরিক্ত NH4OH-এ গাঢ় নীল।','Fe3+: লালচে-বাদামি অধঃক্ষেপ, KSCN-এ রক্ত-লাল।','Zn2+/Pb2+: সাদা অধঃক্ষেপ, অতিরিক্ত NaOH-এ দ্রবণীয়।'],
+ result:'NaOH/NH4OH ও নিশ্চিতকরণ পরীক্ষা থেকে অজ্ঞাত লবণের ক্ষারীয় মূলক শনাক্ত হলো।',
  calc:{q:'20 mL 0.10 mol/L NaOH দ্রবণে কত mmol NaOH আছে?',a:2,unit:'mmol',tol:0.05,explain:'মোল = 0.10 × 0.020 = 0.0020 mol = 2.0 mmol।'},
  prec:['NH3 গ্যাসের গন্ধ সরাসরি শুঁকবেন না — লিটমাস দিয়ে পরীক্ষা করুন।','লেড লবণ বিষাক্ত — হাত ধুয়ে নিন, বর্জ্য নির্দিষ্ট পাত্রে ফেলুন।'],
  viva:[['Zn(OH)2 ও Pb(OH)2-কে উভধর্মী বলা হয় কেন?','এরা অম্ল ও অতিরিক্ত ক্ষার — দুটোতেই দ্রবীভূত হয়।'],
@@ -1129,6 +1432,7 @@ var labPracticals=[
   'K+ এর বেগুনি রঙ Na+ এর হলুদে ঢাকা পড়লে কোবাল্ট নীল কাচ দিয়ে দেখুন — হলুদ আটকে বেগুনি দেখা যাবে।',
   'প্রতিটি নমুনার আগে তার আবার পরিষ্কার করুন, নইলে আগের রঙ থেকে যাবে।'],
  obs:['Na+: উজ্জ্বল সোনালি-হলুদ শিখা।','K+: লাইলাক (হালকা বেগুনি)।','Ca2+: ইট-লাল।','Cu2+: সবুজ।','Ba2+: আপেল-সবুজ।'],
+ result:'শিখার রঙ দেখে Na+, K+, Ca2+, Cu2+ ও Ba2+ আলাদা করা গেল; কোবাল্ট কাচে K+ নিশ্চিত হলো।',
  calc:{q:'সোডিয়ামের হলুদ শিখার তরঙ্গদৈর্ঘ্য প্রায় কত nm? (সোডিয়াম বাষ্প বাতির পরিচিত মান)',a:589,unit:'nm',tol:3,explain:'সোডিয়ামের D-রেখা প্রায় 589 nm — তাই সোনালি-হলুদ আলো।'},
  prec:['গাঢ় HCl ক্ষয়কারী — সাবধানে ব্যবহার করুন।','গরম তার টেবিলে রাখবেন না; তারের হাতল ধরুন।'],
  viva:[['শিখায় রঙ আসে কেন?','তাপে ইলেকট্রন উচ্চ শক্তিস্তরে উঠে আবার নেমে আসার সময় নির্দিষ্ট তরঙ্গদৈর্ঘ্যের আলো বিকিরণ করে।'],
@@ -1144,6 +1448,7 @@ var labPracticals=[
   'তরলের জন্য: খালি পিকনোমিটারের ভর, পানিসহ ভর ও তরলসহ ভর মেপে আপেক্ষিক ঘনত্ব বের করুন।',
   'পরিমাপ অন্তত তিনবার করে গড় নিন; তাপমাত্রা লিখে রাখুন।'],
  obs:['পানিতে ডোবালে পানির স্তর বেড়ে যায় — বেড়ে যাওয়া আয়তনই বস্তুর আয়তন।','অ্যালুমিনিয়ামের ঘনত্ব প্রায় 2.7 g/cm3, লোহার প্রায় 7.9 g/cm3।'],
+ result:'ভর ও আয়তন মেপে ঘনত্ব বের হলো এবং পরিচিত মানের সঙ্গে মিলিয়ে পদার্থ শনাক্ত হলো।',
  calc:{q:'একটি ধাতব টুকরোর ভর 27.0 g এবং পানি অপসারণে আয়তন 10.0 cm3 হলে ঘনত্ব কত g/cm3?',a:2.7,unit:'g/cm3',tol:0.05,explain:'ρ = m/V = 27.0 / 10.0 = 2.7 g/cm3 — ধাতুটি অ্যালুমিনিয়াম।'},
  prec:['কাচের চোঙে ধাতব টুকরো ফেলবেন না — সুতো দিয়ে ধীরে নামান।','পাঠ নেওয়ার সময় মেনিসকাসের নিচের অংশ চোখের সমতলে রাখুন।'],
  viva:[['ঘনত্ব তাপমাত্রার উপর নির্ভর করে কেন?','তাপে আয়তন বাড়ে (প্রসারণ) কিন্তু ভর একই থাকে, তাই ঘনত্ব কমে।'],
@@ -1156,29 +1461,35 @@ var labPracticals=[
  steps:['10 g অশুদ্ধ লবণ প্রায় 40 mL গরম পাতিত পানিতে নাড়তে নাড়তে দ্রবীভূত করুন।',
   'অদ্রবণীয় অশুদ্ধি (বালি, মাটি) পরিস্রাবণ করে আলাদা করুন।',
   'পরিস্রুতে প্রয়োজনে BaCl2 দিয়ে সালফেট অধঃক্ষিপ্ত করুন, তারপর Na2CO3 দিয়ে অতিরিক্ত Ba2+/Ca2+ দূর করে আবার পরিস্রাবণ করুন।',
+  'অতিরিক্ত Na2CO3 থাকলে ফোঁটা ফোঁটা লঘু HCl দিয়ে প্রশমিত করুন (বুদবুদ থামা পর্যন্ত), নইলে কার্বনেট অশুদ্ধি থেকে যাবে।',
   'পরিষ্কার দ্রবণ বাষ্পীভবন পাত্রে ধীরে গরম করে ঘন করুন; পৃষ্ঠে স্ফটিকের আস্তরণ দেখা গেলে গরম বন্ধ করে ঠান্ডা হতে দিন।',
   'স্ফটিক পরিস্রাবণ করে আলাদা করুন, সামান্য ঠান্ডা পানি দিয়ে ধুয়ে শুকিয়ে ওজন করুন। ফলন হিসাব করুন।'],
  obs:['পরিস্রাবণে বালি-মাটি আলাদা হয়।','ঘন দ্রবণ ঠান্ডা হলে সাদা ঘনকাকার NaCl স্ফটিক জমে।'],
+ result:'অশুদ্ধ লবণ থেকে বিশুদ্ধ সাদা NaCl স্ফটিক পাওয়া গেল; শতকরা ফলন হিসাব হলো।',
  calc:{q:'5.0 g অশুদ্ধ লবণ থেকে 4.5 g বিশুদ্ধ NaCl পাওয়া গেলে শতকরা ফলন কত?',a:90,unit:'%',tol:0.5,explain:'(4.5 / 5.0) × 100% = 90%।'},
  prec:['ফুটন্ত লবণ দ্রবণ ছিটকে আসতে পারে — ধীরে গরম করুন, নাড়তে থাকুন।','শুকনো পর্যন্ত বাষ্পীভূত করবেন না — দ্রবণীয় অশুদ্ধি স্ফটিকে মিশে যাবে।'],
  viva:[['NaCl কেলাসনে ঠান্ডা করে বেশি স্ফটিক পাওয়া যায় না কেন?','NaCl-এর দ্রাব্যতা তাপমাত্রার সঙ্গে প্রায় বদলায় না; তাই বাষ্পীভবন করে ঘন করতে হয়।'],
   ['BaCl2 যোগ করা হয় কেন?','সালফেট অশুদ্ধিকে BaSO4 হিসেবে অধঃক্ষিপ্ত করে দূর করতে।'],
   ['স্ফটিক ঠান্ডা পানি দিয়ে ধোয়া হয় কেন?','গরম পানিতে স্ফটিক বেশি দ্রবীভূত হয়ে ফলন কমবে।']]},
-{id:'mohrs-salt',title:'মোরের লবণ প্রস্তুতি (Mohr\'s Salt)',cat:'প্রস্তুতি',
- aim:'ফেরাস সালফেট ও অ্যামোনিয়াম সালফেট থেকে দ্বৈত লবণ (NH4)2SO4·FeSO4·6H2O (মোরের লবণ) এর হালকা সবুজ স্ফটিক তৈরি করা।',
+{id:'mohrs-salt',title:'ফেরাস সালফেট ও মোরের লবণ প্রস্তুতি (Mohr\'s Salt)',cat:'প্রস্তুতি',
+ aim:'লোহার সঙ্গে লঘু H2SO4-এর বিক্রিয়ায় ফেরাস সালফেট FeSO4·7H2O তৈরি করা এবং তা থেকে অ্যামোনিয়াম সালফেটসহ দ্বৈত লবণ (NH4)2SO4·FeSO4·6H2O (মোরের লবণ) এর হালকা সবুজ স্ফটিক তৈরি করা।',
  app:['বিকার','ফানেল ও ফিল্টার কাগজ','বার্নার','ওজন যন্ত্র'],
- reag:['FeSO4·7H2O স্ফটিক','(NH4)2SO4','লঘু H2SO4 কয়েক ফোঁটা','পাতিত পানি'],
- steps:['সমমোলার পরিমাণ FeSO4·7H2O ও (NH4)2SO4 আলাদাভাবে অল্প গরম পানিতে দ্রবীভূত করুন।',
+ reag:['লোহার গুঁড়া/তারকাঁটা (পরিষ্কার)','লঘু H2SO4','FeSO4·7H2O স্ফটিক (দ্বিতীয় অংশের জন্য)','(NH4)2SO4','পাতিত পানি'],
+ steps:['অংশ ১ — ফেরাস সালফেট: বিকারে লঘু H2SO4 নিয়ে ধীরে ধীরে লোহার গুঁড়া যোগ করুন ও হালকা গরম করুন। বুদবুদসহ H2 গ্যাস বের হবে (Fe + H2SO4 -> FeSO4 + H2↑); অতিরিক্ত লোহা থাকা অবস্থায় গরম বন্ধ করুন।',
+  'গরম অবস্থায় পরিস্রাবণ করে অতিরিক্ত লোহা আলাদা করুন; হালকা সবুজ পরিস্রুত ঠান্ডা হতে দিন — FeSO4·7H2O-এর হালকা সবুজ স্ফটিক জমবে। স্ফটিক আলাদা করে ফিল্টার কাগজে চেপে শুকান (বেশি গরম/বাতাসে রাখলে বাদামি হয়ে যাবে)।',
+  'অংশ ২ — মোরের লবণ: সমমোলার পরিমাণ FeSO4·7H2O ও (NH4)2SO4 আলাদাভাবে অল্প গরম পানিতে দ্রবীভূত করুন।',
   'FeSO4 দ্রবণে কয়েক ফোঁটা লঘু H2SO4 যোগ করুন — Fe2+ যেন Fe3+-এ জারিত না হয়।',
   'দুটি গরম দ্রবণ মিশিয়ে প্রয়োজনে গরম অবস্থায় পরিস্রাবণ করুন।',
   'দ্রবণ ধীরে ঠান্ডা হতে দিন (নাড়াবেন না) — হালকা সবুজ স্ফটিক জমবে।',
   'স্ফটিক পরিস্রাবণ করে সামান্য ঠান্ডা পানি/অ্যালকোহল দিয়ে ধুয়ে ফিল্টার কাগজে চেপে শুকান, ওজন করুন।'],
- obs:['হালকা সবুজ, স্বচ্ছ স্ফটিক পাওয়া যায়।','মোরের লবণ সাধারণ FeSO4-এর চেয়ে বাতাসে অনেক বেশি স্থিতিশীল।'],
+ obs:['লোহা + লঘু H2SO4-এ H2 বুদবুদ ও হালকা সবুজ দ্রবণ হয়; ঠান্ডা হলে FeSO4·7H2O স্ফটিক জমে।','হালকা সবুজ, স্বচ্ছ মোরের লবণের স্ফটিক পাওয়া যায়।','মোরের লবণ সাধারণ FeSO4-এর চেয়ে বাতাসে অনেক বেশি স্থিতিশীল।'],
+ result:'হালকা সবুজ FeSO4·7H2O এবং মোরের লবণ (NH4)2SO4·FeSO4·6H2O-এর স্ফটিক পাওয়া গেল।',
  calc:{q:'250 mL 0.10 mol/L মোরের লবণের দ্রবণ বানাতে কত g লবণ লাগবে? (মোলার ভর 392 g/mol)',a:9.8,unit:'g',tol:0.1,explain:'ভর = 0.10 × 0.250 × 392 = 9.8 g।'},
  prec:['দ্রবণ বেশি গরম/ফোটাবেন না — Fe2+ জারিত হয়ে বাদামি হয়ে যাবে।','অম্ল যোগ করা জরুরি, নইলে আর্দ্রবিশ্লেষণে Fe(OH)3 অধঃক্ষেপ পড়বে।'],
  viva:[['মোরের লবণকে দ্বৈত লবণ (double salt) বলা হয় কেন?','দুটি সরল লবণ নির্দিষ্ট অনুপাতে কেলাসিত হয় এবং দ্রবণে সব আয়ন (NH4+, Fe2+, SO4^2-) আলাদাভাবে পরীক্ষা করা যায়।'],
   ['টাইট্রেশনে প্রমাণ দ্রবণ হিসেবে মোরের লবণ জনপ্রিয় কেন?','বাতাসে স্থিতিশীল, স্ফটিক বিশুদ্ধ পাওয়া যায় এবং ওজন করে সরাসরি প্রমাণ দ্রবণ বানানো যায় (প্রাথমিক প্রমাণ পদার্থ)।'],
-  ['লঘু H2SO4 যোগ করা হয় কেন?','Fe2+-এর জারণ ও আর্দ্রবিশ্লেষণ রোধ করতে।']]}
+  ['লঘু H2SO4 যোগ করা হয় কেন?','Fe2+-এর জারণ ও আর্দ্রবিশ্লেষণ রোধ করতে।'],
+  ['FeSO4 স্ফটিক বাতাসে বাদামি হয় কেন?','Fe2+ বাতাসের অক্সিজেনে জারিত হয়ে Fe3+ যৌগ (বাদামি) তৈরি করে; তাই মোরের লবণ বেশি স্থিতিশীল।']]}
 ];
 
 labPracticals.push(
@@ -1191,6 +1502,7 @@ labPracticals.push(
   'দ্রবণ নাড়া না দিয়ে ধীরে ঠান্ডা হতে দিন — বর্ণহীন অষ্টতলকীয় (octahedral) স্ফটিক জমবে।',
   'স্ফটিক পরিস্রাবণ করে ঠান্ডা পানি দিয়ে ধুয়ে শুকান ও ওজন করুন।'],
  obs:['বর্ণহীন, স্বচ্ছ অষ্টতলকীয় স্ফটিক পাওয়া যায়।','অ্যালামের দ্রবণ অম্লীয় (আর্দ্রবিশ্লেষণ)।'],
+ result:'বর্ণহীন অষ্টতলকীয় পটাশ অ্যালাম KAl(SO4)2·12H2O স্ফটিক পাওয়া গেল।',
  calc:{q:'0.010 mol পটাশ অ্যালাম (মোলার ভর 474 g/mol) এর ভর কত g?',a:4.74,unit:'g',tol:0.05,explain:'ভর = 0.010 × 474 = 4.74 g।'},
  prec:['দ্রবণ দ্রুত ঠান্ডা করলে ছোট ও অশুদ্ধ স্ফটিক হবে — ধীরে ঠান্ডা করুন।'],
  viva:[['অ্যালাম কী ধরনের লবণ?','দ্বৈত লবণ — সাধারণ সংকেত MAl(SO4)2·12H2O, যেখানে M একযোজী ধাতু (K+, Na+, NH4+)।'],
@@ -1205,6 +1517,7 @@ labPracticals.push(
   'মিশ্রণ ঠান্ডা জায়গায় রেখে দিন — গাঢ় বেগুনি স্ফটিক ধীরে জমবে।',
   'স্ফটিক পরিস্রাবণ করে সামান্য ঠান্ডা পানি দিয়ে ধুয়ে শুকান।'],
  obs:['রঙের পরিবর্তন: কমলা → সবুজ → বেগুনি স্ফটিক।','ক্রোম অ্যালামের স্ফটিক গাঢ় বেগুনি, দ্রবণ বেগুনি/সবুজাভ হতে পারে।'],
+ result:'গাঢ় বেগুনি ক্রোম অ্যালাম KCr(SO4)2·12H2O স্ফটিক পাওয়া গেল; রঙ বদলে Cr6+ → Cr3+ বিজারণ বোঝা গেল।',
  calc:{q:'0.020 mol ক্রোম অ্যালাম (মোলার ভর প্রায় 499 g/mol) এর ভর প্রায় কত g?',a:9.99,unit:'g',tol:0.2,explain:'ভর = 0.020 × 499 ≈ 9.98 g ≈ 10.0 g।'},
  prec:['K2Cr2O7 বিষাক্ত ও কার্সিনোজেনিক — গ্লাভস পরুন, ধুলো শ্বাসে নেবেন না, বর্জ্য আলাদা পাত্রে ফেলুন।','ইথানল দাহ্য এবং বিক্রিয়ায় তাপ বের হয় — শিখা থেকে দূরে, বরফ-বাথে ধীরে যোগ করুন।'],
  viva:[['ইথানলের ভূমিকা কী?','বিজারক — Cr6+ কে Cr3+-এ বিজারিত করে, নিজে অ্যাসিটালডিহাইড/অ্যাসিটিক অ্যাসিডে জারিত হয়।'],
@@ -1219,6 +1532,7 @@ labPracticals.push(
   'ভর স্থির না হওয়া পর্যন্ত (প্রায় 30 মিনিট) গরম করে ঠান্ডা করুন ও ওজন করুন।',
   'উৎপাদে লঘু HCl দিলে বুদবুদ (CO2) ওঠে — কার্বনেট উপস্থিত। ভর কমা থেকে হিসাব মিলিয়ে দেখুন।'],
  obs:['গরম করলে গ্যাস বের হয়, সাদা গুঁড়া (Na2CO3) থেকে যায়।','ভর প্রায় 8.4 g থেকে 5.3 g-এ নেমে আসে।'],
+ result:'NaHCO3 তাপে বিয়োজিত হয়ে Na2CO3 দিল; ভর কমা তাত্ত্বিক হিসাবের সঙ্গে মিলল।',
  calc:{q:'8.4 g NaHCO3 (মোলার ভর 84) সম্পূর্ণ বিয়োজিত হলে কত g Na2CO3 (মোলার ভর 106) পাওয়া যাবে? (2NaHCO3 -> Na2CO3 + H2O + CO2)',a:5.3,unit:'g',tol:0.1,explain:'2 × 84 = 168 g NaHCO3 থেকে 106 g Na2CO3। 8.4 g থেকে 106 × 8.4 / 168 = 5.3 g।'},
  prec:['গরম ক্রুসিবল চিমটা দিয়ে ধরুন, ঠান্ডা না হলে ওজন করবেন না।'],
  viva:[['শিল্পে Na2CO3 কীভাবে তৈরি হয়?','সলভে (অ্যামোনিয়া-সোডা) পদ্ধতিতে — NaCl দ্রবণে NH3 ও CO2 দিয়ে NaHCO3 অধঃক্ষিপ্ত করে তাপে বিয়োজিত করা হয়।'],
@@ -1235,6 +1549,7 @@ labPracticals.push(
   'ষড়ভুজীয় (hexagonal): a = b ≠ c, কোণ 90°, 90°, 120° — যেমন বরফ, ZnO। রম্বোহেড্রাল (trigonal): a = b = c, সব কোণ সমান কিন্তু 90° নয় — যেমন ক্যালসাইট CaCO3।',
   'প্রতিটি নমুনা কোন পদ্ধতির, যুক্তিসহ ছকে লিখুন।'],
  obs:['NaCl: ঘনক আকৃতি।','CuSO4·5H2O: তির্যক (মনোক্লিনিক) স্ফটিক।','K2Cr2O7: ট্রাইক্লিনিক কমলা স্ফটিক।'],
+ result:'সাতটি স্ফটিক পদ্ধতি অক্ষের দৈর্ঘ্য ও কোণ দিয়ে আলাদা করা গেল; নমুনাগুলো শ্রেণিবদ্ধ হলো।',
  calc:{q:'স্ফটিক পদ্ধতি মোট কয়টি?',a:7,unit:'টি',tol:0,explain:'ঘনকীয়, চতুর্ভুজীয়, অর্থোরম্বিক, মনোক্লিনিক, ট্রাইক্লিনিক, ষড়ভুজীয় ও রম্বোহেড্রাল — মোট ৭টি।'},
  prec:['K2Cr2O7 স্ফটিক বিষাক্ত — হাতে ধরার পর হাত ধুয়ে নিন।','স্ফটিক ভাঙবেন না; আতশ কাচ দিয়ে দেখুন।'],
  viva:[['একক কোষ (unit cell) কী?','স্ফটিক জালিকার ক্ষুদ্রতম পুনরাবৃত্ত একক, যা সবদিকে পুনরাবৃত্ত হলে পুরো স্ফটিক গঠিত হয়।'],
@@ -1250,6 +1565,7 @@ labPracticals.push(
   'NO2 (বাদামি) ⇌ N2O4 (বর্ণহীন) নলটি বরফ-পানিতে রাখুন — রঙ হালকা হবে; গরম পানিতে রাখুন — রঙ গাঢ় বাদামি হবে।',
   'প্রতিটি পরিবর্তন লা শাতালিয়ের নীতি দিয়ে ব্যাখ্যা করে খাতায় লিখুন।'],
  obs:['বিক্রিয়ক বাড়ালে উৎপাদের দিকে সাম্য সরে, লাল রঙ গাঢ় হয়।','ঠান্ডায় NO2 মিশ্রণ হালকা (N2O4 বেশি), গরমে গাঢ় বাদামি (NO2 বেশি)।'],
+ result:'ঘনমাত্রা ও তাপমাত্রা বদলালে সাম্য কোন দিকে সরে, রঙ বদলে তা দেখা গেল এবং লা শাতালিয়ের নীতি দিয়ে ব্যাখ্যা হলো।',
  calc:{q:'সাম্যাবস্থায় [উৎপাদ] = 0.40 mol/L এবং [বিক্রিয়ক] = 0.10 mol/L হলে সরল বিক্রিয়া A ⇌ B এর Kc কত?',a:4,unit:'(এককহীন)',tol:0.05,explain:'Kc = [B]/[A] = 0.40 / 0.10 = 4.0।'},
  prec:['NO2 বিষাক্ত গ্যাস — সিল করা নল খুলবেন না, শিক্ষকের তত্ত্বাবধানে দেখুন।','FeCl3 ত্বকে দাগ ফেলে — সাবধানে ব্যবহার করুন।'],
  viva:[['লা শাতালিয়ের নীতি কী?','সাম্যাবস্থায় বাইরে থেকে শর্ত বদলালে পদ্ধতি সেই পরিবর্তনকে প্রশমিত করার দিকে সরে যায়।'],
@@ -1265,6 +1581,7 @@ labPracticals.push(
   'ΔT = T2 − T1 বের করুন। মোট ভর প্রায় 100 g ধরে q = mcΔT (c = 4.18 J/g°C) হিসাব করুন।',
   'মোল সংখ্যা (0.050 mol পানি তৈরি) দিয়ে ভাগ করে প্রতি মোলে প্রশমন তাপ (kJ/mol) বের করুন; সাহিত্য মান −57.3 kJ/mol-এর সঙ্গে তুলনা করুন।'],
  obs:['মিশ্রণের তাপমাত্রা প্রায় 6–7°C বেড়ে যায়।','শক্তিশালী অম্ল-ক্ষারের প্রশমন তাপ প্রায় −57 kJ/mol।'],
+ result:'প্রশমন তাপের পরীক্ষামূলক মান পাওয়া গেল এবং সাহিত্য মান −57.3 kJ/mol-এর সঙ্গে তুলনা হলো।',
  calc:{q:'100 g দ্রবণের তাপমাত্রা 5.0°C বাড়লে শোষিত তাপ q = mcΔT কত J? (c = 4.18 J/g°C)',a:2090,unit:'J',tol:10,explain:'q = 100 × 4.18 × 5.0 = 2090 J = 2.09 kJ।'},
  prec:['থার্মোমিটার দিয়ে নাড়বেন না — ভেঙে যেতে পারে।','ঢাকনা ব্যবহার করুন, নইলে তাপ বেরিয়ে গিয়ে মান কম আসবে।'],
  viva:[['দুর্বল অম্লের প্রশমন তাপ কম হয় কেন?','দুর্বল অম্লের আয়নীকরণে কিছু তাপ ব্যয় হয়, তাই মোট নির্গত তাপ কম।'],
@@ -1280,12 +1597,163 @@ labPracticals.push(
   'ফেনল: FeCl3 দ্রবণ দিলে বেগুনি রঙ হয়।',
   'প্রতিটি পরীক্ষার পর্যবেক্ষণ ও মূলকের নাম ছকে লিখুন; অজ্ঞাত নমুনা দিয়ে নিজে যাচাই করুন।'],
  obs:['–COOH: NaHCO3-এ CO2 বুদবুদ।','অ্যালডিহাইড: বেনেডিক্টে ইট-লাল অধঃক্ষেপ।','ফেনল: FeCl3-এ বেগুনি রঙ।'],
+ result:'বৈশিষ্ট্যপূর্ণ পরীক্ষায় –COOH, অ্যালকোহল, অ্যালডিহাইড ও ফেনল আলাদা করা গেল।',
  calc:{q:'ইথানলের (C2H6O) মোলার ভর কত g/mol? (C=12, H=1, O=16)',a:46,unit:'g/mol',tol:0.5,explain:'2×12 + 6×1 + 16 = 46 g/mol।'},
  prec:['সোডিয়াম পানির সঙ্গে বিস্ফোরকভাবে বিক্রিয়া করে — শুধু শিক্ষকের তত্ত্বাবধানে, শুকনো যন্ত্রে।','ফেনল ত্বক পোড়ায় — গ্লাভস পরুন। বেনেডিক্ট পরীক্ষা সরাসরি শিখায় নয়, পানির বাথে গরম করুন।'],
  viva:[['ফেনল NaHCO3-এর সঙ্গে বুদবুদ দেয় না কেন?','ফেনল কার্বনিক অ্যাসিডের চেয়েও দুর্বল অম্ল, তাই বাইকার্বনেট থেকে CO2 সরাতে পারে না।'],
   ['বেনেডিক্ট পরীক্ষায় ইট-লাল অধঃক্ষেপটি কী?','Cu2O (কিউপ্রাস অক্সাইড) — Cu2+ বিজারিত হয়ে তৈরি হয়।'],
   ['অ্যালডিহাইড ও কিটোন আলাদা করবেন কীভাবে?','টলেন/বেনেডিক্ট পরীক্ষা অ্যালডিহাইড দেয়, সাধারণ কিটোন দেয় না।']]}
 );
+
+/* ক্যাটালগের বাকি অংশ: আগে থেকে তৈরি সিমুলেটর/ল্যাব অংশের লিংক।
+   ধাপে-ধাপে প্র্যাকটিক্যাল (15টি, পটাশ ও ক্রোম অ্যালাম আলাদা) + লিংক (11টি) = 26টি। */
+var labSimLinks=[
+  ['🧪','টাইট্রেশন সিমুলেটর','ফোঁটা ফোঁটা NaOH, নির্দেশকের রঙ, লাইভ pH বক্ররেখা ও অজ্ঞাত HCl ঘনমাত্রা','lab','titration'],
+  ['⚗️','বিকারক মেশানো','30টি বিকারকের 435টি জোড়ার পর্যবেক্ষণ ও সমীকরণ','lab','mixing'],
+  ['🔍','অজ্ঞাত লবণ শনাক্তকরণ','পরীক্ষা বেছে অজ্ঞাত লবণ শনাক্ত করুন, স্কোরসহ','lab','unknown'],
+  ['🧮','দ্রবণ ক্যালকুলেটর','লঘুকরণ, প্রয়োজনীয় ভর, মোলার ভর ও শতকরা ঘনমাত্রা','lab','calc'],
+  ['📓','ল্যাব নোটবুক','পর্যবেক্ষণ লিখে রাখুন (localStorage), রপ্তানিসহ','lab','notebook'],
+  ['📈','pH ও বাফার সিমুলেটর','পানি বনাম অ্যাসিটেট বাফারে অম্ল/ক্ষার যোগের গ্রাফ','sim','ph'],
+  ['🎈','গ্যাসের সূত্র সিমুলেটর','কণার অ্যানিমেশন ও বয়েল/চার্লস/গে-লুসাক গ্রাফ','sim','gas'],
+  ['🔋','ড্যানিয়েল কোষ','নের্নস্ট সমীকরণ, ইলেকট্রন প্রবাহ ও লবণ সেতু','sim','cell'],
+  ['🧬','অণু ল্যাব ও VSEPR','16টি অণুর 3D মডেল ও VSEPR আকৃতি নির্মাতা','sim','mol'],
+  ['💎','স্ফটিক গঠন','NaCl, হীরা ও গ্রাফাইটের 3D জালি','sim','crystal'],
+  ['⚖️','সমীকরণ ব্যালান্সার','সাধারণ ও আয়নিক সমীকরণ ব্যালান্স ও অনুশীলন মোড','sim','balance']
+];
+function labOpenLink(kind,target){
+  if(kind==='lab'){labShowSection(target);window.scrollTo(0,0);return;}
+  function go(){
+    if(typeof simState!=='undefined')simState.tab=target;
+    if(typeof showSims==='function')showSims();
+  }
+  if(typeof showSims==='function'){go();return;}
+  /* sims.js অলসভাবে (lazy) লোড হয় — ক্যাটালগ থেকে সরাসরি গেলে আগে লোড করুন */
+  if(typeof loadScript==='function'){
+    loadScript('sims.js').then(go).catch(function(){
+      var box=labEl('labContent');
+      if(box)box.innerHTML='<div class="lab-card"><p>সিমুলেটর লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
+        '<button class="lab-btn" onclick="labRenderSection()">ক্যাটালগে ফিরুন</button></div>';
+    });
+  }
+}
+
+/* অম্লীয়/ক্ষারীয় মূলক প্র্যাকটিক্যালে বদলানো যায় এমন অজ্ঞাত নমুনা */
+var labRadicalData={
+  acidic:{
+    label:'অম্লীয় মূলক (অ্যানায়ন)',
+    tests:[['hcl','লঘু HCl'],['agno3','AgNO3 (HNO3 দিয়ে অম্লীয় করে)'],['bacl2','BaCl2 (HCl দিয়ে অম্লীয় করে)'],['ring','বলয় পরীক্ষা (FeSO4 + গাঢ় H2SO4)']],
+    options:[
+      {id:'co3',formula:'CO3^2-',name:'কার্বনেট',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{hcl:'বুদবুদসহ গ্যাস; গ্যাস চুনের পানিকে ঘোলা করে (CO2)।',agno3:'হলদে-সাদা অধঃক্ষেপ, অম্লে বুদবুদসহ দ্রবীভূত হয়।',bacl2:'সাদা অধঃক্ষেপ, কিন্তু অম্লীয় দ্রবণে দ্রবীভূত হয়ে যায় (BaCO3)।',ring:'বাদামি বলয় হয় না।'}},
+      {id:'cl',formula:'Cl-',name:'ক্লোরাইড',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{hcl:'কোনো বুদবুদ বা অধঃক্ষেপ হয় না।',agno3:'সাদা দইয়ের মতো অধঃক্ষেপ (AgCl); NH4OH-এ দ্রবীভূত হয়।',bacl2:'কোনো অধঃক্ষেপ হয় না।',ring:'বাদামি বলয় হয় না।'}},
+      {id:'so4',formula:'SO4^2-',name:'সালফেট',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{hcl:'কোনো বুদবুদ বা অধঃক্ষেপ হয় না।',agno3:'সামান্য সাদা ঘোলাটে ভাব (Ag2SO4)।',bacl2:'সাদা অধঃক্ষেপ (BaSO4), অম্লেও অদ্রবণীয়।',ring:'বাদামি বলয় হয় না।'}},
+      {id:'no3',formula:'NO3-',name:'নাইট্রেট',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{hcl:'কোনো বুদবুদ বা অধঃক্ষেপ হয় না।',agno3:'কোনো অধঃক্ষেপ হয় না।',bacl2:'কোনো অধঃক্ষেপ হয় না।',ring:'সংযোগস্থলে বাদামি বলয় হয় ([Fe(NO)]SO4)।'}}
+    ]
+  },
+  basic:{
+    label:'ক্ষারীয় মূলক (ক্যাটায়ন)',
+    tests:[['naoh','NaOH (অতিরিক্তসহ, গরম)'],['nh4oh','NH4OH (অতিরিক্তসহ)'],['flame','শিখা পরীক্ষা'],['confirm','নিশ্চিতকরণ (KSCN / K4[Fe(CN)6])']],
+    options:[
+      {id:'nh4',formula:'NH4+',name:'অ্যামোনিয়াম',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{naoh:'গরম করলে ঝাঁঝালো NH3 গ্যাস; ভেজা লাল লিটমাস নীল হয়।',nh4oh:'কোনো অধঃক্ষেপ হয় না।',flame:'বিশেষ শিখার রঙ নেই।',confirm:'বিশেষ রঙ/অধঃক্ষেপ হয় না।'}},
+      {id:'cu',formula:'Cu2+',name:'কপার(II)',look:'নীল দ্রবণ',
+       obs:{naoh:'হালকা নীল অধঃক্ষেপ Cu(OH)2; অতিরিক্ত NaOH-এ দ্রবীভূত হয় না।',nh4oh:'প্রথমে হালকা নীল অধঃক্ষেপ, অতিরিক্তে গাঢ় নীল দ্রবণ।',flame:'সবুজ/নীলাভ-সবুজ শিখা।',confirm:'K4[Fe(CN)6]-এ চকলেট-বাদামি অধঃক্ষেপ।'}},
+      {id:'fe',formula:'Fe3+',name:'আয়রন(III)',look:'হলদে-বাদামি দ্রবণ',
+       obs:{naoh:'লালচে-বাদামি অধঃক্ষেপ Fe(OH)3; অতিরিক্তে দ্রবীভূত হয় না।',nh4oh:'লালচে-বাদামি অধঃক্ষেপ; অতিরিক্তেও দ্রবীভূত হয় না।',flame:'বিশেষ শিখার রঙ নেই।',confirm:'KSCN-এ রক্ত-লাল রঙ; K4[Fe(CN)6]-এ প্রুশিয়ান ব্লু।'}},
+      {id:'zn',formula:'Zn2+',name:'জিংক',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{naoh:'সাদা অধঃক্ষেপ Zn(OH)2; অতিরিক্ত NaOH-এ দ্রবীভূত হয়।',nh4oh:'সাদা অধঃক্ষেপ; অতিরিক্ত NH4OH-এও দ্রবীভূত হয়।',flame:'বিশেষ শিখার রঙ নেই।',confirm:'K4[Fe(CN)6]-এ সাদা অধঃক্ষেপ।'}},
+      {id:'ca',formula:'Ca2+',name:'ক্যালসিয়াম',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{naoh:'সাদা ঘোলাটে অধঃক্ষেপ Ca(OH)2 (সামান্য দ্রবণীয়)।',nh4oh:'কোনো অধঃক্ষেপ হয় না।',flame:'ইট-লাল শিখা।',confirm:'বিশেষ রঙ/অধঃক্ষেপ হয় না।'}},
+      {id:'pb',formula:'Pb2+',name:'লেড(II)',look:'সাদা লবণের বর্ণহীন দ্রবণ',
+       obs:{naoh:'সাদা অধঃক্ষেপ Pb(OH)2; অতিরিক্ত NaOH-এ দ্রবীভূত হয়।',nh4oh:'সাদা অধঃক্ষেপ; অতিরিক্ত NH4OH-এ দ্রবীভূত হয় না।',flame:'ফ্যাকাশে নীলাভ-ধূসর শিখা।',confirm:'K4[Fe(CN)6]-এ সাদা অধঃক্ষেপ; KI দিলে হলুদ PbI2 হতো।'}}
+    ]
+  }
+};
+function labRadicalKind(pracId){
+  return pracId==='acidic-radical'?'acidic':(pracId==='basic-radical'?'basic':null);
+}
+function labRadicalFresh(kind){
+  var prev=labState.prac.radical;
+  var opts=labRadicalData[kind].options;
+  var idx;
+  do{idx=Math.floor(Math.random()*opts.length);}
+  while(prev&&prev.kind===kind&&opts.length>1&&idx===prev.idx);
+  return {kind:kind,idx:idx,used:[],log:[],wrong:[],solved:false,revealed:false,feedback:'',feedbackClass:''};
+}
+function labRadicalPanel(p){
+  var kind=labRadicalKind(p.id);
+  if(!kind)return '';
+  var r=labState.prac.radical;
+  if(!r||r.kind!==kind){r=labRadicalFresh(kind);labState.prac.radical=r;}
+  var data=labRadicalData[kind];
+  var sample=data.options[r.idx];
+  var html='<h4>🎲 নিজে চেষ্টা করুন: অজ্ঞাত নমুনা ('+labE(data.label)+')</h4>'+
+    '<div class="lab-result">নমুনা: <b>'+labE(sample.look)+'</b>। পরীক্ষা বেছে পর্যবেক্ষণ দেখুন, তারপর মূলকটি অনুমান করুন। "নতুন অজ্ঞাত নমুনা" চাপলে নমুনা বদলে যাবে।</div>'+
+    '<div class="lab-row">'+data.tests.map(function(test){
+      var done=r.used.indexOf(test[0])>=0;
+      var locked=done||r.solved||r.revealed;
+      return '<button class="lab-btn2'+(done?' lab-active':'')+'" onclick="labRadicalTest(\''+test[0]+'\')"'+(locked?' disabled style="opacity:.55"':'')+'>'+(done?'✓ ':'')+labE(test[1])+'</button>';
+    }).join('')+'</div>';
+  if(r.log.length){
+    html+=r.log.map(function(e){
+      return '<div class="lab-result"><b>'+labE(e.test)+':</b> '+labE(e.obs)+'</div>';
+    }).join('');
+  }
+  html+='<div class="lab-guess-grid">'+data.options.map(function(o){
+      var eliminated=r.wrong.indexOf(o.id)>=0;
+      var locked=eliminated||r.solved||r.revealed;
+      return '<button class="lab-btn2" onclick="labRadicalGuess(\''+o.id+'\')"'+(locked?' disabled style="opacity:.5"':'')+'>'+(eliminated?'✗ ':'')+labE(o.formula)+'<br><small>'+labE(o.name)+'</small></button>';
+    }).join('')+'</div>';
+  if(r.feedback)html+='<div class="lab-result '+labE(r.feedbackClass)+'">'+labE(r.feedback)+'</div>';
+  html+='<div class="lab-row"><button class="lab-btn" onclick="labRadicalNew()">🎲 নতুন অজ্ঞাত নমুনা</button>'+
+    (!r.solved&&!r.revealed?'<button class="lab-btn2" onclick="labRadicalReveal()">হাল ছাড়লাম, উত্তর দেখুন</button>':'')+'</div>';
+  return html;
+}
+function labRadicalTest(testId){
+  var r=labState.prac.radical;
+  if(!r||r.solved||r.revealed||r.used.indexOf(testId)>=0)return;
+  var data=labRadicalData[r.kind];
+  var sample=data.options[r.idx];
+  var testName=testId;
+  data.tests.forEach(function(test){if(test[0]===testId)testName=test[1];});
+  r.used.push(testId);
+  r.log.push({test:testName,obs:sample.obs[testId]||'কোনো পর্যবেক্ষণ নথিভুক্ত নেই।'});
+  labRenderSection();
+}
+function labRadicalGuess(optionId){
+  var r=labState.prac.radical;
+  if(!r||r.solved||r.revealed||r.wrong.indexOf(optionId)>=0)return;
+  var data=labRadicalData[r.kind];
+  var sample=data.options[r.idx];
+  if(optionId===sample.id){
+    r.solved=true;
+    r.feedback='🎉 সঠিক! মূলকটি '+sample.formula+' ('+sample.name+')। '+r.used.length+'টি পরীক্ষা ও '+r.wrong.length+'টি ভুল অনুমানের পর শনাক্ত করেছেন।';
+    r.feedbackClass='lab-ok';
+  }else{
+    r.wrong.push(optionId);
+    r.feedback='❌ এটি নয়। পর্যবেক্ষণগুলো ছকের সঙ্গে আবার মিলিয়ে আরেকটি পরীক্ষা করুন।';
+    r.feedbackClass='lab-err';
+  }
+  labRenderSection();
+}
+function labRadicalReveal(){
+  var r=labState.prac.radical;
+  if(!r)return;
+  var sample=labRadicalData[r.kind].options[r.idx];
+  r.revealed=true;
+  r.feedback='মূলকটি ছিল '+sample.formula+' ('+sample.name+')। পর্যবেক্ষণগুলো কেন এই সিদ্ধান্তে নিয়ে যায়, মিলিয়ে দেখুন।';
+  r.feedbackClass='lab-warn';
+  labRenderSection();
+}
+function labRadicalNew(){
+  var r=labState.prac.radical;
+  if(!r)return;
+  labState.prac.radical=labRadicalFresh(r.kind);
+  labRenderSection();
+}
 
 function labPracDoneMap(){
   var v=labStoreGet('nucs_labdone',{});
@@ -1308,17 +1776,25 @@ function labRenderCatalogue(box){
   var done=labPracDoneMap();
   var doneCount=labPracticals.filter(function(p){return done[p.id];}).length;
   var pct=Math.round(doneCount/labPracticals.length*100);
-  box.innerHTML='<div class="lab-card"><h3>📚 সিমুলেশন ল্যাব ক্যাটালগ — প্রথম বর্ষের প্র্যাকটিক্যাল</h3>'+
-    '<p>প্রতিটি প্র্যাকটিক্যালে উদ্দেশ্য, যন্ত্রপাতি, ধাপে ধাপে নির্দেশনা, পর্যবেক্ষণ, হিসাবের প্রশ্ন, সতর্কতা ও ভাইভা প্রশ্ন আছে। শেষ করে "সম্পন্ন" চিহ্নিত করুন — অগ্রগতি এই ব্রাউজারে সংরক্ষিত থাকে।</p>'+
-    '<p><span class="lab-badge lab-done">সম্পন্ন: '+doneCount+' / '+labPracticals.length+' ('+pct+'%)</span></p>'+
+  box.innerHTML='<div class="lab-card"><h3>📚 সিমুলেশন ল্যাব ক্যাটালগ — প্রথম বর্ষের '+(labPracticals.length+labSimLinks.length)+'টি প্র্যাকটিক্যাল ও সিমুলেশন</h3>'+
+    '<p>'+labPracticals.length+'টি ধাপে-ধাপে গাইডেড প্র্যাকটিক্যাল (উদ্দেশ্য, যন্ত্রপাতি, ধাপ, পর্যবেক্ষণ, হিসাবের প্রশ্ন, ফলাফল, সতর্কতা ও ভাইভা) এবং '+labSimLinks.length+'টি ইন্টার‌অ্যাক্টিভ সিমুলেটরের লিংক। গাইডেড প্র্যাকটিক্যাল শেষ করে "সম্পন্ন" চিহ্নিত করুন — অগ্রগতি এই ব্রাউজারে সংরক্ষিত থাকে।</p>'+
+    '<p><span class="lab-badge lab-done">গাইডেড সম্পন্ন: '+doneCount+' / '+labPracticals.length+' ('+pct+'%)</span></p>'+
     '<div class="lab-progress"><div class="lab-progress-fill" style="width:'+pct+'%"></div></div>'+
     '</div>'+
+    '<h3 style="color:#4c1d95">ধাপে-ধাপে গাইডেড প্র্যাকটিক্যাল ('+labPracticals.length+'টি)</h3>'+
     '<div class="lab-grid">'+labPracticals.map(function(p,i){
-      return '<div class="lab-prac-card" onclick="labPracOpen(\''+p.id+'\')">'+
+      return '<div class="lab-prac-card" role="button" tabindex="0" onclick="labPracOpen(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();labPracOpen(\''+p.id+'\')}">'+
         '<span class="lab-badge">'+labE(p.cat)+'</span>'+
         (done[p.id]?'<span class="lab-badge lab-done">✓ সম্পন্ন</span>':'')+
         '<h3>'+(i+1)+'. '+labE(p.title)+'</h3>'+
         '<div class="lab-small">'+labE(p.aim)+'</div></div>';
+    }).join('')+'</div>'+
+    '<h3 style="color:#4c1d95;margin-top:22px">ইন্টার‌অ্যাক্টিভ সিমুলেটর ('+labSimLinks.length+'টি)</h3>'+
+    '<div class="lab-grid">'+labSimLinks.map(function(l,i){
+      return '<div class="lab-prac-card" role="button" tabindex="0" onclick="labOpenLink(\''+l[3]+'\',\''+l[4]+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();labOpenLink(\''+l[3]+'\',\''+l[4]+'\')}">'+
+        '<span class="lab-badge">সিমুলেটর</span>'+
+        '<h3>'+(labPracticals.length+i+1)+'. '+labE(l[0]+' '+l[1])+'</h3>'+
+        '<div class="lab-small">'+labE(l[2])+'</div></div>';
     }).join('')+'</div>';
 }
 function labPracOpen(id){
@@ -1350,7 +1826,12 @@ function labPracCheck(id){
   }else if(Math.abs(val-p.calc.a)<=p.calc.tol){
     labState.prac.calcMsg[id]={cls:'lab-ok',msg:'🎉 সঠিক! উত্তর '+labNum(p.calc.a,2)+' '+p.calc.unit+'। '+p.calc.explain};
   }else{
-    labState.prac.calcMsg[id]={cls:'lab-err',msg:'❌ মেলেনি। ইঙ্গিত: '+p.calc.explain+' আবার হিসাব করে দেখুন।'};
+    labState.prac.calcTries[id]=(labState.prac.calcTries[id]||0)+1;
+    if(labState.prac.calcTries[id]>=2){
+      labState.prac.calcMsg[id]={cls:'lab-err',msg:'❌ মেলেনি। সমাধান: '+p.calc.explain+' উত্তরটি নিজে আবার হিসাব করে মিলিয়ে নিন।'};
+    }else{
+      labState.prac.calcMsg[id]={cls:'lab-err',msg:'❌ মেলেনি। একক ও সূত্রটি আবার যাচাই করে আরেকবার চেষ্টা করুন — দ্বিতীয়বার ভুল হলে পুরো সমাধান দেখানো হবে।'};
+    }
   }
   labRenderSection();
 }
@@ -1384,7 +1865,9 @@ function labRenderPractical(box,p){
     '</div>'+
     '<details class="lab-details"><summary>সব ধাপ একসঙ্গে দেখুন</summary><ol class="lab-list">'+
       p.steps.map(function(s){return '<li>'+labE(s)+'</li>';}).join('')+'</ol></details>'+
+    labRadicalPanel(p)+
     '<h4>👀 প্রত্যাশিত পর্যবেক্ষণ</h4><ul class="lab-list">'+p.obs.map(function(x){return '<li>'+labE(x)+'</li>';}).join('')+'</ul>'+
+    (p.result?'<h4>🏁 ফলাফল</h4><div class="lab-result lab-ok">'+labE(p.result)+'</div>':'')+
     '<h4>🧮 হিসাবের প্রশ্ন</h4><p>'+labE(p.calc.q)+'</p>'+
     '<div class="lab-row"><input class="lab-input" id="labPracCalcInput" type="number" step="any" placeholder="আপনার উত্তর" value="'+labE(calcVal)+'">'+
     '<span class="lab-label">'+labE(p.calc.unit)+'</span>'+

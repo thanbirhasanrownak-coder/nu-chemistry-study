@@ -11,7 +11,9 @@ var simState = {
   molRot: { rx: -0.35, ry: 0.55 },
   vseprRot: { rx: -0.35, ry: 0.55 },
   crystal: 'nacl',
-  crystalRot: { rx: -0.45, ry: 0.6 }
+  crystalRot: { rx: -0.45, ry: 0.6 },
+  gasSolve: 'P',
+  gasVals: { P: 1, V: 24.5, n: 1, T: 298 }
 };
 var simGasRaf = 0;
 var simGasParticles = [];
@@ -81,7 +83,8 @@ function simRenderShell(scroll) {
     ['gas', 'গ্যাসের সূত্র'],
     ['cell', 'ড্যানিয়েল কোষ'],
     ['mol', 'অণু ল্যাব ও VSEPR'],
-    ['crystal', 'স্ফটিক গঠন']
+    ['crystal', 'স্ফটিক গঠন'],
+    ['balance', 'সমীকরণ ব্যালান্সার']
   ];
   app.innerHTML = simCss +
     '<div class="sim-wrap"><h2>ইন্টার‌অ্যাক্টিভ সিমুলেটর</h2>' +
@@ -107,6 +110,7 @@ function simRenderPanel() {
   else if (simState.tab === 'cell') simRenderCell(panel);
   else if (simState.tab === 'mol') simRenderMol(panel);
   else if (simState.tab === 'crystal') simRenderCrystal(panel);
+  else if (simState.tab === 'balance') simRenderBalance(panel);
   else simRenderPh(panel);
 }
 
@@ -122,8 +126,8 @@ function simFont(size, bold) {
 function simDrawAxes(ctx, x0, y0, x1, y1, xLabel, yLabel) {
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
-  ctx.fillStyle = '#334155'; ctx.font = simFont(19, true);
-  ctx.textAlign = 'center'; ctx.fillText(xLabel, (x0 + x1) / 2, y1 + 34);
+  ctx.fillStyle = '#334155'; ctx.font = simFont(20, true);
+  ctx.textAlign = 'center'; ctx.fillText(xLabel, (x0 + x1) / 2, y1 + 52);
   ctx.save(); ctx.translate(24, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
   ctx.fillText(yLabel, 0, 0); ctx.restore();
 }
@@ -205,7 +209,7 @@ function simPhDraw(type, mmol, conc, v) {
   var ctx = s.ctx, W = s.w, H = s.h;
   var x0 = 70, x1 = W - 30, y0 = 30, y1 = H - 60;
   ctx.clearRect(0, 0, W, H);
-  ctx.font = simFont(16); ctx.textAlign = 'right';
+  ctx.font = simFont(17); ctx.textAlign = 'right';
   for (var ph = 0; ph <= 14; ph += 2) {
     var y = y1 - (ph / 14) * (y1 - y0);
     ctx.strokeStyle = ph === 7 ? '#f59e0b' : '#e2e8f0'; ctx.lineWidth = ph === 7 ? 2 : 1;
@@ -240,9 +244,12 @@ function simPhDraw(type, mmol, conc, v) {
     ctx.fillStyle = pair[1]; ctx.beginPath(); ctx.arc(cx, py, 7, 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
   });
-  ctx.font = simFont(18, true); ctx.textAlign = 'left';
-  ctx.fillStyle = '#dc2626'; ctx.fillText('— বিশুদ্ধ পানি', x0 + 14, y0 + 24);
-  ctx.fillStyle = '#2563eb'; ctx.fillText('— অ্যাসিটেট বাফার', x0 + 14, y0 + 50);
+  ctx.font = simFont(19, true); ctx.textAlign = 'left';
+  var legendY = type === 'acid' ? y0 + 24 : y1 - 52;
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillRect(x0 + 8, legendY - 20, 215, 58);
+  ctx.fillStyle = '#dc2626'; ctx.fillText('— বিশুদ্ধ পানি', x0 + 14, legendY);
+  ctx.fillStyle = '#2563eb'; ctx.fillText('— অ্যাসিটেট বাফার', x0 + 14, legendY + 26);
   ctx.fillStyle = '#b45309'; ctx.fillText('pH = 7', x1 - 70, y1 - (7 / 14) * (y1 - y0) - 8);
 }
 
@@ -257,10 +264,11 @@ var simGasDefs = [
 
 function simRenderGas(panel) {
   var sliders = simGasDefs.map(function (d) {
+    var cur = simState.gasVals[d[0]];
     return '<div class="sim-control"><label for="simGas' + d[0] + '">' + simEsc(d[1]) +
       ': <span class="sim-val" id="simGas' + d[0] + 'Val"></span></label>' +
       '<input type="range" id="simGas' + d[0] + '" min="' + d[2] + '" max="' + d[3] +
-      '" step="' + d[4] + '" value="' + d[5] + '" oninput="simGasUpdate()"></div>';
+      '" step="' + d[4] + '" value="' + simClamp(cur, d[2], d[3]) + '" oninput="simGasUpdate()"></div>';
   }).join('');
   panel.innerHTML =
     '<div class="sim-card"><h3>গ্যাসের সূত্র সিমুলেটর</h3>' +
@@ -269,11 +277,13 @@ function simRenderGas(panel) {
     '<div class="sim-grid">' +
     '<div class="sim-control"><label for="simGasSolve">কোনটি বের করবেন?</label>' +
     '<select id="simGasSolve" onchange="simGasUpdate()">' +
-    '<option value="P">চাপ P</option><option value="V">আয়তন V</option>' +
-    '<option value="n">মোল সংখ্যা n</option><option value="T">তাপমাত্রা T</option></select></div>' +
+    [['P','চাপ P'],['V','আয়তন V'],['n','মোল সংখ্যা n'],['T','তাপমাত্রা T']].map(function (o) {
+      return '<option value="' + o[0] + '"' + (simState.gasSolve === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('') + '</select></div>' +
     sliders + '</div>' +
     '<div class="sim-out" style="margin-top:12px"><small>ফলাফল</small>' +
-    '<div class="sim-big" id="simGasResult">—</div><small id="simGasCheck"></small></div>' +
+    '<div class="sim-big" id="simGasResult">—</div><small id="simGasCheck"></small>' +
+    '<div class="sim-hint" id="simGasRange"></div></div>' +
     '<h3 style="margin-top:20px">কণার ছবি (আয়তন, তাপমাত্রা ও মোল অনুযায়ী)</h3>' +
     '<canvas class="sim-canvas" id="simGasCanvas" width="720" height="320"></canvas>' +
     '<div class="sim-btns"><button type="button" id="simGasPause" onclick="simGasToggle()">⏸ অ্যানিমেশন থামান</button></div>' +
@@ -296,14 +306,23 @@ function simGasRead() {
   var solveEl = simEl('simGasSolve');
   if (!solveEl) return null;
   var v = { solve: solveEl.value };
+  var prevSolve = simState.gasSolve;
   simGasDefs.forEach(function (d) {
     var el = simEl('simGas' + d[0]);
-    v[d[0]] = el ? parseFloat(el.value) : d[5];
+    /* আগে হিসাব করা রাশির স্লাইডার সীমায় আটকে (clamp) থাকতে পারে;
+       সেটি আবার ইনপুট হলে স্লাইডারের নয়, সংরক্ষিত প্রকৃত মানটাই নিন। */
+    if (d[0] === prevSolve && d[0] !== v.solve) v[d[0]] = simState.gasVals[d[0]];
+    else {
+      var parsed = el ? parseFloat(el.value) : NaN;
+      v[d[0]] = isFinite(parsed) && parsed > 0 ? parsed : simState.gasVals[d[0]];
+    }
   });
   if (v.solve === 'P') v.P = v.n * simGasR * v.T / v.V;
   else if (v.solve === 'V') v.V = v.n * simGasR * v.T / v.P;
   else if (v.solve === 'n') v.n = v.P * v.V / (simGasR * v.T);
   else v.T = v.P * v.V / (v.n * simGasR);
+  simState.gasSolve = v.solve;
+  simState.gasVals = { P: v.P, V: v.V, n: v.n, T: v.T };
   return v;
 }
 
@@ -327,6 +346,14 @@ function simGasUpdate() {
   var res = simEl('simGasResult'), chk = simEl('simGasCheck');
   if (res) res.textContent = names[v.solve] + ' = ' + simFmt(v[v.solve], v.solve === 'T' ? 1 : 3) + ' ' + units[v.solve];
   if (chk) chk.textContent = 'যাচাই: PV = ' + simFmt(v.P * v.V) + ' L·atm · nRT = ' + simFmt(v.n * simGasR * v.T) + ' L·atm';
+  var rangeEl = simEl('simGasRange');
+  if (rangeEl) {
+    var def = null;
+    simGasDefs.forEach(function (d) { if (d[0] === v.solve) def = d; });
+    rangeEl.textContent = (def && (v[v.solve] < def[2] || v[v.solve] > def[3]))
+      ? 'নোট: হিসাব করা মানটি স্লাইডারের পরিসরের (' + def[2] + '–' + def[3] + ' ' + units[v.solve] + ') বাইরে — স্লাইডার প্রান্তে আটকে দেখালেও ফলাফলটি সঠিক।'
+      : '';
+  }
   simGasSyncParticles(v);
   simGasDrawGraph(v);
   if (!simState.gasRunning) simGasDrawParticles(v);
@@ -367,7 +394,7 @@ function simGasDrawGraph(v) {
     px = v.T; py = v.P;
     note = '<b>গে-লুসাকের সূত্র</b> (n ও V স্থির): P ∝ T। বন্ধ পাত্র গরম করলে কণাগুলো দেয়ালে জোরে ধাক্কা দেয়, তাই চাপ বাড়ে — এজন্যই গ্যাস সিলিন্ডার রোদে রাখা বিপজ্জনক।';
   }
-  ctx.font = simFont(15); ctx.fillStyle = '#475569';
+  ctx.font = simFont(16); ctx.fillStyle = '#475569';
   for (var i = 0; i <= 4; i++) {
     var gy = y1 - (i / 4) * (y1 - y0);
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
@@ -391,7 +418,7 @@ function simGasDrawGraph(v) {
   ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#991b1b'; ctx.font = simFont(17, true); ctx.textAlign = 'left';
-  ctx.fillText('বর্তমান অবস্থা', Math.min(cx + 12, W - 150), Math.max(cy - 10, 24));
+  ctx.fillText('বর্তমান অবস্থা', Math.max(x0 + 6, Math.min(cx + 12, W - 165)), Math.max(cy - 10, 24));
   var noteEl = simEl('simGasNote');
   if (noteEl) noteEl.innerHTML = note;
 }
@@ -676,7 +703,7 @@ function simAttachDrag(canvasId, rot, redraw) {
     h.lx = e.clientX; h.ly = e.clientY;
     h.redraw();
   });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
     c.addEventListener(ev, function () {
       var h = simDragHandlers[canvasId];
       if (h) h.dragging = false;
@@ -716,7 +743,7 @@ var simMolecules = [
     bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1]] },
   { f: 'NH₃', name: 'অ্যামোনিয়া', shape: 'ত্রিকোণীয় পিরামিড (trigonal pyramidal)', angle: '107°', hyb: 'sp³ (N)', polar: 'পোলার',
     note: 'N-এর ১টি নিঃসঙ্গ জোড় বন্ধনগুলোকে নিচে ঠেলে দেয়, তাই আকৃতি পিরামিডের মতো ও কোণ 109.5°-এর কম।',
-    atoms: [['N',0,0.25,0],['H',0.94,-0.35,0],['H',-0.47,-0.35,0.81],['H',-0.47,-0.35,-0.81]],
+    atoms: [['N',0,0.2,0],['H',0.93,-0.17,0],['H',-0.46,-0.17,0.8],['H',-0.46,-0.17,-0.8]],
     bonds: [[0,1,1],[0,2,1],[0,3,1]] },
   { f: 'BF₃', name: 'বোরন ট্রাইফ্লুরাইড', shape: 'সমতল ত্রিকোণীয় (trigonal planar)', angle: '120°', hyb: 'sp² (B)', polar: 'অপোলার (সামগ্রিক)',
     note: 'B-এর অষ্টক অপূর্ণ (মাত্র ৬টি ইলেকট্রন), তাই BF₃ ইলেকট্রন জোড় গ্রহণ করে — লুইস অম্ল।',
@@ -846,7 +873,7 @@ function simVseprInfo(bonded, lone) {
     '3,0': { shape: 'সমতল ত্রিকোণীয় (trigonal planar)', angle: '120°', hyb: 'sp²', eg: 'সমতল ত্রিকোণীয়',
       dirs: [[0,1,0],[-0.87,-0.5,0],[0.87,-0.5,0]], loneDirs: [], ex: 'BF₃, BCl₃, CO₃²⁻' },
     '3,1': { shape: 'ত্রিকোণীয় পিরামিড (trigonal pyramidal)', angle: 'প্রায় 107° (NH₃)', hyb: 'sp³', eg: 'চতুস্তলকীয়',
-      dirs: [[0.94,-0.33,0],[-0.47,-0.33,0.81],[-0.47,-0.33,-0.81]], loneDirs: [[0,1,0]], ex: 'NH₃, PCl₃' },
+      dirs: [[0.93,-0.37,0],[-0.46,-0.37,0.8],[-0.46,-0.37,-0.8]], loneDirs: [[0,1,0]], ex: 'NH₃, PCl₃' },
     '3,2': { shape: 'T-আকৃতি (T-shaped)', angle: 'প্রায় 90°', hyb: 'sp³d', eg: 'ত্রিকোণীয় দ্বি-পিরামিড',
       dirs: [[0,1,0],[0,-1,0],[1,0,0]], loneDirs: [[-0.5,0,0.87],[-0.5,0,-0.87]], ex: 'ClF₃' },
     '4,0': { shape: 'চতুস্তলকীয় (tetrahedral)', angle: '109.5°', hyb: 'sp³', eg: 'চতুস্তলকীয়',
@@ -871,6 +898,11 @@ function simVseprUpdate() {
   if (!cEl || !tEl || !bEl || !lEl) return;
   var central = (cEl.value || 'A').trim().slice(0, 3) || 'A';
   var terminal = (tEl.value || 'X').trim().slice(0, 3) || 'X';
+  var knownEls = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Zn Br I Xe A X'.split(' ');
+  var symbolNote = (knownEls.indexOf(central) < 0 || knownEls.indexOf(terminal) < 0)
+    ? '<div class="sim-note">সতর্কতা: "' + simEsc(central) + '" বা "' + simEsc(terminal) +
+      '" পরিচিত মৌলের প্রতীক নয় — ছবিটি সাধারণ AXE মডেল হিসেবে দেখুন। সঠিক প্রতীক যেমন C, N, O, S, Cl, F লিখুন।</div>'
+    : '';
   var bonded = parseInt(bEl.value, 10), lone = parseInt(lEl.value, 10);
   simEl('simVseprBondedVal').textContent = bonded + 'টি';
   simEl('simVseprLoneVal').textContent = lone + 'টি';
@@ -878,7 +910,7 @@ function simVseprUpdate() {
   var v = simVseprInfo(bonded, lone);
   if (!v) {
     simDraw3D('simVseprCanvas', [[central, 0, 0, 0]], [], simState.vseprRot, { centralIndex: 0 });
-    if (info) info.innerHTML = '<div class="sim-note">AX<sub>' + bonded + '</sub>E<sub>' + lone +
+    if (info) info.innerHTML = symbolNote + '<div class="sim-note">AX<sub>' + bonded + '</sub>E<sub>' + lone +
       '</sub> সংমিশ্রণটি সাধারণ পাঠ্যক্রমের আওতার বাইরে (স্টেরিক সংখ্যা ' + (bonded + lone) +
       ')। বন্ধন ২–৬ ও নিঃসঙ্গ জোড় এমনভাবে বেছে নিন যাতে মোট স্টেরিক সংখ্যা ২–৬ হয়।</div>';
     return;
@@ -892,7 +924,7 @@ function simVseprUpdate() {
   simDraw3D('simVseprCanvas', atoms, bonds, simState.vseprRot,
     { centralIndex: 0, loneDirs: v.loneDirs });
   if (info) {
-    info.innerHTML =
+    info.innerHTML = symbolNote +
       '<table class="sim-facts">' +
       '<tr><th>সংকেত (AXE)</th><td>' + simEsc(central) + simEsc(terminal) + '<sub>' + bonded + '</sub>' +
       (lone ? 'E<sub>' + lone + '</sub>' : '') + ' · স্টেরিক সংখ্যা ' + (bonded + lone) + '</td></tr>' +
@@ -917,7 +949,7 @@ function simCrystalData(type) {
     for (a = 0; a < atoms.length; a++) for (b = a + 1; b < atoms.length; b++) {
       if (Math.abs(dist(atoms[a], atoms[b]) - 1) < 0.01) bonds.push([a, b, 0]);
     }
-    return { atoms: atoms, bonds: bonds, atomScale: 0.95, facts: {
+    return { atoms: atoms, bonds: bonds, atomScale: 0.95, labels: true, facts: {
       name: 'NaCl — সোডিয়াম ক্লোরাইড (শিলা লবণ)',
       coord: '6 : 6 — প্রতিটি Na⁺-এর চারপাশে ৬টি Cl⁻, প্রতিটি Cl⁻-এর চারপাশে ৬টি Na⁺ (অষ্টতলকীয়)',
       bonding: 'আয়নিক বন্ধন; ড্যাশ রেখা = বিপরীত আধানের তড়িৎ আকর্ষণ (কোনো আলাদা অণু নেই)',
@@ -940,7 +972,7 @@ function simCrystalData(type) {
     for (a = 0; a < atoms.length; a++) for (b = a + 1; b < atoms.length; b++) {
       if (Math.abs(dist(atoms[a], atoms[b]) - 0.433 * 2.2) < 0.05) bonds.push([a, b, 1]);
     }
-    return { atoms: atoms, bonds: bonds, atomScale: 0.72, facts: {
+    return { atoms: atoms, bonds: bonds, atomScale: 0.72, labels: false, facts: {
       name: 'হীরা (Diamond) — কার্বনের জালি',
       coord: '4 — প্রতিটি C চতুস্তলকীয়ভাবে ৪টি C-এর সঙ্গে যুক্ত (sp³)',
       bonding: 'শক্তিশালী সমযোজী বন্ধনের ত্রিমাত্রিক জালি; সব যোজ্যতা ইলেকট্রন বন্ধনে আবদ্ধ',
@@ -966,7 +998,7 @@ function simCrystalData(type) {
       if (Math.abs(dist(atoms[a], atoms[b]) - bondLen) < 0.05) bonds.push([a, b, 1]);
     }
   });
-  return { atoms: atoms, bonds: bonds, atomScale: 0.62, facts: {
+  return { atoms: atoms, bonds: bonds, atomScale: 0.62, labels: false, facts: {
     name: 'গ্রাফাইট (Graphite) — কার্বনের স্তরযুক্ত জালি',
     coord: '3 — প্রতিটি C সমতলে ৩টি C-এর সঙ্গে যুক্ত (sp²); চতুর্থ ইলেকট্রন π-ব্যবস্থায় মুক্ত',
     bonding: 'স্তরের ভিতরে শক্তিশালী সমযোজী বন্ধন; স্তরগুলোর মাঝে দুর্বল ভ্যান ডার ওয়ালস বল',
@@ -1003,7 +1035,7 @@ function simCrystalDraw() {
   });
   var d = simCrystalData(simState.crystal);
   simDraw3D('simCrystalCanvas', d.atoms, d.bonds, simState.crystalRot,
-    { atomScale: d.atomScale });
+    { atomScale: d.atomScale, labels: d.labels });
   var info = simEl('simCrystalInfo');
   if (info) {
     info.innerHTML = '<h3>' + simEsc(d.facts.name) + '</h3>' +
@@ -1012,4 +1044,302 @@ function simCrystalDraw() {
       '<tr><th>বন্ধন</th><td>' + simEsc(d.facts.bonding) + '</td></tr>' +
       '<tr><th>ধর্ম</th><td>' + simEsc(d.facts.props) + '</td></tr></table>';
   }
+}
+
+/* ================= 6. Equation balancer (ordinary + ionic, practice) ================= */
+var simBalanceElements = ('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U').split(' ');
+var simBalanceState = { input: 'CH4 + O2 -> CO2 + H2O', out: '', practiceIdx: 0, score: 0, tries: 0, solved: false, revealed: false, feedback: '', feedbackClass: '', coeffInput: '' };
+var simBalancePractice = [
+  'H2 + O2 -> H2O',
+  'CH4 + O2 -> CO2 + H2O',
+  'Fe + O2 -> Fe2O3',
+  'CaCO3 + HCl -> CaCl2 + H2O + CO2',
+  'Al + HCl -> AlCl3 + H2',
+  'NH3 + O2 -> NO + H2O',
+  'C6H12O6 + O2 -> CO2 + H2O',
+  'Zn + Cu^2+ -> Zn^2+ + Cu',
+  'Cu + Ag^+ -> Cu^2+ + Ag',
+  'Ag^+ + Cl^- -> AgCl',
+  'H^+ + OH^- -> H2O',
+  'Fe^2+ + Cl2 -> Fe^3+ + Cl^-',
+  'MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O'
+];
+
+function simBalanceParseSpecies(raw) {
+  var s = String(raw || '').trim()
+    .replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4')
+    .replace(/⁻/g, '-').replace(/⁺/g, '+');
+  if (!s) return { error: 'খালি পদ আছে।' };
+  s = s.replace(/^\d+\s*/, ''); /* দেওয়া সহগ উপেক্ষা করে নতুন করে হিসাব */
+  if (/^e\^-?$/.test(s) || s === 'e-') return { formula: 'e^-', counts: {}, charge: -1 };
+  var charge = 0;
+  var cm = s.match(/\^(\d*)([+-])$/);
+  if (cm) {
+    charge = (cm[1] ? parseInt(cm[1], 10) : 1) * (cm[2] === '+' ? 1 : -1);
+    s = s.slice(0, s.length - cm[0].length);
+  }
+  if (!s) return { error: 'পদের সংকেত পাওয়া যায়নি।' };
+  var total = {};
+  var segments = s.split(/[·.]/);
+  for (var segI = 0; segI < segments.length; segI++) {
+    var seg = segments[segI], coef = 1, rest = seg;
+    var lm = seg.match(/^(\d+)([A-Z(\\[].*)$/);
+    if (lm && segI > 0) { coef = parseInt(lm[1], 10); rest = lm[2]; }
+    var i = 0;
+    var parseGroup = function (close) {
+      var local = {};
+      while (i < rest.length && rest[i] !== close) {
+        var ch = rest[i];
+        if (ch === '(' || ch === '[') {
+          i++;
+          var inner = parseGroup(ch === '(' ? ')' : ']');
+          if (inner.error) return inner;
+          if (rest[i] !== (ch === '(' ? ')' : ']')) return { error: '"' + raw + '"-এ বন্ধনী বন্ধ হয়নি।' };
+          i++;
+          var num = ''; while (i < rest.length && /\d/.test(rest[i])) num += rest[i++];
+          var mult = num ? parseInt(num, 10) : 1;
+          for (var k in inner) local[k] = (local[k] || 0) + inner[k] * mult;
+        } else if (/[A-Z]/.test(ch)) {
+          var el = ch; i++;
+          if (i < rest.length && /[a-z]/.test(rest[i])) el += rest[i++];
+          if (simBalanceElements.indexOf(el) < 0) return { error: '"' + el + '" পরিচিত মৌলের প্রতীক নয়।' };
+          var n = ''; while (i < rest.length && /\d/.test(rest[i])) n += rest[i++];
+          local[el] = (local[el] || 0) + (n ? parseInt(n, 10) : 1);
+        } else {
+          return { error: '"' + raw + '"-এ অপ্রত্যাশিত অক্ষর "' + ch + '"।' };
+        }
+      }
+      return local;
+    };
+    var part = parseGroup('');
+    if (part.error) return part;
+    if (i < rest.length) return { error: '"' + raw + '"-এর গঠন ঠিক নেই।' };
+    for (var el2 in part) total[el2] = (total[el2] || 0) + part[el2] * coef;
+  }
+  var display = s + (charge ? '^' + (Math.abs(charge) > 1 ? Math.abs(charge) : '') + (charge > 0 ? '+' : '-') : '');
+  return { formula: display, counts: total, charge: charge };
+}
+
+function simBalanceSplit(raw) {
+  var norm = String(raw || '').replace(/→|⇌|=>/g, '->').replace(/=/g, '->');
+  var sides = norm.split('->');
+  if (sides.length !== 2) return { error: 'সমীকরণে -> ব্যবহার করুন, যেমন CH4 + O2 -> CO2 + H2O' };
+  function species(side) {
+    /* আধান থাকলে (Cu^2+) পদ আলাদা করতে + এর দুই পাশে ফাঁকা জায়গা লাগবে */
+    var parts = /\^/.test(norm) ? side.split(/\s+\+\s+/) : side.split('+');
+    return parts.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  var left = species(sides[0]), right = species(sides[1]);
+  if (!left.length || !right.length) return { error: 'দুই পাশেই পদ থাকতে হবে।' };
+  return { left: left, right: right };
+}
+
+function simBalanceGcd(a, b) { return b ? simBalanceGcd(b, a % b) : a; }
+
+function simBalanceEquation(raw) {
+  var split = simBalanceSplit(raw);
+  if (split.error) return split;
+  var names = split.left.concat(split.right);
+  var parsed = [];
+  for (var i = 0; i < names.length; i++) {
+    var p = simBalanceParseSpecies(names[i]);
+    if (p.error) return p;
+    parsed.push(p);
+  }
+  var els = [];
+  parsed.forEach(function (p) {
+    Object.keys(p.counts).forEach(function (el) { if (els.indexOf(el) < 0) els.push(el); });
+  });
+  var hasCharge = parsed.some(function (p) { return p.charge !== 0; });
+  var rows = els.map(function (el) {
+    return parsed.map(function (p, idx) { return (idx < split.left.length ? 1 : -1) * (p.counts[el] || 0); });
+  });
+  if (hasCharge) {
+    rows.push(parsed.map(function (p, idx) { return (idx < split.left.length ? 1 : -1) * p.charge; }));
+  }
+  var n = names.length;
+  var frac = function (a, b) {
+    if (b < 0) { a = -a; b = -b; }
+    var g = simBalanceGcd(Math.abs(a), b) || 1;
+    return [a / g, b / g];
+  };
+  var sub = function (x, y) { return frac(x[0] * y[1] - y[0] * x[1], x[1] * y[1]); };
+  var mul = function (x, y) { return frac(x[0] * y[0], x[1] * y[1]); };
+  var div = function (x, y) { return frac(x[0] * y[1], x[1] * y[0]); };
+  var M = rows.map(function (row) { return row.map(function (v) { return [v, 1]; }); });
+  var pivots = [], r = 0;
+  for (var c = 0; c < n && r < M.length; c++) {
+    var piv = -1;
+    for (var ii = r; ii < M.length; ii++) if (M[ii][c][0] !== 0) { piv = ii; break; }
+    if (piv < 0) continue;
+    var tmp = M[r]; M[r] = M[piv]; M[piv] = tmp;
+    var pv = M[r][c];
+    for (var j = c; j < n; j++) M[r][j] = div(M[r][j], pv);
+    for (var i2 = 0; i2 < M.length; i2++) {
+      if (i2 !== r && M[i2][c][0] !== 0) {
+        var factor = M[i2][c];
+        for (var j2 = c; j2 < n; j2++) M[i2][j2] = sub(M[i2][j2], mul(factor, M[r][j2]));
+      }
+    }
+    pivots.push(c); r++;
+  }
+  var free = [];
+  for (var c2 = 0; c2 < n; c2++) if (pivots.indexOf(c2) < 0) free.push(c2);
+  if (free.length !== 1) {
+    return { error: free.length === 0
+      ? 'এই সমীকরণ ব্যালান্স করা যায় না — সংকেত বা উৎপাদ যাচাই করুন।'
+      : 'একাধিক স্বাধীন সমাধান আছে — সমীকরণটি অসম্পূর্ণ বা পদ বেশি দেওয়া হয়েছে।' };
+  }
+  var x = new Array(n).fill(null);
+  x[free[0]] = [1, 1];
+  pivots.forEach(function (col, idx) { x[col] = frac(-M[idx][free[0]][0], M[idx][free[0]][1]); });
+  var lcm = 1;
+  x.forEach(function (v) { lcm = lcm * v[1] / simBalanceGcd(lcm, v[1]); });
+  var coef = x.map(function (v) { return v[0] * lcm / v[1]; });
+  if (coef.some(function (v) { return v <= 0; })) {
+    return { error: 'এই সমীকরণ ব্যালান্স করা যায় না — কোনো পদ ভুল পাশে আছে কি?' };
+  }
+  var g = 0;
+  coef.forEach(function (v) { g = simBalanceGcd(g, v); });
+  coef = coef.map(function (v) { return v / g; });
+  var fmt = function (arr, off) {
+    return arr.map(function (s, k) {
+      var sp = simBalanceParseSpecies(s);
+      return (coef[off + k] > 1 ? coef[off + k] : '') + sp.formula;
+    }).join(' + ');
+  };
+  return {
+    left: split.left, right: split.right, coefficients: coef,
+    text: fmt(split.left, 0) + ' -> ' + fmt(split.right, split.left.length),
+    ionic: hasCharge
+  };
+}
+
+function simBalanceCheck(raw, coeffs) {
+  var split = simBalanceSplit(raw);
+  if (split.error) return split;
+  var names = split.left.concat(split.right);
+  if (!coeffs || coeffs.length !== names.length) {
+    return { error: 'মোট ' + names.length + 'টি পদের জন্য ' + names.length + 'টি সহগ দিন (বাঁ থেকে ডানে)।' };
+  }
+  var diffs = [];
+  var totals = {};
+  names.forEach(function (name, idx) {
+    var p = simBalanceParseSpecies(name);
+    var sign = idx < split.left.length ? 1 : -1;
+    Object.keys(p.counts).forEach(function (el) {
+      totals[el] = totals[el] || [0, 0];
+      totals[el][sign > 0 ? 0 : 1] += p.counts[el] * coeffs[idx];
+    });
+    if (p.charge) {
+      totals['আধান'] = totals['আধান'] || [0, 0];
+      totals['আধান'][sign > 0 ? 0 : 1] += p.charge * coeffs[idx];
+    }
+  });
+  Object.keys(totals).forEach(function (el) {
+    if (totals[el][0] !== totals[el][1]) {
+      diffs.push(el + ': বাঁয়ে ' + totals[el][0] + ', ডানে ' + totals[el][1]);
+    }
+  });
+  return { ok: diffs.length === 0, diffs: diffs, species: names };
+}
+
+function simRenderBalance(panel) {
+  var st = simBalanceState;
+  var practice = simBalancePractice[st.practiceIdx];
+  var split = simBalanceSplit(practice);
+  var species = split.left.concat(split.right);
+  panel.innerHTML =
+    '<div class="sim-card"><h3>সমীকরণ ব্যালান্সার</h3>' +
+    '<p>সাধারণ ও আয়নিক — দুই ধরনের সমীকরণই ব্যালান্স হয় (পরমাণু ও আধান, দুটোই মেলানো হয়)। আয়নের আধান লিখুন <b>Cu^2+</b>, <b>SO4^2-</b>, <b>OH^-</b> এভাবে, আর পদের মাঝের <b>+</b> চিহ্নের দুই পাশে ফাঁকা জায়গা রাখুন।</p>' +
+    '<div class="sim-control"><label for="simBalanceInput">সমীকরণ</label>' +
+    '<input type="text" id="simBalanceInput" value="' + simEsc(st.input) + '" placeholder="যেমন MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O"></div>' +
+    '<div class="sim-btns"><button type="button" onclick="simBalanceRun()">⚖️ ব্যালান্স করুন</button></div>' +
+    '<div class="sim-btns">' +
+    [['CH4 + O2 -> CO2 + H2O', 'CH4 দহন'], ['Fe + O2 -> Fe2O3', 'Fe + O2'],
+     ['Zn + Cu^2+ -> Zn^2+ + Cu', 'আয়নিক: Zn + Cu2+'],
+     ['MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O', 'আয়নিক: MnO4- + Fe2+'],
+     ['Ca(OH)2 + H3PO4 -> Ca3(PO4)2 + H2O', 'বন্ধনীসহ']].map(function (ex) {
+      return '<button type="button" class="sim-off" onclick="simBalanceExample(\'' + ex[0] + '\')">' + simEsc(ex[1]) + '</button>';
+    }).join('') + '</div>' +
+    '<div id="simBalanceOut">' + st.out + '</div>' +
+    '</div>' +
+    '<div class="sim-card"><h3>অনুশীলন মোড</h3>' +
+    '<p>নিচের সমীকরণটি ব্যালান্স করে সহগগুলো বাঁ থেকে ডানে কমা দিয়ে লিখুন। স্কোর: <b>' + st.score + '</b></p>' +
+    '<div class="sim-formula">' + simEsc(practice) + '</div>' +
+    '<p class="sim-hint">পদের ক্রম: ' + species.map(function (s, i) { return (i + 1) + ') ' + simEsc(s); }).join(' · ') + '</p>' +
+    '<div class="sim-control"><label for="simBalanceCoeffs">সহগ (যেমন 2, 1, 2)</label>' +
+    '<input type="text" id="simBalanceCoeffs" value="' + simEsc(st.coeffInput) + '" placeholder="' +
+    species.map(function () { return '?'; }).join(', ') + '"></div>' +
+    '<div class="sim-btns">' +
+    '<button type="button" onclick="simBalancePracticeCheck()">যাচাই করুন</button>' +
+    '<button type="button" class="sim-off" onclick="simBalancePracticeReveal()">উত্তর দেখুন</button>' +
+    '<button type="button" class="sim-off" onclick="simBalancePracticeNext()">🎲 পরের সমীকরণ</button></div>' +
+    (st.feedback ? '<div class="sim-note">' + st.feedback + '</div>' : '') +
+    '</div>';
+}
+function simBalanceExample(eq) {
+  simBalanceState.input = eq;
+  simRenderPanel();
+  simBalanceRun();
+}
+function simBalanceRun() {
+  var input = simEl('simBalanceInput');
+  if (input) simBalanceState.input = input.value;
+  var r = simBalanceEquation(simBalanceState.input);
+  simBalanceState.out = r.error
+    ? '<div class="sim-note">❌ ' + simEsc(r.error) + '</div>'
+    : '<div class="sim-formula">✅ ' + simEsc(r.text) + '</div>' +
+      '<p class="sim-hint">' + (r.ionic ? 'আয়নিক সমীকরণ: পরমাণু ও মোট আধান — দুই পাশেই সমান।' : 'দুই পাশে প্রতিটি মৌলের পরমাণু সংখ্যা সমান।') +
+      ' সহগগুলো সবচেয়ে ছোট পূর্ণসংখ্যায় দেওয়া হয়েছে।</p>';
+  var out = simEl('simBalanceOut');
+  if (out) out.innerHTML = simBalanceState.out;
+}
+function simBalancePracticeCheck() {
+  var st = simBalanceState;
+  var input = simEl('simBalanceCoeffs');
+  st.coeffInput = input ? input.value : '';
+  if (st.solved || st.revealed) {
+    st.feedback = 'এই সমীকরণ শেষ — "পরের সমীকরণ" চাপুন।';
+    simRenderPanel(); return;
+  }
+  var coeffs = st.coeffInput.split(/[,\s]+/).filter(Boolean).map(function (x) { return Number(x); });
+  if (coeffs.some(function (v) { return !isFinite(v) || v <= 0 || Math.floor(v) !== v; })) {
+    st.feedback = '❌ সহগগুলো ধনাত্মক পূর্ণসংখ্যা হতে হবে, কমা দিয়ে আলাদা করে লিখুন।';
+    simRenderPanel(); return;
+  }
+  var practice = simBalancePractice[st.practiceIdx];
+  var check = simBalanceCheck(practice, coeffs);
+  if (check.error) { st.feedback = '❌ ' + simEsc(check.error); simRenderPanel(); return; }
+  st.tries++;
+  if (check.ok) {
+    var answer = simBalanceEquation(practice);
+    var smallest = answer.coefficients.join(',') === coeffs.join(',');
+    var pts = st.tries === 1 ? 10 : (st.tries === 2 ? 5 : 2);
+    st.score += pts;
+    st.solved = true;
+    st.feedback = '🎉 সঠিক! +' + pts + ' পয়েন্ট। ব্যালান্সড সমীকরণ: <b>' + simEsc(answer.text) + '</b>' +
+      (smallest ? '' : ' (আপনার সহগগুলো ঠিক, তবে সবচেয়ে ছোট অনুপাতে নামানো যায়।)');
+  } else {
+    st.feedback = '❌ এখনো ব্যালান্স হয়নি। মিলছে না: ' + simEsc(check.diffs.join(' · ')) +
+      '। কোন মৌল কম-বেশি আছে দেখে সহগ বদলান।';
+  }
+  simRenderPanel();
+}
+function simBalancePracticeReveal() {
+  var st = simBalanceState;
+  var answer = simBalanceEquation(simBalancePractice[st.practiceIdx]);
+  st.revealed = true;
+  st.feedback = 'উত্তর: <b>' + simEsc(answer.text) + '</b> — সহগগুলো কেন এমন, পরমাণু গুনে মিলিয়ে দেখুন, তারপর পরের সমীকরণে যান।';
+  simRenderPanel();
+}
+function simBalancePracticeNext() {
+  var st = simBalanceState;
+  var idx;
+  do { idx = Math.floor(Math.random() * simBalancePractice.length); }
+  while (simBalancePractice.length > 1 && idx === st.practiceIdx);
+  st.practiceIdx = idx;
+  st.tries = 0; st.solved = false; st.revealed = false;
+  st.feedback = ''; st.coeffInput = '';
+  simRenderPanel();
 }

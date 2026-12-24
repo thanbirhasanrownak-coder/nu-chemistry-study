@@ -140,6 +140,57 @@ var perCats={
  lanthanide:{bn:'ল্যান্থানাইড',color:'#fda4af'},
  actinide:{bn:'অ্যাক্টিনাইড',color:'#f0abfc'}
 };
+/* Physical state at ~25 °C + melting / boiling points in °C, keyed by Z.
+   [state, melt, boil]; null = not reliably known (shown honestly as unknown).
+   'unknown' state = superheavy / barely synthesised; presumed solid unless noted. */
+var perStates={solid:'কঠিন',liquid:'তরল',gas:'গ্যাস',unknown:'অজানা'};
+var perPhys={
+1:['gas','−259.14','−252.87'],2:['gas','−272.2 (চাপে)','−268.93'],3:['solid','180.54','1342'],
+4:['solid','1287','2469'],5:['solid','2075','3927'],6:['solid','— (ঊর্ধ্বপাতন)','3642 (ঊর্ধ্বপাতন)'],
+7:['gas','−210.1','−195.79'],8:['gas','−218.79','−182.96'],9:['gas','−219.67','−188.11'],
+10:['gas','−248.59','−246.05'],11:['solid','97.79','883'],12:['solid','650','1090'],
+13:['solid','660.32','2519'],14:['solid','1414','3265'],15:['solid','44.15 (সাদা ফসফরাস)','280.5'],
+16:['solid','115.21','444.6'],17:['gas','−101.5','−34.04'],18:['gas','−189.35','−185.85'],
+19:['solid','63.38','759'],20:['solid','842','1484'],21:['solid','1541','2836'],
+22:['solid','1668','3287'],23:['solid','1910','3407'],24:['solid','1907','2671'],
+25:['solid','1246','2061'],26:['solid','1538','2861'],27:['solid','1495','2927'],
+28:['solid','1455','2913'],29:['solid','1084.62','2562'],30:['solid','419.53','907'],
+31:['solid','29.76','2204'],32:['solid','938.25','2833'],33:['solid','817 (চাপে)','614 (ঊর্ধ্বপাতন)'],
+34:['solid','221','685'],35:['liquid','−7.2','58.8'],36:['gas','−157.36','−153.22'],
+37:['solid','39.31','688'],38:['solid','777','1382'],39:['solid','1526','3345'],
+40:['solid','1855','4409'],41:['solid','2477','4744'],42:['solid','2623','4639'],
+43:['solid','2157','4265'],44:['solid','2334','4150'],45:['solid','1964','3695'],
+46:['solid','1554.9','2963'],47:['solid','961.78','2162'],48:['solid','321.07','767'],
+49:['solid','156.6','2072'],50:['solid','231.93','2602'],51:['solid','630.63','1587'],
+52:['solid','449.51','988'],53:['solid','113.7','184.3'],54:['gas','−111.75','−108.04'],
+55:['solid','28.44','671'],56:['solid','727','1897'],57:['solid','920','3464'],
+58:['solid','798','3443'],59:['solid','931','3520'],60:['solid','1024','3074'],
+61:['solid','1042','3000'],62:['solid','1072','1794'],63:['solid','822','1529'],
+64:['solid','1313','3273'],65:['solid','1356','3230'],66:['solid','1407','2567'],
+67:['solid','1474','2700'],68:['solid','1529','2868'],69:['solid','1545','1950'],
+70:['solid','824','1196'],71:['solid','1652','3402'],72:['solid','2233','4603'],
+73:['solid','3017','5458'],74:['solid','3422','5555'],75:['solid','3186','5596'],
+76:['solid','3033','5012'],77:['solid','2446','4428'],78:['solid','1768.3','3825'],
+79:['solid','1064.18','2856'],80:['liquid','−38.83','356.73'],81:['solid','304','1473'],
+82:['solid','327.46','1749'],83:['solid','271.4','1564'],84:['solid','254','962'],
+85:['solid','302 (আনুমানিক)','337 (আনুমানিক)'],86:['gas','−71','−61.7'],
+87:['unknown','27 (আনুমানিক)','677 (আনুমানিক)'],88:['solid','700','1737'],
+89:['solid','1050','3200'],90:['solid','1750','4788'],91:['solid','1568','4027'],
+92:['solid','1132.2','4131'],93:['solid','639','4174'],94:['solid','639.4','3228'],
+95:['solid','1176','2607'],96:['solid','1340','3110'],97:['solid','986','2627'],
+98:['solid','900','1470 (আনুমানিক)'],99:['solid','860','1260 (আনুমানিক)'],
+100:['unknown','1527 (আনুমানিক)',null],101:['unknown','827 (আনুমানিক)',null],
+102:['unknown','827 (আনুমানিক)',null],103:['unknown','1627 (আনুমানিক)',null],
+104:['unknown','2100 (আনুমানিক)','5500 (আনুমানিক)'],105:['unknown',null,null],
+106:['unknown',null,null],107:['unknown',null,null],108:['unknown',null,null],
+109:['unknown',null,null],110:['unknown',null,null],111:['unknown',null,null],
+112:['unknown',null,null],113:['unknown',null,null],114:['unknown',null,null],
+115:['unknown',null,null],116:['unknown',null,null],117:['unknown',null,null],
+118:['unknown',null,null]
+};
+/* Everyday Bengali aliases so search finds e.g. লোহা -> Fe, সোনা -> Au. */
+var perAlias={26:['লোহা'],47:['রুপা','রূপা'],79:['সোনা'],29:['তামা'],30:['দস্তা'],
+82:['সীসা'],80:['পারদ'],16:['গন্ধক'],50:['রাং'],11:['লবণ-ধাতু']};
 /* Common oxidation states + a short fact, where well established. Absent = shown honestly as unknown. */
 var perFacts={
 1:['−1, +1','সবচেয়ে হালকা মৌল; মহাবিশ্বে সবচেয়ে বেশি পরিমাণে আছে।'],
@@ -200,7 +251,7 @@ var perExc={
 };
 var perNoble={He:2,Ne:10,Ar:18,Kr:36,Xe:54,Rn:86};
 var perAufbau=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6],['5s',2],['4d',10],['5p',6],['6s',2],['4f',14],['5d',10],['6p',6],['7s',2],['5f',14],['6d',10],['7p',6]];
-var perState={q:'',cat:'',sel:1};
+var perState={q:'',cat:'',st:'',view:'table',sel:1};
 
 function perSortTokens(tokens){
   var order={s:0,p:1,d:2,f:3};
@@ -247,12 +298,57 @@ function perSup(cfg){
   });
 }
 function perByZ(z){for(var i=0;i<perElements.length;i++)if(perElements[i][0]===z)return perElements[i];return null;}
+function perStateOf(e){var p=perPhys[e[0]];return p?p[0]:'unknown';}
+function perBlock(e){
+  if(e[5]===0)return 'f';
+  if(e[0]===2)return 'p'; /* He: 1s2 but placed with noble gases (p-block position) */
+  if(e[5]<=2)return 's';
+  if(e[5]<=12)return 'd';
+  return 'p';
+}
+function perNeutrons(e){
+  var m=parseFloat(String(e[4]).replace(/[\[\]]/g,''));
+  return isNaN(m)?null:Math.max(0,Math.round(m)-e[0]);
+}
 function perMatches(e){
   if(perState.cat&&e[7]!==perState.cat)return false;
+  if(perState.st&&perStateOf(e)!==perState.st)return false;
   var q=perState.q.trim().toLowerCase();
   if(!q)return true;
+  var alias=perAlias[e[0]]||[];
+  for(var i=0;i<alias.length;i++)if(alias[i].indexOf(perState.q.trim())>=0)return true;
   return e[1].toLowerCase()===q||e[1].toLowerCase().indexOf(q)===0||
     e[2].toLowerCase().indexOf(q)>=0||e[3].indexOf(perState.q.trim())>=0||String(e[0])===q;
+}
+/* Full (expanded) subshell tokens, e.g. Fe -> 1s2 2s2 2p6 3s2 3p6 3d6 4s2 */
+function perFullTokens(z){
+  var out=[];
+  perConfig(z).split(' ').forEach(function(t){
+    var m=t.match(/^\[(\w+)\]$/);
+    if(m){
+      var left=perNoble[m[1]];
+      for(var i=0;i<perAufbau.length&&left>0;i++){
+        var take=Math.min(perAufbau[i][1],left);
+        out.push(perAufbau[i][0]+take);left-=take;
+      }
+    }else out.push(t);
+  });
+  return perSortTokens(out);
+}
+function perOrbitalHTML(e){
+  var cap={s:1,p:3,d:5,f:7};
+  var html='<div class="per-orb-wrap" aria-label="অরবিটাল বাক্স চিত্র">';
+  perFullTokens(e[0]).forEach(function(t){
+    var m=t.match(/^(\d)([spdf])(\d+)$/);if(!m)return;
+    var boxes=cap[m[2]],count=+m[3],cells=[];
+    for(var i=0;i<boxes;i++)cells.push('');
+    for(var k=0;k<count;k++){ /* Hund: singly first, then pair */
+      if(k<boxes)cells[k]='↑';else cells[k-boxes]+='↓';
+    }
+    html+='<span class="per-orb"><span class="per-orb-lab">'+m[1]+m[2]+'<sup>'+perBn(count)+'</sup></span><span class="per-orb-boxes">'+
+      cells.map(function(c){return '<span class="per-orb-box">'+(c||'&nbsp;')+'</span>';}).join('')+'</span></span>';
+  });
+  return html+'</div><p class="per-note">হুন্ডের নিয়ম অনুযায়ী: আগে প্রতিটি বাক্সে একটি করে ↑, তারপর জোড়া ↓।</p>';
 }
 function perCell(e){
   var dim=perMatches(e)?'':' per-dim';
@@ -287,6 +383,31 @@ function perGridHTML(){
   html+='</div></div>';
   return html;
 }
+function perListHTML(){
+  var rows=perElements.filter(perMatches);
+  if(!rows.length)return '<p class="per-note">কোনো মৌল মিলল না — খোঁজ বা ফিল্টার বদলে দেখুন।</p>';
+  var html='<div class="per-list">';
+  rows.forEach(function(e){
+    html+='<button type="button" class="per-row'+(perState.sel===e[0]?' per-sel':'')+'" onclick="perSelect('+e[0]+')">'+
+      '<span class="per-row-sym" style="background:'+perCats[e[7]].color+'">'+perEsc(e[1])+'</span>'+
+      '<span class="per-row-name"><b>'+perEsc(e[3])+'</b> <span class="per-en">'+perEsc(e[2])+'</span></span>'+
+      '<span class="per-row-meta">Z = '+perBn(e[0])+' · ভর '+perEsc(e[4])+' u</span>'+
+      '<span class="per-row-meta">'+perCats[e[7]].bn+' · '+perStates[perStateOf(e)]+' · '+
+        (e[5]>0?'গ্রুপ '+perBn(e[5]):'f-ব্লক')+' · পর্যায় '+perBn(e[6])+'</span></button>';
+  });
+  return html+'</div>';
+}
+function perControlsHTML(){
+  var html='<div class="per-controls" role="group" aria-label="ভিউ ও অবস্থা ফিল্টার">'+
+    '<button type="button" class="per-leg'+(perState.view==='table'?' per-leg-on':'')+'" onclick="perSetView(\'table\')">▦ সারণি ভিউ</button>'+
+    '<button type="button" class="per-leg'+(perState.view==='list'?' per-leg-on':'')+'" onclick="perSetView(\'list\')">☰ তালিকা ভিউ</button>'+
+    '<span class="per-ctl-sep"></span>'+
+    '<button type="button" class="per-leg'+(!perState.st?' per-leg-on':'')+'" onclick="perFilterState(\'\')">সব অবস্থা</button>';
+  ['solid','liquid','gas','unknown'].forEach(function(s){
+    html+='<button type="button" class="per-leg'+(perState.st===s?' per-leg-on':'')+'" onclick="perFilterState(\''+s+'\')">'+perStates[s]+'</button>';
+  });
+  return html+'</div>';
+}
 function perShellSVG(e){
   var shells=perShells(e[0]),size=240,c=size/2,maxR=c-14;
   var step=shells.length>1?maxR/shells.length:maxR;
@@ -302,26 +423,149 @@ function perShellSVG(e){
   svg+='<circle cx="'+c+'" cy="'+c+'" r="17" fill="#4c1d95"/><text x="'+c+'" y="'+(c+5)+'" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">'+perEsc(e[1])+'</text></svg>';
   return svg;
 }
+/* ---- 3D-lite atom model on canvas: drag to rotate, pause/play, zoom ---- */
+var per3d={rx:-0.45,ry:0.6,zoom:1,playing:true,t:0,raf:0,last:0,drag:null};
+function per3dHTML(e){
+  var n=perNeutrons(e);
+  return '<div class="per-3d-wrap"><canvas id="per-3d" class="per-3d" width="340" height="340" '+
+    'role="img" aria-label="'+perEsc(e[3])+'-এর ত্রিমাত্রিক পরমাণু মডেল — টেনে ঘোরানো যায়"></canvas>'+
+    '<div class="per-3d-btns">'+
+    '<button type="button" class="per-leg" onclick="per3dToggle(this)">'+(per3d.playing?'⏸ বিরতি':'▶ চালু করুন')+'</button>'+
+    '<button type="button" class="per-leg" onclick="per3dZoom(1.2)" aria-label="বড় করুন">＋ জুম</button>'+
+    '<button type="button" class="per-leg" onclick="per3dZoom(0.83)" aria-label="ছোট করুন">－ জুম</button>'+
+    '<button type="button" class="per-leg" onclick="per3dReset()">↺ রিসেট</button></div>'+
+    '<p class="per-note">আঙুল/মাউস টেনে ঘোরান। <span class="per-dot" style="background:#ef4444"></span>প্রোটন ('+perBn(e[0])+'টি) '+
+    '<span class="per-dot" style="background:#94a3b8"></span>নিউট্রন (আনুমানিক '+perBn(n==null?'?':n)+'টি) '+
+    '<span class="per-dot" style="background:#2563eb"></span>ইলেকট্রন ('+perBn(e[0])+'টি)</p></div>';
+}
+function perSeedRand(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function perRot(p,rx,ry){
+  var cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);
+  var x=p[0]*cy+p[2]*sy, z=-p[0]*sy+p[2]*cy, y=p[1]*cx-z*sx;
+  return [x,y,p[1]*sx+z*cx];
+}
+function perDraw3D(){
+  var cv=document.getElementById('per-3d');if(!cv)return;
+  var e=perByZ(perState.sel);if(!e)return;
+  var cssW=cv.clientWidth||340, dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(cssW*dpr)){cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssW*dpr);}
+  var ctx=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+  ctx.clearRect(0,0,W,H);
+  var grad=ctx.createRadialGradient(cx,cy,10,cx,cy,W/2);
+  grad.addColorStop(0,'#f5f3ff');grad.addColorStop(1,'#e0e7ff');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.arc(cx,cy,W/2-2,0,7);ctx.fill();
+  var shells=perShells(e[0]);
+  var maxR=(W/2-16*dpr)*per3d.zoom;
+  var radii=shells.map(function(_,i){
+    return shells.length===1?maxR*0.78:maxR*(0.30+0.70*(i+1)/shells.length);
+  });
+  function proj(p){var q=perRot(p,per3d.rx,per3d.ry);return [cx+q[0],cy+q[1],q[2]];}
+  /* orbit rings */
+  radii.forEach(function(r,i){
+    ctx.beginPath();
+    for(var s=0;s<=72;s++){
+      var a=s/72*2*Math.PI;
+      var p=perRot([r*Math.cos(a),r*Math.sin(a),0],0.55+i*0.85,i*1.25);
+      var q=proj(p);
+      if(s===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);
+    }
+    ctx.strokeStyle='rgba(124,58,237,.45)';ctx.lineWidth=1.4*dpr;ctx.stroke();
+  });
+  var drawables=[];
+  /* nucleus: actual proton/neutron counts as small spheres in a cluster */
+  var nCount=perNeutrons(e)||0,total=e[0]+nCount;
+  var rng=perSeedRand(e[0]*7919+13);
+  var types=[];for(var i=0;i<e[0];i++)types.push(1);for(var j=0;j<nCount;j++)types.push(0);
+  for(var k=types.length-1;k>0;k--){var m=Math.floor(rng()*(k+1)),tmp=types[k];types[k]=types[m];types[m]=tmp;}
+  var Rn=Math.min(36,11+Math.cbrt(Math.max(total,1))*3.4)*dpr*per3d.zoom;
+  var pr=Math.max(2.4*dpr,Rn/Math.max(1.6,Math.cbrt(Math.max(total,1))*0.95));
+  types.forEach(function(isP){
+    var u=rng()*2-1,th=rng()*2*Math.PI,rr=Rn*Math.cbrt(rng())*0.82;
+    var s=Math.sqrt(1-u*u);
+    var q=proj([rr*s*Math.cos(th),rr*s*Math.sin(th),rr*u]);
+    drawables.push({z:q[2],x:q[0],y:q[1],r:pr,color:isP?'#ef4444':'#94a3b8'});
+  });
+  /* electrons on tilted shell planes */
+  shells.forEach(function(count,i){
+    var speed=1.7/Math.pow(i+1,0.65);
+    for(var k2=0;k2<count;k2++){
+      var a=per3d.t*speed+k2*2*Math.PI/count+i*0.7;
+      var p=perRot([radii[i]*Math.cos(a),radii[i]*Math.sin(a),0],0.55+i*0.85,i*1.25);
+      var q=proj(p);
+      drawables.push({z:q[2],x:q[0],y:q[1],r:4.2*dpr,color:'#2563eb',electron:true});
+    }
+  });
+  drawables.sort(function(a,b){return a.z-b.z;});
+  drawables.forEach(function(d){
+    ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,7);
+    ctx.fillStyle=d.color;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1*dpr;ctx.stroke();
+    if(d.electron){ctx.beginPath();ctx.arc(d.x-d.r*0.3,d.y-d.r*0.3,d.r*0.32,0,7);ctx.fillStyle='#bfdbfe';ctx.fill();}
+  });
+}
+function perStart3D(){
+  var cv=document.getElementById('per-3d');if(!cv)return;
+  if(per3d.raf)cancelAnimationFrame(per3d.raf);
+  per3d.last=0;
+  cv.addEventListener('pointerdown',function(ev){per3d.drag={x:ev.clientX,y:ev.clientY};cv.setPointerCapture(ev.pointerId);});
+  cv.addEventListener('pointermove',function(ev){
+    if(!per3d.drag)return;
+    per3d.ry+=(ev.clientX-per3d.drag.x)*0.012;
+    per3d.rx=Math.max(-1.45,Math.min(1.45,per3d.rx+(ev.clientY-per3d.drag.y)*0.012));
+    per3d.drag={x:ev.clientX,y:ev.clientY};
+    if(!per3d.playing)perDraw3D();
+  });
+  function endDrag(){per3d.drag=null;}
+  cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+  cv.addEventListener('wheel',function(ev){ev.preventDefault();per3dZoom(ev.deltaY<0?1.1:0.9);},{passive:false});
+  function frame(ts){
+    if(!document.getElementById('per-3d')){per3d.raf=0;return;}
+    var dt=per3d.last?Math.min(0.05,(ts-per3d.last)/1000):0;
+    per3d.last=ts;
+    if(per3d.playing){per3d.t+=dt;if(!per3d.drag)per3d.ry+=dt*0.22;}
+    perDraw3D();
+    per3d.raf=requestAnimationFrame(frame);
+  }
+  per3d.raf=requestAnimationFrame(frame);
+}
 function perDetailHTML(){
   var e=perByZ(perState.sel);if(!e)return '';
   var fact=perFacts[e[0]];
   var shells=perShells(e[0]);
+  var phys=perPhys[e[0]]||['unknown',null,null];
+  var neu=perNeutrons(e);
   var groupTxt=e[5]>0?('গ্রুপ '+perBn(e[5])):(e[7]==='lanthanide'?'f-ব্লক (ল্যান্থানাইড সারি)':'f-ব্লক (অ্যাক্টিনাইড সারি)');
   var predicted=e[0]>=104?' <span class="per-note">(ভারী মৌল — ধর্মসমূহ মূলত পূর্বানুমানভিত্তিক)</span>':'';
+  var stateTxt=perStates[phys[0]]+(phys[0]==='unknown'?' (কক্ষ তাপমাত্রায়; কঠিন বলে ধারণা করা হয়)':' (কক্ষ তাপমাত্রায়, ~২৫ °C)');
+  function temp(v){return v?perBn(v)+' °C':'নির্ভরযোগ্যভাবে জানা নেই';}
+  var prev=e[0]>1?'<button type="button" class="per-leg" onclick="perSelect('+(e[0]-1)+')">← আগের মৌল</button>':'';
+  var next=e[0]<118?'<button type="button" class="per-leg" onclick="perSelect('+(e[0]+1)+')">পরের মৌল →</button>':'';
   return '<div class="per-detail"><div class="per-detail-main">'+
     '<h3><span class="per-big" style="background:'+perCats[e[7]].color+'">'+perEsc(e[1])+'</span> '+
     perEsc(e[3])+' <span class="per-en">('+perEsc(e[2])+')</span></h3>'+
     '<table class="per-table">'+
     '<tr><th>পারমাণবিক সংখ্যা (Z)</th><td>'+perBn(e[0])+' ('+e[0]+')</td></tr>'+
     '<tr><th>পারমাণবিক ভর</th><td>'+perEsc(e[4])+' u</td></tr>'+
+    '<tr><th>প্রোটন / ইলেকট্রন / নিউট্রন</th><td>'+perBn(e[0])+' / '+perBn(e[0])+' / আনুমানিক '+(neu==null?'?':perBn(neu))+
+      ' <span class="per-note">(নিউট্রন সংখ্যা আইসোটোপভেদে বদলায়)</span></td></tr>'+
     '<tr><th>শ্রেণি</th><td>'+perCats[e[7]].bn+predicted+'</td></tr>'+
-    '<tr><th>অবস্থান</th><td>'+groupTxt+' · পর্যায় '+perBn(e[6])+'</td></tr>'+
+    '<tr><th>অবস্থান</th><td>'+groupTxt+' · পর্যায় '+perBn(e[6])+' · '+perBlock(e)+'-ব্লক</td></tr>'+
+    '<tr><th>ভৌত অবস্থা</th><td>'+stateTxt+'</td></tr>'+
+    '<tr><th>গলনাঙ্ক</th><td>'+temp(phys[1])+'</td></tr>'+
+    '<tr><th>স্ফুটনাঙ্ক</th><td>'+temp(phys[2])+'</td></tr>'+
     '<tr><th>ইলেকট্রন বিন্যাস</th><td class="per-cfg">'+perSup(perConfig(e[0]))+'</td></tr>'+
-    '<tr><th>কক্ষ অনুযায়ী ইলেকট্রন</th><td>'+shells.map(perBn).join(', ')+' <span class="per-note">(K, L, M…)</span></td></tr>'+
+    '<tr><th>পূর্ণ ইলেকট্রন বিন্যাস</th><td class="per-cfg">'+perSup(perFullTokens(e[0]).join(' '))+'</td></tr>'+
+    '<tr><th>কক্ষ অনুযায়ী ইলেকট্রন</th><td>'+shells.map(perBn).join(', ')+' <span class="per-note">(K, L, M, N…)</span></td></tr>'+
     '<tr><th>সাধারণ জারণ অবস্থা</th><td>'+(fact?perEsc(fact[0]):'নির্ভরযোগ্য তথ্য এখানে দেওয়া নেই')+'</td></tr>'+
     (fact?'<tr><th>জানার মতো তথ্য</th><td>'+perEsc(fact[1])+'</td></tr>':'')+
-    '</table></div><div class="per-detail-side">'+perShellSVG(e)+
-    '<p class="per-note">দ্বিমাত্রিক কক্ষপথ চিত্র — প্রতিটি বিন্দু একটি ইলেকট্রন (মোট '+perBn(e[0])+'টি)</p></div></div>';
+    '</table>'+
+    '<h4>অরবিটাল বাক্স চিত্র</h4>'+perOrbitalHTML(e)+
+    '<div class="per-nav">'+prev+next+'</div>'+
+    '</div><div class="per-detail-side">'+
+    '<h4>ত্রিমাত্রিক পরমাণু মডেল</h4>'+per3dHTML(e)+
+    '<h4>দ্বিমাত্রিক কক্ষপথ চিত্র</h4>'+perShellSVG(e)+
+    '<p class="per-note">প্রতিটি বিন্দু একটি ইলেকট্রন (মোট '+perBn(e[0])+'টি); কক্ষ অনুযায়ী: '+shells.map(perBn).join(', ')+'</p>'+
+    '</div></div>';
 }
 function perLegendHTML(){
   var html='<div class="per-legend">';
@@ -335,18 +579,21 @@ function perLegendHTML(){
 function perRender(){
   var root=document.getElementById('per-root');if(!root)return;
   var count=perElements.filter(perMatches).length;
+  var wasSearch=document.activeElement&&document.activeElement.id==='per-search';
   root.innerHTML=
     '<h2>পর্যায় সারণি</h2>'+
-    '<p class="per-intro">১১৮টি মৌলের সম্পূর্ণ সারণি। যেকোনো মৌলে চাপ দিলে বিস্তারিত তথ্য, ইলেকট্রন বিন্যাস ও কক্ষপথ চিত্র দেখা যাবে। '+
-    'মোবাইলে সারণিটি পাশে টেনে (স্ক্রল করে) দেখুন।</p>'+
+    '<p class="per-intro">১১৮টি মৌলের সম্পূর্ণ সারণি। যেকোনো মৌলে চাপ দিলে বিস্তারিত তথ্য, ইলেকট্রন বিন্যাস, অরবিটাল বাক্স চিত্র ও ঘূর্ণনযোগ্য ত্রিমাত্রিক পরমাণু মডেল দেখা যাবে। '+
+    'মোবাইলে সারণিটি পাশে টেনে (স্ক্রল করে) দেখুন, অথবা তালিকা ভিউ ব্যবহার করুন।</p>'+
     '<div class="per-tools"><input id="per-search" type="search" placeholder="খুঁজুন: নাম, প্রতীক বা পারমাণবিক সংখ্যা — যেমন Fe, লোহা, 26" value="'+perEsc(perState.q)+'" oninput="perSearch(this.value)">'+
     '<span class="per-count">'+perBn(count)+'টি মৌল দেখাচ্ছে</span></div>'+
-    perLegendHTML()+perGridHTML()+
+    perControlsHTML()+perLegendHTML()+
+    (perState.view==='list'?perListHTML():perGridHTML())+
     '<p class="per-note">ল্যান্থানাইড (৫৭–৭১) ও অ্যাক্টিনাইড (৮৯–১০৩) সারি মূল সারণির নিচে আলাদা করে দেখানো হয়েছে। '+
     'বন্ধনীতে দেওয়া ভর [n] হলো সবচেয়ে স্থিতিশীল পরিচিত আইসোটোপের ভর সংখ্যা।</p>'+
     '<div id="per-detail">'+perDetailHTML()+'</div>';
+  perStart3D();
   var inp=document.getElementById('per-search');
-  if(inp&&perState.q){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+  if(inp&&wasSearch){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
 }
 function perInjectCSS(){
   if(document.getElementById('per-css'))return;
@@ -373,13 +620,31 @@ function perInjectCSS(){
   '.per-en{color:#6d28d9;font-size:1rem}.per-table{border-collapse:collapse;width:100%;line-height:1.7}'+
   '.per-table th,.per-table td{border:1px solid #ddd6fe;padding:8px 10px;text-align:left;vertical-align:top}'+
   '.per-table th{background:#ede9fe;white-space:nowrap}.per-cfg{font-weight:700;letter-spacing:.02em}'+
-  '@media(max-width:560px){.per-table th{white-space:normal}.per-detail{padding:16px}}';
+  '.per-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0 2px}'+
+  '.per-ctl-sep{width:10px}.per-list{display:flex;flex-direction:column;gap:7px;margin:8px 0}'+
+  '.per-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;text-align:left;background:rgba(255,255,255,.92);border:2px solid #ddd6fe;border-radius:14px;padding:9px 14px;cursor:pointer;font-family:inherit;color:#1e1b4b;font-size:.95rem}'+
+  '.per-row:hover{border-color:#6d28d9}.per-row-sym{font-weight:800;border-radius:9px;padding:7px 10px;min-width:44px;text-align:center;border:1px solid rgba(76,29,149,.25)}'+
+  '.per-row-name{flex:1;min-width:150px}.per-row-meta{color:#4338ca;font-size:.88rem}'+
+  '.per-detail h4{margin:16px 0 8px;color:#4c1d95}.per-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}'+
+  '.per-orb-wrap{display:flex;flex-wrap:wrap;gap:10px 14px;background:#f5f3ff;border-radius:14px;padding:12px}'+
+  '.per-orb{display:inline-flex;flex-direction:column;align-items:center;gap:3px}'+
+  '.per-orb-lab{font-weight:700;font-size:.82rem;color:#4c1d95}.per-orb-boxes{display:inline-flex}'+
+  '.per-orb-box{width:24px;height:26px;border:1.5px solid #7c3aed;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;color:#1d4ed8;margin-left:-1.5px}'+
+  '.per-3d-wrap{text-align:center}.per-3d{width:340px;max-width:86vw;height:auto;border-radius:50%;touch-action:none;cursor:grab;background:#eef2ff}'+
+  '.per-3d:active{cursor:grabbing}.per-3d-btns{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px}'+
+  '.per-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 4px 0 8px;vertical-align:-1px}'+
+  '@media(max-width:560px){.per-table th{white-space:normal}.per-detail{padding:16px}.per-orb-box{width:21px;height:24px}}';
   document.head.appendChild(st);
 }
 window.perSelect=function(z){perState.sel=z;perRender();
   var d=document.getElementById('per-detail');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'});};
 window.perSearch=function(v){perState.q=v;perRender();};
 window.perFilterCat=function(k){perState.cat=(perState.cat===k?'':k);perRender();};
+window.perFilterState=function(s){perState.st=(perState.st===s?'':s);perRender();};
+window.perSetView=function(v){perState.view=v;perRender();};
+window.per3dToggle=function(btn){per3d.playing=!per3d.playing;if(btn)btn.textContent=per3d.playing?'⏸ বিরতি':'▶ চালু করুন';};
+window.per3dZoom=function(f){per3d.zoom=Math.max(0.55,Math.min(1.9,per3d.zoom*f));if(!per3d.playing)perDraw3D();};
+window.per3dReset=function(){per3d.rx=-0.45;per3d.ry=0.6;per3d.zoom=1;if(!per3d.playing)perDraw3D();};
 window.showPeriodic=function(){
   if(typeof setTab==='function')setTab('periodic');
   perInjectCSS();
@@ -388,4 +653,5 @@ window.showPeriodic=function(){
 };
 /* Exposed for verification / reuse. */
 window.perElements=perElements;window.perConfig=perConfig;window.perShells=perShells;
+window.perPhys=perPhys;window.perFullTokens=perFullTokens;window.perBlock=perBlock;
 })();

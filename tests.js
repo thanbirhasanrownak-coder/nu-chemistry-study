@@ -75,65 +75,112 @@ function tstScopeCards(courseIdx){
   if(!out.length&&courseIdx<0)out=tstCards().slice();
   return out;
 }
+var tstClozeCache={};
+var tstBadTerm={'ইঙ্গিত':1,'এবং':1,'হয়':1,'করা':1,'থেকে':1,'জন্য':1,'মধ্যে':1,'হলে':1,
+  'তবে':1,'কিন্তু':1,'অথবা':1,'যেমন':1,'অর্থাৎ':1,'সুতরাং':1,'কারণ':1,'নোট':1,'উদাহরণ':1};
 function tstClozePool(courseIdx){
-  var data=tstData(),items=[],terms={};
+  var data=tstData(),cacheKey=courseIdx+'/'+data.length;
+  if(data.length&&tstClozeCache[cacheKey])return tstClozeCache[cacheKey];
+  var items=[],terms={};
   data.forEach(function(c,i){
     if(courseIdx>=0&&i!==courseIdx)return;
     (c.chapters||[]).forEach(function(ch){
-      var notes=String(ch.notes||'');
-      var sentences=notes.split(/[।\n]+/);
-      sentences.forEach(function(s){
-        s=s.trim().replace(/^[-•*#>\s]+/,'');
-        var m=s.match(/\*\*([^*]{2,42})\*\*/);
-        if(!m)return;
-        var term=m[1].trim();
-        if(term.length<2||/^[\d\s.,:%+\-/=()]+$/.test(term))return;
-        var plain=s.replace(/\*\*/g,'');
-        if(plain.length<35||plain.length>240)return;
-        terms[term]=1;
-        items.push({sentence:s,term:term,course:c.course.title,chapter:ch.title});
+      var inQuestions=false;
+      String(ch.notes||'').split('\n').forEach(function(raw){
+        var line=raw.trim();
+        if(/^#{1,3}\s/.test(line)){
+          inQuestions=line.indexOf('পরীক্ষায় আসার মতো প্রশ্ন')>=0;return;
+        }
+        /* Skip the exam-question section (hints would leak answers),
+           tables and lines that are themselves questions. */
+        if(inQuestions||!line||line.charAt(0)==='|'||line.indexOf('ইঙ্গিত')>=0)return;
+        line.split(/[।]+/).forEach(function(s){
+          s=s.trim().replace(/^[-•*#>\s]+/,'');
+          var m=s.match(/\*\*([^*]{2,42})\*\*/);
+          if(!m)return;
+          var term=m[1].trim().replace(/[;:,।：]+$/,'').trim();
+          if(term.length<2||tstBadTerm[term]||/[:：]$/.test(m[1].trim())||
+             /^[\d\s.,:%+\-/=()]+$/.test(term)||/[?？]$/.test(s))return;
+          var plain=s.replace(/\*\*/g,'');
+          if(plain.length<35||plain.length>240)return;
+          /* If the term also appears unbolded, the blank would leak. */
+          if(plain.split(term).length>2)return;
+          terms[term]=1;
+          items.push({sentence:s,term:term,course:c.course.title,chapter:ch.title});
+        });
       });
     });
   });
-  return {items:items,terms:Object.keys(terms)};
+  var pool={items:items,terms:Object.keys(terms)};
+  if(data.length)tstClozeCache[cacheKey]=pool;
+  return pool;
 }
-function tstMakeOptions(correct,distractorPool){
+/* preferredPool distractors are tried first (same chapter/course),
+   fallbackPool only tops up — shuffling must not destroy that order. */
+function tstMakeOptions(correct,preferredPool,fallbackPool){
   var seen={},opts=[correct];seen[correct.toLowerCase()]=1;
-  var pool=tstShuffle(distractorPool);
-  for(var i=0;i<pool.length&&opts.length<4;i++){
-    var d=String(pool[i]).trim();
-    if(!d||seen[d.toLowerCase()])continue;
-    seen[d.toLowerCase()]=1;opts.push(d);
-  }
+  [preferredPool||[],fallbackPool||[]].forEach(function(pool){
+    tstShuffle(pool).forEach(function(d0){
+      if(opts.length>=4)return;
+      var d=String(d0).trim();
+      if(!d||seen[d.toLowerCase()])return;
+      seen[d.toLowerCase()]=1;opts.push(d);
+    });
+  });
   if(opts.length<4)return null;
   opts=tstShuffle(opts);
   return {options:opts,answer:opts.indexOf(correct)};
 }
-function tstGenMCQ(count,courseIdx){
+function tstGenMCQ(count,courseIdx,difficulty){
   var cards=tstScopeCards(courseIdx);
   var cloze=tstClozePool(courseIdx);
   var qs=[],used={};
-  var clozeTarget=Math.min(cloze.items.length,Math.floor(count*0.3));
-  /* Cloze questions from notes sentences. */
-  tstShuffle(cloze.items).forEach(function(it){
-    if(qs.length>=clozeTarget)return;
+  var clozeRatio=difficulty==='easy'?0.15:difficulty==='hard'?0.55:0.3;
+  var clozeTarget=Math.min(cloze.items.length,Math.round(count*clozeRatio));
+  function addCloze(it){
     var q='শূন্যস্থান পূরণ করুন: '+it.sentence.replace(/\*\*[^*]+\*\*/,'______').replace(/\*\*/g,'');
-    if(used[q])return;
-    var made=tstMakeOptions(it.term,cloze.terms.filter(function(t){return t!==it.term;}));
-    if(!made)return;
+    if(used[q])return false;
+    var sameChapter=[],sameCourse=[],rest=[];
+    cloze.items.forEach(function(o){
+      if(o.term===it.term)return;
+      if(o.chapter===it.chapter&&o.course===it.course)sameChapter.push(o.term);
+      else if(o.course===it.course)sameCourse.push(o.term);
+      else rest.push(o.term);
+    });
+    /* Hard: look-alike terms from the same chapter. Easy: distant terms. */
+    var made=difficulty==='easy'
+      ?tstMakeOptions(it.term,rest,sameCourse.concat(sameChapter))
+      :difficulty==='hard'
+        ?tstMakeOptions(it.term,sameChapter,sameCourse.concat(rest))
+        :tstMakeOptions(it.term,sameCourse.concat(sameChapter),rest);
+    if(!made)return false;
     used[q]=1;
     qs.push({q:q,options:made.options,answer:made.answer,course:it.course,chapter:it.chapter,kind:'cloze'});
+    return true;
+  }
+  tstShuffle(cloze.items).forEach(function(it){
+    if(qs.length<clozeTarget)addCloze(it);
   });
   /* Flashcard questions: front = question, back = correct answer. */
   var usable=cards.filter(function(f){return f.back.length<=240;});
   var shortFirst=usable.slice().sort(function(a,b){return a.back.length-b.back.length;});
-  var preferred=shortFirst.slice(0,Math.max(40,Math.floor(shortFirst.length*0.7)));
+  var keep=difficulty==='easy'?0.5:difficulty==='hard'?1:0.7;
+  var preferred=shortFirst.slice(0,Math.max(20,Math.floor(shortFirst.length*keep)));
   tstShuffle(preferred.length?preferred:usable).forEach(function(f){
     if(qs.length>=count||used[f.front])return;
-    var sameCourse=cards.filter(function(o){return o.course===f.course&&o.back!==f.back&&o.back.length<=240;});
-    var others=cards.filter(function(o){return o.back!==f.back&&o.back.length<=240;});
-    var pool=sameCourse.concat(others).map(function(o){return o.back;});
-    var made=tstMakeOptions(f.back,pool);
+    var sameChapter=cards.filter(function(o){return o.chapter===f.chapter&&o.course===f.course&&o.back!==f.back&&o.back.length<=240;});
+    var sameCourse=cards.filter(function(o){return o.course===f.course&&o.chapter!==f.chapter&&o.back!==f.back&&o.back.length<=240;});
+    var others=cards.filter(function(o){return o.course!==f.course&&o.back!==f.back&&o.back.length<=240;});
+    var backs=function(a){return a.map(function(o){return o.back;});};
+    var made;
+    if(difficulty==='easy')made=tstMakeOptions(f.back,backs(others),backs(sameCourse.concat(sameChapter)));
+    else if(difficulty==='hard'){
+      /* Similar-length answers from the same course are harder to eliminate. */
+      var near=sameChapter.concat(sameCourse).sort(function(a,b){
+        return Math.abs(a.back.length-f.back.length)-Math.abs(b.back.length-f.back.length);
+      }).slice(0,12);
+      made=tstMakeOptions(f.back,backs(near),backs(others));
+    }else made=tstMakeOptions(f.back,backs(sameChapter.concat(sameCourse)),backs(others));
     if(!made)return;
     used[f.front]=1;
     qs.push({q:f.front,options:made.options,answer:made.answer,course:f.course,chapter:f.chapter,kind:'flashcard'});
@@ -141,20 +188,14 @@ function tstGenMCQ(count,courseIdx){
   /* Top up with more cloze if flashcards ran out. */
   if(qs.length<count){
     tstShuffle(cloze.items).forEach(function(it){
-      if(qs.length>=count)return;
-      var q='শূন্যস্থান পূরণ করুন: '+it.sentence.replace(/\*\*[^*]+\*\*/,'______').replace(/\*\*/g,'');
-      if(used[q])return;
-      var made=tstMakeOptions(it.term,cloze.terms.filter(function(t){return t!==it.term;}));
-      if(!made)return;
-      used[q]=1;
-      qs.push({q:q,options:made.options,answer:made.answer,course:it.course,chapter:it.chapter,kind:'cloze'});
+      if(qs.length<count)addCloze(it);
     });
   }
   return tstShuffle(qs).slice(0,count);
 }
 function tstWrittenPrompts(shortCount,essayCount,courseIdx){
   var data=tstData(),heads=[],examLines=[];
-  var generic=/এই অধ্যায়ে কী শিখবে|সারসংক্ষেপ|ভূমিকা|উপসংহার|অনুশীলনী|সূত্র/;
+  var generic=/এই অধ্যায়ে কী শিখবে|সারসংক্ষেপ|ভূমিকা|উপসংহার|অনুশীলনী|সূত্র|পরীক্ষায় আসার মতো|শেখার ফলাফল|মূল ধারণা|দ্রুত মনে|সাধারণ ভুল/;
   data.forEach(function(c,i){
     if(courseIdx>=0&&i!==courseIdx)return;
     (c.chapters||[]).forEach(function(ch){
@@ -163,8 +204,13 @@ function tstWrittenPrompts(shortCount,essayCount,courseIdx){
         var h=t.match(/^#{2,3}\s+(.+)$/);
         if(h&&!generic.test(h[1])&&h[1].length>=4&&h[1].length<=90)
           heads.push({topic:h[1].replace(/\*\*/g,''),course:c.course.title,chapter:ch.title});
-        else if(/(ব্যাখ্যা|আলোচনা|পার্থক্য|বর্ণনা|প্রমাণ|নির্ণয়|বিশ্লেষণ)/.test(t)&&t.length>=25&&t.length<=180&&!/^[-•|]/.test(t))
-          examLines.push({topic:t.replace(/\*\*/g,''),course:c.course.title,chapter:ch.title});
+        else if(/(ব্যাখ্যা|আলোচনা|পার্থক্য|বর্ণনা|প্রমাণ|নির্ণয়|বিশ্লেষণ)/.test(t)&&t.length>=25&&t.length<=260&&!/^\|/.test(t)){
+          /* Exam-section bullets are good prompts, but strip the hint. */
+          var topic=t.replace(/^[-•*]\s+/,'').split(/\*\*ইঙ্গিত:?\*\*/)[0]
+            .replace(/\*\*/g,'').trim();
+          if(topic.length>=20&&topic.length<=200)
+            examLines.push({topic:topic,course:c.course.title,chapter:ch.title});
+        }
       });
       heads.push({topic:ch.title,course:c.course.title,chapter:ch.title});
     });
@@ -197,34 +243,97 @@ function tstCourseOptions(sel,includeAll){
   });
   return html;
 }
+function tstNum(id,def,min,max){
+  var v=parseInt((document.getElementById(id)||{}).value,10);
+  if(isNaN(v))v=def;
+  return Math.min(max,Math.max(min,v));
+}
 function tstStartExam(kind){
   tstClearTimer();
   var courseIdx=parseInt((document.getElementById('tst-course')||{}).value,10);
   if(isNaN(courseIdx))courseIdx=-1;
   var negative=!!(document.getElementById('tst-negative')||{}).checked;
+  var difficulty=(document.getElementById('tst-difficulty')||{}).value||'medium';
   var count,minutes,label,written=[];
-  if(kind==='quick'){count=10;minutes=10;label='দ্রুত মডেল টেস্ট (১০ MCQ)';}
-  else if(kind==='standard'){count=25;minutes=30;label='স্ট্যান্ডার্ড মডেল টেস্ট (২৫ MCQ)';}
-  else if(kind==='nu'){count=10;minutes=60;label='NU-ধাঁচের মডেল টেস্ট (১০ MCQ + ৫ সংক্ষিপ্ত + ৩ রচনামূলক)';
+  if(kind==='quick'){count=10;minutes=10;label='দ্রুত মডেল টেস্ট';}
+  else if(kind==='standard'){count=25;minutes=30;label='স্ট্যান্ডার্ড মডেল টেস্ট';}
+  else if(kind==='nu'){count=10;minutes=120;label='NU-ধাঁচের মডেল টেস্ট';
     written=tstWrittenPrompts(5,3,courseIdx);}
   else{
-    count=Math.min(50,Math.max(5,parseInt((document.getElementById('tst-custom-count')||{}).value,10)||15));
-    minutes=Math.min(180,Math.max(1,parseInt((document.getElementById('tst-custom-min')||{}).value,10)||20));
-    label='কাস্টম মডেল টেস্ট ('+tstBn(count)+' MCQ)';
+    count=tstNum('tst-custom-count',15,1,50);
+    minutes=tstNum('tst-custom-min',20,1,300);
+    var shortN=tstNum('tst-custom-short',0,0,10);
+    var essayN=tstNum('tst-custom-essay',0,0,6);
+    if(shortN+essayN>0)written=tstWrittenPrompts(shortN,essayN,courseIdx);
+    label='কাস্টম মডেল টেস্ট';
   }
-  var qs=tstGenMCQ(count,courseIdx);
-  if(!qs.length){tstHome('এই কোর্সে প্রশ্ন তৈরির মতো নোট/ফ্ল্যাশকার্ড পাওয়া যায়নি।');return;}
-  tstExam={label:label,qs:qs,written:written,answers:{},writtenAns:{},marked:{},idx:0,
-    negative:negative,deadline:Date.now()+minutes*60*1000,submitted:false};
+  var qs=tstGenMCQ(count,courseIdx,difficulty);
+  if(!qs.length&&!written.length){tstHome('এই কোর্সে প্রশ্ন তৈরির মতো নোট/ফ্ল্যাশকার্ড পাওয়া যায়নি।');return;}
+  var shortCount=written.filter(function(w){return w.type==='short';}).length;
+  var essayCount=written.length-shortCount;
+  label+=' ('+tstBn(qs.length)+' MCQ'+
+    (shortCount?' + '+tstBn(shortCount)+' সংক্ষিপ্ত':'')+
+    (essayCount?' + '+tstBn(essayCount)+' রচনামূলক':'')+')';
+  tstExam={label:label,kind:kind,qs:qs,written:written,answers:{},writtenAns:{},marked:{},idx:0,
+    negative:negative,difficulty:difficulty,paused:false,remainingMs:minutes*60*1000,
+    deadline:Date.now()+minutes*60*1000,submitted:false,selfMarks:{}};
+  tstSaveDraft();
   tstRenderExam();
+  tstStartTimer();
+  window.scrollTo(0,0);
+}
+/* Draft: saved on every change so a reload/closed tab can resume.
+   Remaining time is stored, not the wall-clock deadline, so time away
+   does not eat the exam clock. */
+function tstSaveDraft(){
+  var ex=tstExam;
+  if(!ex||ex.submitted)return;
+  if(!ex.paused)ex.remainingMs=Math.max(0,ex.deadline-Date.now());
+  tstLSSet('nucs_examdraft',{v:1,label:ex.label,kind:ex.kind,qs:ex.qs,written:ex.written,
+    answers:ex.answers,writtenAns:ex.writtenAns,marked:ex.marked,idx:ex.idx,
+    negative:ex.negative,difficulty:ex.difficulty,remainingMs:ex.remainingMs,savedAt:Date.now()});
+}
+function tstDraft(){
+  var d=tstLSGet('nucs_examdraft',null);
+  if(!d||!Array.isArray(d.qs)||(!d.qs.length&&!(d.written||[]).length))return null;
+  return d;
+}
+function tstResumeDraft(){
+  var d=tstDraft();
+  if(!d){tstHome('সংরক্ষিত কোনো খসড়া পরীক্ষা পাওয়া যায়নি।');return;}
+  tstExam={label:d.label,kind:d.kind,qs:d.qs,written:d.written||[],answers:d.answers||{},
+    writtenAns:d.writtenAns||{},marked:d.marked||{},idx:d.idx||0,negative:!!d.negative,
+    difficulty:d.difficulty||'medium',paused:false,
+    remainingMs:Math.max(1000,d.remainingMs||60000),
+    deadline:Date.now()+Math.max(1000,d.remainingMs||60000),submitted:false,selfMarks:{}};
+  tstExam.idx=Math.max(0,Math.min(tstTotalItems()-1,tstExam.idx));
+  tstRenderExam();
+  tstStartTimer();
+  window.scrollTo(0,0);
+}
+function tstStartTimer(){
+  tstClearTimer();
+  var tick=0;
   tstTimer=setInterval(function(){
+    if(!tstExam||tstExam.submitted){tstClearTimer();return;}
     if(!document.getElementById('tst-exam')){tstClearTimer();return;}
+    if(tstExam.paused)return;
     var left=(tstExam.deadline-Date.now())/1000;
     var el=document.getElementById('tst-timer');
     if(el){el.textContent='⏱ বাকি সময়: '+tstFmtTime(left);
       el.classList.toggle('tst-time-low',left<=60);}
+    if(++tick%10===0)tstSaveDraft();
     if(left<=0)tstSubmitExam(true);
   },500);
+}
+function tstMarks(){
+  var ex=tstExam;
+  var shortCount=ex.written.filter(function(w){return w.type==='short';}).length;
+  var essayCount=ex.written.length-shortCount;
+  /* NU pattern: ক 10×1 + খ 5×4 + গ 3×10 = 60. Same per-question
+     weights are used for custom written sections. */
+  return {mcq:ex.qs.length,short:shortCount*4,essay:essayCount*10,
+    total:ex.qs.length+shortCount*4+essayCount*10};
 }
 function tstTotalItems(){return tstExam.qs.length+tstExam.written.length;}
 function tstRenderExam(){
@@ -236,37 +345,50 @@ function tstRenderExam(){
     if(i<ex.qs.length&&ex.answers[i]!=null)cls+=' tst-pal-done';
     if(i>=ex.qs.length&&(ex.writtenAns[i-ex.qs.length]||'').trim())cls+=' tst-pal-done';
     if(ex.marked[i])cls+=' tst-pal-mark';
-    palette+='<button type="button" class="'+cls+'" onclick="tstGoto('+i+')">'+tstBn(i+1)+'</button>';
+    palette+='<button type="button" id="tst-pal-'+i+'" class="'+cls+'" onclick="tstGoto('+i+')">'+tstBn(i+1)+'</button>';
   }
-  var body='';
+  var marks=tstMarks();
+  var body='',section='';
   if(idx<ex.qs.length){
     var q=ex.qs[idx];
+    section='ক-বিভাগ · MCQ · ১ নম্বর';
     body='<p class="tst-meta">'+tstEsc(q.course)+' · '+tstEsc(q.chapter)+'</p>'+
       '<div class="tst-q">'+tstEsc(q.q)+'</div>'+
       q.options.map(function(op,k){
-        return '<button type="button" class="tst-opt'+(ex.answers[idx]===k?' tst-opt-sel':'')+'" onclick="tstAnswer('+k+')">'+
+        return '<button type="button" id="tst-opt-'+k+'" class="tst-opt'+(ex.answers[idx]===k?' tst-opt-sel':'')+'" '+
+          (ex.paused?'disabled ':'')+'onclick="tstAnswer('+k+')">'+
           '<span class="tst-opt-letter">'+'কখগঘ'[k]+'</span> '+tstEsc(op)+'</button>';
       }).join('');
   }else{
     var w=ex.written[idx-ex.qs.length];
-    body='<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+' · '+(w.type==='short'?'সংক্ষিপ্ত প্রশ্ন':'রচনামূলক প্রশ্ন')+' (নিজে লিখে পরে নোটের সঙ্গে মিলিয়ে দেখুন; স্বয়ংক্রিয় নম্বর দেওয়া হয় না)</p>'+
+    section=w.type==='short'?'খ-বিভাগ · সংক্ষিপ্ত প্রশ্ন · ৪ নম্বর':'গ-বিভাগ · রচনামূলক প্রশ্ন · ১০ নম্বর';
+    body='<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+
+      ' (লিখে জমা দেওয়ার পর নোটের সঙ্গে মিলিয়ে নিজে নম্বর বসাতে পারবেন)</p>'+
       '<div class="tst-q">'+tstEsc(w.prompt)+'</div>'+
-      '<textarea class="tst-textarea" rows="'+(w.type==='short'?5:10)+'" placeholder="এখানে উত্তর লিখুন…" oninput="tstWrittenInput(this.value)">'+
+      '<textarea class="tst-textarea" rows="'+(w.type==='short'?5:10)+'" placeholder="এখানে উত্তর লিখুন…" '+
+      (ex.paused?'disabled ':'')+'oninput="tstWrittenInput(this.value)">'+
       tstEsc(ex.writtenAns[idx-ex.qs.length]||'')+'</textarea>';
   }
+  var leftSec=ex.paused?ex.remainingMs/1000:(ex.deadline-Date.now())/1000;
   document.getElementById('tst-root').innerHTML=
     '<div id="tst-exam"><div class="tst-exam-head"><div><h2>'+tstEsc(ex.label)+'</h2>'+
-    '<p class="tst-note">নোট থেকে তৈরি অনুশীলন প্রশ্ন — এগুলো অফিসিয়াল NU প্রশ্ন নয়।'+
-    (ex.negative?' নেগেটিভ মার্কিং চালু: প্রতিটি ভুলে −০.২৫।':'')+'</p></div>'+
-    '<div id="tst-timer" class="tst-timer">⏱ বাকি সময়: '+tstFmtTime((ex.deadline-Date.now())/1000)+'</div></div>'+
+    '<p class="tst-note">নোট থেকে তৈরি অনুশীলন প্রশ্ন — এগুলো অফিসিয়াল NU প্রশ্ন নয়। '+
+    'মোট নম্বর: '+tstBn(marks.total)+' (ক '+tstBn(marks.mcq)+
+    (marks.short?' + খ '+tstBn(marks.short):'')+(marks.essay?' + গ '+tstBn(marks.essay):'')+')।'+
+    (ex.negative?' নেগেটিভ মার্কিং চালু: প্রতিটি ভুল MCQ-তে −০.২৫ (সর্বনিম্ন ০)।':'')+
+    ' উত্তর স্বয়ংক্রিয়ভাবে খসড়া হিসেবে সংরক্ষিত হয়।</p></div>'+
+    '<div id="tst-timer" class="tst-timer'+(leftSec<=60?' tst-time-low':'')+'">⏱ বাকি সময়: '+tstFmtTime(leftSec)+'</div></div>'+
+    (ex.paused?'<div class="tst-panel tst-msg">⏸ পরীক্ষা থামানো আছে — ঘড়ি বন্ধ। আবার শুরু করতে "চালিয়ে যান" চাপুন।</div>':'')+
     '<div class="tst-palette">'+palette+'</div>'+
-    '<p class="tst-meta">প্রশ্ন '+tstBn(idx+1)+' / '+tstBn(total)+'</p>'+body+
+    '<p class="tst-meta">সবুজ = উত্তর দেওয়া · হলুদ ঘের = পরে দেখার চিহ্ন · বেগুনি = এখনকার প্রশ্ন</p>'+
+    '<p class="tst-meta">প্রশ্ন '+tstBn(idx+1)+' / '+tstBn(total)+' · '+section+'</p>'+body+
     '<div class="tst-nav">'+
     '<button type="button" class="tst-btn2" onclick="tstGoto('+(idx-1)+')" '+(idx===0?'disabled':'')+'>← আগের</button>'+
-    '<button type="button" class="tst-btn2" onclick="tstMark()">'+(ex.marked[idx]?'★ চিহ্ন তুলুন':'☆ পরে দেখার জন্য চিহ্নিত করুন')+'</button>'+
+    '<button type="button" class="tst-btn2" id="tst-mark-btn" onclick="tstMark()">'+(ex.marked[idx]?'★ চিহ্ন তুলুন':'☆ পরে দেখার জন্য চিহ্নিত করুন')+'</button>'+
     '<button type="button" class="tst-btn2" onclick="tstGoto('+(idx+1)+')" '+(idx>=total-1?'disabled':'')+'>পরের →</button>'+
+    '<button type="button" class="tst-btn2" onclick="tstPauseToggle()">'+(ex.paused?'▶ চালিয়ে যান':'⏸ থামান (Pause)')+'</button>'+
     '<button type="button" class="tst-btn" onclick="tstConfirmSubmit()">জমা দিন</button>'+
-    '<button type="button" class="tst-btn2" onclick="tstQuitExam()">পরীক্ষা ছেড়ে বেরিয়ে যান</button>'+
+    '<button type="button" class="tst-btn2" onclick="tstQuitExam()">বেরিয়ে যান (খসড়া থাকবে)</button>'+
     '</div></div>';
 }
 function tstSubmitExam(auto){
@@ -278,14 +400,21 @@ function tstSubmitExam(auto){
     else if(ex.answers[i]===q.answer)correct++;
     else{wrong++;weakMap[q.chapter]=(weakMap[q.chapter]||0)+1;}
   });
-  var score=correct-(ex.negative?wrong*0.25:0);
+  var rawScore=correct-(ex.negative?wrong*0.25:0);
+  var score=Math.max(0,rawScore);
+  ex.score=score;
+  try{localStorage.removeItem('nucs_examdraft');}catch(e){}
   var weak=Object.keys(weakMap).sort(function(a,b){return weakMap[b]-weakMap[a];});
+  var marks=tstMarks();
   var history=tstLSGet('nucs_testhistory',[]);
-  history.unshift({date:new Date().toISOString(),label:ex.label,total:ex.qs.length,
-    correct:correct,wrong:wrong,skipped:skipped,score:score,weak:weak});
+  if(!Array.isArray(history))history=[];
+  ex.historyId=Date.now();
+  history.unshift({id:ex.historyId,date:new Date().toISOString(),label:ex.label,total:ex.qs.length,
+    correct:correct,wrong:wrong,skipped:skipped,score:score,weak:weak,
+    marksTotal:marks.total,marksObtained:score});
   tstLSSet('nucs_testhistory',history.slice(0,50));
   if(typeof featAward==='function')featAward(20+correct*2);
-  var pct=ex.qs.length?Math.round(correct/ex.qs.length*100):0;
+  var pct=ex.qs.length?Math.round(score/ex.qs.length*100):0;
   var review=ex.qs.map(function(q,i){
     var mine=ex.answers[i],ok=mine===q.answer;
     return '<div class="tst-review '+(ok?'tst-ok':'tst-bad')+'">'+
@@ -295,18 +424,25 @@ function tstSubmitExam(auto){
       (ok?'':'<p><b>সঠিক উত্তর:</b> '+tstEsc(q.options[q.answer])+'</p>')+'</div>';
   }).join('');
   var writtenReview=ex.written.map(function(w,i){
-    return '<div class="tst-review"><p><b>'+(w.type==='short'?'সংক্ষিপ্ত':'রচনামূলক')+' '+
+    var max=w.type==='short'?4:10;
+    return '<div class="tst-review"><p><b>'+(w.type==='short'?'খ-বিভাগ সংক্ষিপ্ত':'গ-বিভাগ রচনামূলক')+' '+
       tstBn(i+1)+'.</b> '+tstEsc(w.prompt)+'</p>'+
-      '<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+'</p>'+
+      '<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+' · পূর্ণ নম্বর '+tstBn(max)+'</p>'+
       '<p><b>আপনার লেখা:</b> '+tstEsc((ex.writtenAns[i]||'').trim()||'(লেখা হয়নি)')+'</p>'+
-      '<p class="tst-note">এই অংশে স্বয়ংক্রিয় নম্বর দেওয়া হয় না — অধ্যায়ের নোট খুলে নিজের উত্তর মিলিয়ে দেখুন।</p></div>';
+      '<p class="tst-note">অধ্যায়ের নোটের সঙ্গে মিলিয়ে সৎভাবে নিজের নম্বর বসান: '+
+      '<input type="number" class="tst-num" min="0" max="'+max+'" step="0.5" value="0" '+
+      'onchange="tstSelfMark('+i+',this.value,'+max+')"> / '+tstBn(max)+'</p></div>';
   }).join('');
   document.getElementById('tst-root').innerHTML=
     '<h2>'+(auto?'সময় শেষ — স্বয়ংক্রিয়ভাবে জমা হয়েছে':'ফলাফল')+'</h2>'+
-    '<div class="tst-panel tst-result"><p class="tst-score">'+tstBn(score)+' / '+tstBn(ex.qs.length)+
-    ' <span class="tst-meta">('+tstBn(pct)+'%)</span></p>'+
+    '<div class="tst-panel tst-result"><p class="tst-score"><span id="tst-total-score">'+tstBn(score)+'</span> / '+tstBn(marks.total)+
+    ' <span class="tst-meta">(ক-বিভাগে '+tstBn(pct)+'%)</span></p>'+
+    '<p><b>বিভাগভিত্তিক ফল:</b> ক (MCQ): '+tstBn(score)+' / '+tstBn(marks.mcq)+
+    (marks.short?' · খ (সংক্ষিপ্ত, নিজের দেওয়া): <span id="tst-short-score">০</span> / '+tstBn(marks.short):'')+
+    (marks.essay?' · গ (রচনামূলক, নিজের দেওয়া): <span id="tst-essay-score">০</span> / '+tstBn(marks.essay):'')+'</p>'+
     '<p>সঠিক: '+tstBn(correct)+' · ভুল: '+tstBn(wrong)+' · উত্তর দেওয়া হয়নি: '+tstBn(skipped)+
-    (ex.negative?' · নেগেটিভ মার্কিং প্রয়োগ করা হয়েছে (−০.২৫/ভুল)':'')+'</p>'+
+    (ex.negative?' · নেগেটিভ মার্কিং (−০.২৫/ভুল) প্রয়োগের পর স্কোর'+(rawScore<0?' ঋণাত্মক হওয়ায় ০ ধরা হয়েছে':''):'')+'</p>'+
+    (ex.written.length?'<p class="tst-note">খ ও গ-বিভাগের নম্বর নিচে নিজে বসালে মোট স্কোর ও ইতিহাস হালনাগাদ হবে।</p>':'')+
     (weak.length?'<p><b>দুর্বল বিষয় (ভুল হয়েছে যেসব অধ্যায়ে):</b> '+weak.map(tstEsc).join(' · ')+'</p>'
       :'<p>কোনো ভুল হয়নি — দুর্বল বিষয় নেই। 🎉</p>')+
     '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button></div></div>'+
@@ -318,22 +454,46 @@ function tstSubmitExam(auto){
 var tstQuiz=null;
 function tstStartQuiz(){
   tstClearTimer();
-  var courseIdx=parseInt((document.getElementById('tst-quiz-course')||{}).value,10);
+  var sel=document.getElementById('tst-quiz-course');
+  /* On the result screen the select is gone; "আবার কুইজ" must reuse
+     the course of the quiz just finished, not silently switch. */
+  var courseIdx=sel?parseInt(sel.value,10):(tstQuiz?tstQuiz.courseIdx:0);
   if(isNaN(courseIdx)||courseIdx<0)courseIdx=0;
-  var qs=tstGenMCQ(10,courseIdx);
+  var difficulty=(document.getElementById('tst-difficulty')||{}).value||
+    (tstQuiz&&tstQuiz.difficulty)||'medium';
+  var qs=tstGenMCQ(10,courseIdx,difficulty);
   if(!qs.length){tstHome('এই কোর্সে কুইজের প্রশ্ন তৈরি করা যায়নি।');return;}
-  tstQuiz={qs:qs,idx:0,score:0,chosen:null,courseIdx:courseIdx};
+  tstQuiz={qs:qs,idx:0,score:0,chosen:null,answers:{},courseIdx:courseIdx,
+    difficulty:difficulty,awarded:false};
   tstRenderQuiz();
+  window.scrollTo(0,0);
 }
 function tstRenderQuiz(){
   var qz=tstQuiz;
   if(qz.idx>=qz.qs.length){
+    if(!qz.awarded){qz.awarded=true;
+      if(typeof featAward==='function')featAward(10+qz.score*2);}
+    var weakMap={};
+    qz.qs.forEach(function(q,i){
+      if(qz.answers[i]!==q.answer)weakMap[q.chapter]=1;});
+    var weak=Object.keys(weakMap);
+    var review=qz.qs.map(function(q,i){
+      var mine=qz.answers[i],ok=mine===q.answer;
+      return '<div class="tst-review '+(ok?'tst-ok':'tst-bad')+'">'+
+        '<p><b>'+tstBn(i+1)+'.</b> '+tstEsc(q.q)+'</p>'+
+        '<p class="tst-meta">'+tstEsc(q.course)+' · '+tstEsc(q.chapter)+'</p>'+
+        '<p>আপনার উত্তর: '+tstEsc(q.options[mine])+(ok?' ✓':' ✗')+'</p>'+
+        (ok?'':'<p><b>সঠিক উত্তর:</b> '+tstEsc(q.options[q.answer])+'</p>')+'</div>';
+    }).join('');
     document.getElementById('tst-root').innerHTML=
       '<h2>কুইজ শেষ!</h2><div class="tst-panel tst-result"><p class="tst-score">'+
       tstBn(qz.score)+' / '+tstBn(qz.qs.length)+'</p>'+
       '<p>'+(qz.score===qz.qs.length?'সবগুলো সঠিক — দারুণ! 🎉':qz.score>=qz.qs.length*0.6?'ভালো হয়েছে, আরেকটু অনুশীলনেই পূর্ণ নম্বর।':'অধ্যায়ের নোট আবার পড়ে চেষ্টা করুন।')+'</p>'+
-      '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstStartQuiz()">আবার কুইজ</button>'+
-      '<button type="button" class="tst-btn2" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button></div></div>';
+      (weak.length?'<p><b>আবার দেখুন:</b> '+weak.map(tstEsc).join(' · ')+'</p>':'')+
+      '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstStartQuiz()">আবার কুইজ (একই কোর্স)</button>'+
+      '<button type="button" class="tst-btn2" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button></div></div>'+
+      '<h3>প্রশ্নভিত্তিক পর্যালোচনা</h3>'+review;
+    window.scrollTo(0,0);
     return;
   }
   var q=qz.qs[qz.idx];
@@ -356,11 +516,22 @@ function tstRenderQuiz(){
 }
 
 /* ---------------- Daily review: spaced repetition over allCards ---------------- */
-function tstSrsKey(card){return (card.course||'')+'|'+(card.chapter||'')+'|'+String(card.front||'').slice(0,120);}
+function tstHash(s){var h=0;for(var i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+function tstSrsKey(card){
+  /* Full front + hash of the back: two cards sharing a 120-char front
+     prefix must not share one SRS record. */
+  return (card.course||'')+'|'+(card.chapter||'')+'|'+String(card.front||'')+
+    '|'+tstHash(String(card.back||''));
+}
+function tstSrsLegacyKey(card){return (card.course||'')+'|'+(card.chapter||'')+'|'+String(card.front||'').slice(0,120);}
+function tstSrsRec(srs,card){
+  return srs[tstSrsKey(card)]||srs[tstSrsLegacyKey(card)]||null;
+}
 function tstSrsStats(){
   var srs=tstLSGet('nucs_srs',{}),now=Date.now(),due=0,fresh=0,weakMap={};
+  if(!srs||typeof srs!=='object')srs={};
   tstCards().forEach(function(card){
-    var rec=srs[tstSrsKey(card)];
+    var rec=tstSrsRec(srs,card);
     if(!rec)fresh++;
     else if(rec.due<=now)due++;
     if(rec&&rec.lapses>0)weakMap[card.chapter]=(weakMap[card.chapter]||0)+rec.lapses;
@@ -373,26 +544,34 @@ var tstSrsSession=null;
 function tstStartSrs(){
   tstClearTimer();
   var srs=tstLSGet('nucs_srs',{}),now=Date.now(),due=[],fresh=[];
-  tstCards().forEach(function(card,i){
-    var rec=srs[tstSrsKey(card)];
-    if(!rec)fresh.push(i);else if(rec.due<=now)due.push(i);
+  if(!srs||typeof srs!=='object')srs={};
+  /* Keep card references, not indexes: shuffling flashcards elsewhere
+     mutates allCards order and would point at the wrong cards. */
+  tstCards().forEach(function(card){
+    var rec=tstSrsRec(srs,card);
+    if(!rec)fresh.push(card);else if(rec.due<=now)due.push(card);
   });
-  var queue=tstShuffle(due).concat(tstShuffle(fresh).slice(0,10));
+  var queue=tstShuffle(due).slice(0,50).concat(tstShuffle(fresh).slice(0,10));
   if(!queue.length){tstHome('আজকের জন্য কোনো কার্ড বাকি নেই — সব রিভিশন শেষ! 🎉');return;}
-  tstSrsSession={queue:queue,pos:0,revealed:false,done:0};
+  tstSrsSession={queue:queue,pos:0,revealed:false,done:0,againSeen:{},awarded:false,
+    dueLeft:Math.max(0,due.length-50)};
   tstRenderSrs();
+  window.scrollTo(0,0);
 }
 function tstRenderSrs(){
   var s=tstSrsSession;
   if(s.pos>=s.queue.length){
+    if(!s.awarded){s.awarded=true;
+      if(typeof featAward==='function')featAward(10+s.done);}
     document.getElementById('tst-root').innerHTML=
       '<h2>দৈনিক রিভিশন শেষ!</h2><div class="tst-panel tst-result"><p class="tst-score">'+
       tstBn(s.done)+'টি কার্ড রিভিশন হয়েছে</p>'+
-      '<p>কার্ডগুলো আপনার উত্তরের ভিত্তিতে আবার নির্ধারিত দিনে ফিরে আসবে।</p>'+
+      '<p>কার্ডগুলো আপনার উত্তরের ভিত্তিতে আবার নির্ধারিত দিনে ফিরে আসবে।'+
+      (s.dueLeft?' আজকের সেশনের সীমার বাইরে আরও '+tstBn(s.dueLeft)+'টি বাকি কার্ড আছে — আবার শুরু করলে সেগুলো আসবে।':'')+'</p>'+
       '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button></div></div>';
     return;
   }
-  var card=tstCards()[s.queue[s.pos]];
+  var card=s.queue[s.pos];
   document.getElementById('tst-root').innerHTML=
     '<h2>দৈনিক রিভিশন</h2><p class="tst-meta">কার্ড '+tstBn(s.pos+1)+' / '+tstBn(s.queue.length)+
     ' · '+tstEsc(card.course||'')+' · '+tstEsc(card.chapter||'')+'</p>'+
@@ -400,23 +579,44 @@ function tstRenderSrs(){
     (s.revealed
       ?'<p class="tst-note">কতটা মনে ছিল?</p><div class="tst-nav">'+
        '<button type="button" class="tst-btn tst-grade-again" onclick="tstGrade(\'again\')">আবার (মনে নেই)</button>'+
+       '<button type="button" class="tst-btn2" onclick="tstGrade(\'hard\')">কঠিন</button>'+
        '<button type="button" class="tst-btn" onclick="tstGrade(\'good\')">ভালো</button>'+
        '<button type="button" class="tst-btn tst-grade-easy" onclick="tstGrade(\'easy\')">সহজ</button></div>'
       :'<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstRevealSrs()">উত্তর দেখুন</button></div>')+
     '<div class="tst-nav"><button type="button" class="tst-btn2" onclick="tstHome()">রিভিশন ছেড়ে বেরিয়ে যান</button></div>';
 }
 function tstGradeSrs(grade){
-  var s=tstSrsSession,card=tstCards()[s.queue[s.pos]];
+  var s=tstSrsSession;
+  if(!s||s.pos>=s.queue.length)return;
+  var card=s.queue[s.pos];
   var srs=tstLSGet('nucs_srs',{}),key=tstSrsKey(card);
-  var rec=srs[key]||{interval:0,reps:0,lapses:0,due:0};
+  if(!srs||typeof srs!=='object')srs={};
+  var rec=tstSrsRec(srs,card)||{interval:0,reps:0,lapses:0,due:0};
   var day=24*60*60*1000;
-  if(grade==='again'){rec.lapses++;rec.interval=0;rec.due=Date.now()+10*60*1000;
-    s.queue.push(s.queue[s.pos]);}
-  else if(grade==='good'){rec.interval=rec.interval?Math.max(1,Math.round(rec.interval*2.2)):1;
-    rec.due=Date.now()+rec.interval*day;}
-  else{rec.interval=rec.interval?Math.max(2,Math.round(rec.interval*3.2)):4;
-    rec.due=Date.now()+rec.interval*day;}
+  var lapsedToday=!!s.againSeen[key];
+  if(grade==='again'){
+    rec.lapses++;rec.interval=0;rec.due=Date.now()+10*60*1000;
+    /* Re-queue once per session only, so the session always ends. */
+    if(!lapsedToday){s.againSeen[key]=1;s.queue.push(card);}
+  }
+  else if(grade==='hard'){
+    rec.interval=rec.interval?Math.max(1,Math.round(rec.interval*1.2)):1;
+    if(lapsedToday)rec.interval=1;
+    rec.due=Date.now()+rec.interval*day;
+  }
+  else if(grade==='good'){
+    rec.interval=rec.interval?Math.max(1,Math.round(rec.interval*2.2)):1;
+    /* A card forgotten minutes ago should not jump weeks ahead. */
+    if(lapsedToday)rec.interval=1;
+    rec.due=Date.now()+rec.interval*day;
+  }
+  else{
+    rec.interval=rec.interval?Math.max(2,Math.round(rec.interval*3.2)):4;
+    if(lapsedToday)rec.interval=1;
+    rec.due=Date.now()+rec.interval*day;
+  }
   rec.reps++;rec.chapter=card.chapter;rec.course=card.course;
+  delete srs[tstSrsLegacyKey(card)];
   srs[key]=rec;tstLSSet('nucs_srs',srs);
   s.done++;s.pos++;s.revealed=false;tstRenderSrs();
 }
@@ -426,18 +626,43 @@ var tstVivaState=null,tstVivaTimer=null;
 function tstClearVivaTimer(){if(tstVivaTimer){clearInterval(tstVivaTimer);tstVivaTimer=null;}}
 function tstStartViva(){
   tstClearTimer();tstClearVivaTimer();
-  tstVivaState={order:tstShuffle(tstViva.map(function(_,i){return i;})),pos:0,revealed:false,left:60};
+  tstVivaState={order:tstShuffle(tstViva.map(function(_,i){return i;})),pos:0,
+    revealed:false,deadline:0,ratings:{},awarded:false};
   tstRenderViva();
+  window.scrollTo(0,0);
+}
+function tstVivaCounts(){
+  var known=0,unknown=0,st=tstVivaState;
+  Object.keys(st.ratings).forEach(function(k){
+    if(st.ratings[k]==='known')known++;else unknown++;});
+  return {known:known,unknown:unknown};
 }
 function tstRenderViva(){
   tstClearVivaTimer();
-  var st=tstVivaState,item=tstViva[st.order[st.pos]];
-  st.left=60;st.revealed=false;
+  var st=tstVivaState;
+  if(st.pos>=tstViva.length){
+    var c=tstVivaCounts();
+    if(!st.awarded){st.awarded=true;
+      if(typeof featAward==='function')featAward(15+c.known);}
+    document.getElementById('tst-root').innerHTML=
+      '<h2>ভাইভা অনুশীলন শেষ!</h2><div class="tst-panel tst-result">'+
+      '<p class="tst-score">'+tstBn(c.known)+' / '+tstBn(tstViva.length)+'</p>'+
+      '<p>জানতেন: '+tstBn(c.known)+'টি · জানতেন না/আংশিক: '+tstBn(c.unknown)+
+      'টি · মূল্যায়ন করেননি: '+tstBn(tstViva.length-c.known-c.unknown)+'টি</p>'+
+      '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstStartViva()">আবার ভাইভা</button>'+
+      '<button type="button" class="tst-btn2" onclick="tstHome()">পরীক্ষার হোমে ফিরুন</button></div></div>';
+    window.scrollTo(0,0);
+    return;
+  }
+  var item=tstViva[st.order[st.pos]];
+  st.deadline=Date.now()+60000;st.revealed=false;
+  var counts=tstVivaCounts();
   document.getElementById('tst-root').innerHTML=
     '<h2>ভাইভা অনুশীলন</h2><p class="tst-note">মোট '+tstBn(tstViva.length)+
-    'টি প্রস্তুত প্রশ্ন। মুখে উত্তর বলার চেষ্টা করুন, তারপর মডেল উত্তর মিলিয়ে দেখুন।</p>'+
+    'টি প্রস্তুত প্রশ্ন। মুখে উত্তর বলার চেষ্টা করুন, তারপর মডেল উত্তর মিলিয়ে দেখুন।'+
+    ' এখন পর্যন্ত জানতেন '+tstBn(counts.known)+'টি, জানতেন না '+tstBn(counts.unknown)+'টি।</p>'+
     '<p class="tst-meta">প্রশ্ন '+tstBn(st.pos+1)+' / '+tstBn(tstViva.length)+' · '+tstEsc(item[0])+'</p>'+
-    '<div id="tst-viva-timer" class="tst-timer">⏱ '+tstFmtTime(st.left)+'</div>'+
+    '<div id="tst-viva-timer" class="tst-timer">⏱ '+tstFmtTime(60)+'</div>'+
     '<div class="tst-q">'+tstEsc(item[1])+'</div>'+
     '<div id="tst-viva-answer"></div>'+
     '<div class="tst-nav">'+
@@ -447,12 +672,13 @@ function tstRenderViva(){
     '<button type="button" class="tst-btn2" onclick="tstHome()">ভাইভা ছেড়ে বেরিয়ে যান</button></div>';
   tstVivaTimer=setInterval(function(){
     if(!document.getElementById('tst-viva-timer')){tstClearVivaTimer();return;}
-    st.left--;
+    /* Deadline-based: background-tab throttling cannot stretch it. */
+    var left=Math.ceil((st.deadline-Date.now())/1000);
     var el=document.getElementById('tst-viva-timer');
-    if(el){el.textContent=st.left>0?('⏱ '+tstFmtTime(st.left)):'⏱ সময় শেষ — উত্তর দেখে মিলিয়ে নিন';
-      el.classList.toggle('tst-time-low',st.left<=10);}
-    if(st.left<=0)tstClearVivaTimer();
-  },1000);
+    if(el){el.textContent=left>0?('⏱ '+tstFmtTime(left)):'⏱ সময় শেষ — উত্তর দেখে মিলিয়ে নিন';
+      el.classList.toggle('tst-time-low',left<=10);}
+    if(left<=0)tstClearVivaTimer();
+  },250);
 }
 
 /* ---------------- Home ---------------- */
@@ -465,31 +691,52 @@ function tstHome(message){
   }
   var stats=tstSrsStats();
   var history=tstLSGet('nucs_testhistory',[]);
+  if(!Array.isArray(history))history=[];
   var historyHTML=history.length
     ?history.slice(0,10).map(function(h){
         var d=new Date(h.date);
+        var when=isNaN(d.getTime())?'':d.toLocaleDateString('bn-BD');
+        var scoreTxt=(h.marksTotal&&h.marksTotal!==h.total)
+          ?tstBn(h.marksObtained!=null?h.marksObtained:h.score)+'/'+tstBn(h.marksTotal)+
+            ' (MCQ '+tstBn(h.score)+'/'+tstBn(h.total)+')'
+          :tstBn(h.score)+'/'+tstBn(h.total);
         return '<div class="tst-hist"><b>'+tstEsc(h.label)+'</b><br>'+
-          '<span class="tst-meta">'+tstEsc(d.toLocaleDateString('bn-BD'))+' · স্কোর '+
-          tstBn(h.score)+'/'+tstBn(h.total)+' · সঠিক '+tstBn(h.correct)+' · ভুল '+tstBn(h.wrong)+
+          '<span class="tst-meta">'+tstEsc(when)+' · স্কোর '+scoreTxt+
+          ' · সঠিক '+tstBn(h.correct)+' · ভুল '+tstBn(h.wrong)+
           (h.weak&&h.weak.length?' · দুর্বল: '+h.weak.slice(0,3).map(tstEsc).join(', '):'')+'</span></div>';
       }).join('')+'<div class="tst-nav"><button type="button" class="tst-btn2" onclick="tstClearHistory()">ইতিহাস মুছুন</button></div>'
     :'<p class="tst-note">এখনো কোনো মডেল টেস্ট দেওয়া হয়নি।</p>';
+  var draft=tstDraft();
+  var draftHTML=draft
+    ?'<section class="tst-panel"><h3>📝 অসমাপ্ত পরীক্ষার খসড়া আছে</h3>'+
+     '<p>'+tstEsc(draft.label)+' · বাকি সময় প্রায় '+tstFmtTime((draft.remainingMs||0)/1000)+
+     ' · উত্তর দেওয়া MCQ: '+tstBn(Object.keys(draft.answers||{}).length)+'টি</p>'+
+     '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstResumeDraft()">খসড়া থেকে চালিয়ে যান</button>'+
+     '<button type="button" class="tst-btn2" onclick="tstDiscardDraft()">খসড়া মুছে ফেলুন</button></div></section>'
+    :'';
   root.innerHTML=
     '<h2>পরীক্ষা ও অনুশীলন</h2>'+
     (message?'<p class="tst-panel tst-msg">'+tstEsc(message)+'</p>':'')+
     '<p class="tst-note">সব প্রশ্ন এই সাইটের নোট ও ফ্ল্যাশকার্ড থেকে ব্রাউজারেই তৈরি হয় — '+
     'এগুলো <b>নোট থেকে তৈরি অনুশীলন প্রশ্ন</b>, অফিসিয়াল NU প্রশ্ন নয়।</p>'+
 
+    draftHTML+
     '<section class="tst-panel"><h3>⏱ সময়ভিত্তিক মডেল টেস্ট</h3>'+
     '<label class="tst-label">কোর্স বেছে নিন<br><select id="tst-course" class="tst-select">'+tstCourseOptions(-1,true)+'</select></label>'+
-    '<label class="tst-check"><input type="checkbox" id="tst-negative"> নেগেটিভ মার্কিং (প্রতি ভুলে −০.২৫)</label>'+
+    '<label class="tst-label">কাঠিন্য<br><select id="tst-difficulty" class="tst-select">'+
+    '<option value="easy">সহজ</option><option value="medium" selected>মাঝারি</option>'+
+    '<option value="hard">কঠিন (একই অধ্যায়ের কাছাকাছি অপশন)</option></select></label>'+
+    '<label class="tst-check"><input type="checkbox" id="tst-negative"> নেগেটিভ মার্কিং (প্রতি ভুল MCQ-তে −০.২৫)</label>'+
     '<div class="tst-nav">'+
     '<button type="button" class="tst-btn" onclick="tstStartExam(\'quick\')">দ্রুত: ১০ MCQ · ১০ মিনিট</button>'+
     '<button type="button" class="tst-btn" onclick="tstStartExam(\'standard\')">স্ট্যান্ডার্ড: ২৫ MCQ · ৩০ মিনিট</button>'+
-    '<button type="button" class="tst-btn" onclick="tstStartExam(\'nu\')">NU-ধাঁচের: ১০ MCQ + ৫ সংক্ষিপ্ত + ৩ রচনামূলক · ৬০ মিনিট</button></div>'+
-    '<div class="tst-custom"><label>কাস্টম: প্রশ্ন <input id="tst-custom-count" type="number" min="5" max="50" value="15" class="tst-num"></label>'+
-    '<label>সময় (মিনিট) <input id="tst-custom-min" type="number" min="1" max="180" value="20" class="tst-num"></label>'+
-    '<button type="button" class="tst-btn2" onclick="tstStartExam(\'custom\')">কাস্টম টেস্ট শুরু করুন</button></div></section>'+
+    '<button type="button" class="tst-btn" onclick="tstStartExam(\'nu\')">NU-ধাঁচের: ক ১০ MCQ + খ ৫ সংক্ষিপ্ত + গ ৩ রচনামূলক · ৬০ নম্বর · ২ ঘণ্টা</button></div>'+
+    '<div class="tst-custom"><label>কাস্টম MCQ <input id="tst-custom-count" type="number" min="1" max="50" value="15" class="tst-num"></label>'+
+    '<label>সংক্ষিপ্ত (খ) <input id="tst-custom-short" type="number" min="0" max="10" value="0" class="tst-num"></label>'+
+    '<label>রচনামূলক (গ) <input id="tst-custom-essay" type="number" min="0" max="6" value="0" class="tst-num"></label>'+
+    '<label>সময় (মিনিট) <input id="tst-custom-min" type="number" min="1" max="300" value="20" class="tst-num"></label>'+
+    '<button type="button" class="tst-btn2" onclick="tstStartExam(\'custom\')">কাস্টম টেস্ট শুরু করুন</button></div>'+
+    '<p class="tst-note">পরীক্ষা থামানো (pause) যাবে, আর উত্তর খসড়া হিসেবে সংরক্ষিত থাকে — পেজ বন্ধ হলেও পরে চালিয়ে যেতে পারবেন।</p></section>'+
 
     '<section class="tst-panel"><h3>🎯 কুইজ (সময় ছাড়া, ১০ প্রশ্ন)</h3>'+
     '<label class="tst-label">কোর্স বেছে নিন<br><select id="tst-quiz-course" class="tst-select">'+tstCourseOptions(0,false)+'</select></label>'+
@@ -524,7 +771,8 @@ function tstInjectCSS(){
   '.tst-num{width:90px}.tst-label{display:block;margin:10px 0}.tst-check{display:flex;gap:8px;align-items:center;margin:10px 0;font-weight:600}'+
   '.tst-custom{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px}'+
   '.tst-exam-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}'+
-  '.tst-timer{font-size:1.25rem;font-weight:800;color:#4c1d95;background:#ede9fe;border:2px solid #c4b5fd;border-radius:14px;padding:10px 18px;display:inline-block;margin:8px 0}'+
+  '.tst-timer{font-size:1.25rem;font-weight:800;color:#4c1d95;background:#ede9fe;border:2px solid #c4b5fd;border-radius:14px;padding:10px 18px;display:inline-block;margin:8px 0;position:sticky;top:8px;z-index:5}'+
+  '.tst-opt:disabled{opacity:.55;cursor:default}.tst-select{max-width:100%}'+
   '.tst-time-low{color:#b91c1c;background:#fee2e2;border-color:#fca5a5}'+
   '.tst-palette{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}'+
   '.tst-pal{width:40px;height:40px;border-radius:10px;border:2px solid #c4b5fd;background:#fff;color:#3730a3;font-weight:700;cursor:pointer;font-family:inherit}'+
@@ -552,42 +800,123 @@ window.tstStartExam=tstStartExam;
 window.tstStartQuiz=tstStartQuiz;
 window.tstStartSrs=tstStartSrs;
 window.tstStartViva=tstStartViva;
-window.tstGoto=function(i){if(!tstExam)return;
-  tstExam.idx=Math.max(0,Math.min(tstTotalItems()-1,i));tstRenderExam();};
-window.tstAnswer=function(k){if(!tstExam)return;tstExam.answers[tstExam.idx]=k;tstRenderExam();};
-window.tstWrittenInput=function(v){if(!tstExam)return;
-  tstExam.writtenAns[tstExam.idx-tstExam.qs.length]=v;};
-window.tstMark=function(){if(!tstExam)return;
-  tstExam.marked[tstExam.idx]=!tstExam.marked[tstExam.idx];tstRenderExam();};
-window.tstConfirmSubmit=function(){
+window.tstGoto=function(i){if(!tstExam||tstExam.submitted)return;
+  tstExam.idx=Math.max(0,Math.min(tstTotalItems()-1,i));tstSaveDraft();tstRenderExam();};
+window.tstAnswer=function(k){
+  if(!tstExam||tstExam.submitted||tstExam.paused)return;
+  tstExam.answers[tstExam.idx]=k;
+  /* Update in place: a full re-render jumps the scroll on mobile. */
+  for(var j=0;j<4;j++){
+    var b=document.getElementById('tst-opt-'+j);
+    if(b)b.classList.toggle('tst-opt-sel',j===k);
+  }
+  var pal=document.getElementById('tst-pal-'+tstExam.idx);
+  if(pal)pal.classList.add('tst-pal-done');
+  tstSaveDraft();
+};
+window.tstWrittenInput=function(v){if(!tstExam||tstExam.paused)return;
+  tstExam.writtenAns[tstExam.idx-tstExam.qs.length]=v;
+  var pal=document.getElementById('tst-pal-'+tstExam.idx);
+  if(pal)pal.classList.toggle('tst-pal-done',!!String(v).trim());
+  tstSaveDraft();};
+window.tstMark=function(){if(!tstExam||tstExam.submitted)return;
+  tstExam.marked[tstExam.idx]=!tstExam.marked[tstExam.idx];
+  var pal=document.getElementById('tst-pal-'+tstExam.idx);
+  if(pal)pal.classList.toggle('tst-pal-mark',!!tstExam.marked[tstExam.idx]);
+  var btn=document.getElementById('tst-mark-btn');
+  if(btn)btn.textContent=tstExam.marked[tstExam.idx]?'★ চিহ্ন তুলুন':'☆ পরে দেখার জন্য চিহ্নিত করুন';
+  tstSaveDraft();};
+window.tstPauseToggle=function(){
+  if(!tstExam||tstExam.submitted)return;
+  if(tstExam.paused){
+    tstExam.paused=false;
+    tstExam.deadline=Date.now()+tstExam.remainingMs;
+  }else{
+    tstExam.remainingMs=Math.max(0,tstExam.deadline-Date.now());
+    tstExam.paused=true;
+  }
+  tstSaveDraft();tstRenderExam();
+};
+window.tstResumeDraft=tstResumeDraft;
+window.tstDiscardDraft=function(){
+  if(!window.confirm('অসমাপ্ত পরীক্ষার খসড়া মুছে ফেলবেন?'))return;
+  try{localStorage.removeItem('nucs_examdraft');}catch(e){}
+  tstHome('খসড়া মুছে ফেলা হয়েছে।');};
+window.tstSelfMark=function(i,val,max){
   if(!tstExam)return;
+  var v=parseFloat(val);
+  if(isNaN(v))v=0;
+  v=Math.min(max,Math.max(0,v));
+  tstExam.selfMarks[i]=v;
+  var short=0,essay=0;
+  tstExam.written.forEach(function(w,k){
+    if(w.type==='short')short+=tstExam.selfMarks[k]||0;
+    else essay+=tstExam.selfMarks[k]||0;
+  });
+  var total=(tstExam.score||0)+short+essay;
+  var el;
+  if((el=document.getElementById('tst-total-score')))el.textContent=tstBn(total);
+  if((el=document.getElementById('tst-short-score')))el.textContent=tstBn(short);
+  if((el=document.getElementById('tst-essay-score')))el.textContent=tstBn(essay);
+  var history=tstLSGet('nucs_testhistory',[]);
+  if(Array.isArray(history)){
+    history.forEach(function(h){if(h.id===tstExam.historyId)h.marksObtained=total;});
+    tstLSSet('nucs_testhistory',history);
+  }
+};
+window.tstConfirmSubmit=function(){
+  if(!tstExam||tstExam.submitted)return;
   var unanswered=tstExam.qs.filter(function(_,i){return tstExam.answers[i]==null;}).length;
-  if(unanswered&&!window.confirm(tstBn(unanswered)+'টি MCQ-র উত্তর দেওয়া হয়নি। তবু জমা দেবেন?'))return;
+  var blankWritten=tstExam.written.filter(function(_,i){
+    return !(tstExam.writtenAns[i]||'').trim();}).length;
+  var marked=Object.keys(tstExam.marked).filter(function(k){return tstExam.marked[k];}).length;
+  var warn=[];
+  if(unanswered)warn.push(tstBn(unanswered)+'টি MCQ-র উত্তর দেওয়া হয়নি');
+  if(blankWritten)warn.push(tstBn(blankWritten)+'টি লিখিত প্রশ্ন ফাঁকা');
+  if(marked)warn.push(tstBn(marked)+'টি প্রশ্ন পরে দেখার চিহ্ন দেওয়া আছে');
+  if(warn.length&&!window.confirm(warn.join(' · ')+'। তবু জমা দেবেন?'))return;
   tstSubmitExam(false);};
-window.tstQuitExam=function(){tstClearTimer();tstExam=null;tstHome();};
+window.tstQuitExam=function(){
+  tstSaveDraft();tstClearTimer();tstExam=null;
+  tstHome('পরীক্ষা থেকে বেরিয়ে এসেছেন। খসড়া সংরক্ষিত আছে — চাইলে পরে চালিয়ে যেতে পারবেন।');};
 window.tstQuizAnswer=function(k){if(!tstQuiz||tstQuiz.chosen!=null)return;
-  tstQuiz.chosen=k;if(k===tstQuiz.qs[tstQuiz.idx].answer)tstQuiz.score++;tstRenderQuiz();};
+  tstQuiz.chosen=k;tstQuiz.answers[tstQuiz.idx]=k;
+  if(k===tstQuiz.qs[tstQuiz.idx].answer)tstQuiz.score++;tstRenderQuiz();};
 window.tstQuizNext=function(){if(!tstQuiz)return;
   tstQuiz.idx++;tstQuiz.chosen=null;tstRenderQuiz();};
 window.tstRevealSrs=function(){if(!tstSrsSession)return;
   tstSrsSession.revealed=true;tstRenderSrs();};
 window.tstGrade=tstGradeSrs;
 window.tstVivaReveal=function(){
-  if(!tstVivaState)return;tstClearVivaTimer();
+  if(!tstVivaState||tstVivaState.pos>=tstViva.length)return;tstClearVivaTimer();
+  tstVivaState.revealed=true;
   var item=tstViva[tstVivaState.order[tstVivaState.pos]];
   var el=document.getElementById('tst-viva-answer');
-  if(el)el.innerHTML='<div class="tst-panel"><b>মডেল উত্তর:</b> '+tstEsc(item[2])+'</div>';};
+  if(el)el.innerHTML='<div class="tst-panel"><b>মডেল উত্তর:</b> '+tstEsc(item[2])+
+    '<div class="tst-nav"><button type="button" class="tst-btn" onclick="tstVivaRate(\'known\')">✓ জানতাম</button>'+
+    '<button type="button" class="tst-btn2" onclick="tstVivaRate(\'unknown\')">✗ জানতাম না / আংশিক</button></div></div>';};
+window.tstVivaRate=function(r){if(!tstVivaState)return;
+  tstVivaState.ratings[tstVivaState.order[tstVivaState.pos]]=r;
+  tstVivaState.pos++;tstRenderViva();};
 window.tstVivaNext=function(){if(!tstVivaState)return;
-  tstVivaState.pos=(tstVivaState.pos+1)%tstViva.length;tstRenderViva();};
+  tstVivaState.pos++;tstRenderViva();};
 window.tstVivaRandom=function(){if(!tstVivaState)return;
   var next=tstVivaState.pos;
   while(tstViva.length>1&&next===tstVivaState.pos)next=Math.floor(Math.random()*tstViva.length);
   tstVivaState.pos=next;tstRenderViva();};
-window.tstClearHistory=function(){tstLSSet('nucs_testhistory',[]);tstHome('আগের ফলাফলের ইতিহাস মুছে ফেলা হয়েছে।');};
+window.tstClearHistory=function(){
+  if(!window.confirm('আগের সব ফলাফলের ইতিহাস মুছে ফেলবেন?'))return;
+  tstLSSet('nucs_testhistory',[]);tstHome('আগের ফলাফলের ইতিহাস মুছে ফেলা হয়েছে।');};
 window.showTests=function(){
   if(typeof setTab==='function')setTab('tests');
   tstInjectCSS();
   app.innerHTML='<div id="tst-root"></div>';
+  /* Returning to the tab mid-exam resumes the same exam (the clock
+     kept running while away, unless paused) instead of discarding it. */
+  if(tstExam&&!tstExam.submitted){
+    if(!tstExam.paused&&(tstExam.deadline-Date.now())<=0){tstSubmitExam(true);return;}
+    tstRenderExam();tstStartTimer();return;
+  }
   tstHome();
 };
 /* Exposed for verification / reuse. */

@@ -1,101 +1,293 @@
+/* NU Chemistry Study — core app.
+   Globals other modules rely on: app, DATA, allCards, esc(), md(), setTab(),
+   showCourses/showCourse/showChapter/showFlashcards/showTools.
+   Phone/slow-connection first: only this file loads up front. Course JSON
+   (~150-220 KB each) and module scripts (lab/sims/periodic/tests/study/
+   features) are fetched on first use and then cached. */
 const COURSE_IDS=[1,3,4,5,6,7,8,9,10,11,12,13];
+/* Home renders instantly from this manifest; keep in sync with data/*.json.
+   chapters = chapter count, detailed = chapters with full notes. */
+const COURSE_META=[
+  {id:1,title:'ভৌত রসায়ন-১ (Physical Chemistry-I)',code:'212801',chapters:7,detailed:7},
+  {id:3,title:'জৈব রসায়নের মৌলিক বিষয় (Fundamentals of Organic Chemistry)',code:'212803',chapters:6,detailed:6},
+  {id:4,title:'অজৈব রসায়নের মৌলিক বিষয় (Fundamentals of Inorganic Chemistry)',code:'212805',chapters:6,detailed:6},
+  {id:5,title:'রসায়ন ব্যবহারিক-১ (Part-A): গুণগত অজৈব বিশ্লেষণ',code:'212806',chapters:6,detailed:6},
+  {id:6,title:'রসায়ন ব্যবহারিক-২ (Part-B): অজৈব পরিশোধন ও প্রস্তুতি, প্রাথমিক স্ফটিক রসায়ন',code:'212806',chapters:5,detailed:5},
+  {id:7,title:'গণিতের ভিত্তি (Foundations of Mathematics)',code:'213709',chapters:11,detailed:11},
+  {id:8,title:'ক্যালকুলাস-১ (Calculus-I)',code:'213711',chapters:7,detailed:7},
+  {id:9,title:'পদার্থবিজ্ঞান-১: বলবিদ্যা, পদার্থের ধর্ম, তরঙ্গ ও আলোকবিদ্যা',code:'212707',chapters:10,detailed:10},
+  {id:10,title:'পদার্থবিজ্ঞান-২: তাপ, তাপগতিবিদ্যা ও বিকিরণ',code:'212709',chapters:8,detailed:8},
+  {id:11,title:'বাংলাদেশের ইতিহাস: ভাষা, সংস্কৃতি ও পরিচয়',code:'219901',chapters:8,detailed:8},
+  {id:12,title:'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)',code:'219903',chapters:9,detailed:9},
+  {id:13,title:'ল্যাব: তথ্য ও যোগাযোগ প্রযুক্তি (ICT Lab)',code:'219904',chapters:8,detailed:8}
+];
 let DATA=[],allCards=[],cardIdx=0,cardFlipped=false;
+let deck=[],deckCourse='all',currentView='courses',navToken=0,allLoaded=false;
 const app=document.getElementById('app');
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
+
+/* ---------- Markdown-ish notes renderer ----------
+   Notes use ##/### headings, - bullets, ১./1. numbered lists, **bold**,
+   *italic*, `code`, | tables | and standalone formula lines. */
 function md(t){
-  const lines=String(t||'').split('\n');let html='',inList=false,inTable=false;
-  const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const lines=String(t||'').split('\n');let html='',listType=null,inTable=false,tableHeadDone=false;
+  const inline=s=>esc(s).split(/(`[^`]+`)/g).map(part=>
+    part.startsWith('`')&&part.endsWith('`')?'<code>'+part.slice(1,-1)+'</code>'
+    :part.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<i>$2</i>')
+  ).join('');
+  const closeList=()=>{if(listType){html+='</'+listType+'>';listType=null;}};
+  const closeTable=()=>{if(inTable){html+='</tbody></table></div>';inTable=false;tableHeadDone=false;}};
   for(const raw of lines){
     const line=raw.trim();
-    if(line.startsWith('|')&&line.endsWith('|')){
+    if(line.startsWith('|')&&line.endsWith('|')&&line.length>2){
       const cells=line.slice(1,-1).split('|').map(c=>c.trim());
-      if(cells.every(c=>/^[-: ]+$/.test(c)))continue;
-      if(!inTable){html+='<table>';inTable=true;html+='<tr>'+cells.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr>';continue;}
+      if(cells.every(c=>/^[-: ]+$/.test(c)))continue; /* separator row */
+      closeList();
+      if(!inTable){html+='<div class="tablewrap"><table><thead>';inTable=true;
+        html+='<tr>'+cells.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>';tableHeadDone=true;continue;}
       html+='<tr>'+cells.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>';continue;
     }
-    if(inTable){html+='</table>';inTable=false;}
-    if(!line){if(inList){html+='</ul>';inList=false;}continue;}
-    if(line.startsWith('### ')){html+='<h4>'+inline(line.slice(4))+'</h4>';continue;}
-    if(line.startsWith('## ')){html+='<h3>'+inline(line.slice(3))+'</h3>';continue;}
-    if(line.startsWith('# ')){html+='<h3>'+inline(line.slice(2))+'</h3>';continue;}
-    if(/^[-•*]\s/.test(line)){if(!inList){html+='<ul>';inList=true;}html+='<li>'+inline(line.replace(/^[-•*]\s/,''))+'</li>';continue;}
-    if(inList){html+='</ul>';inList=false;}
+    closeTable();
+    if(!line){closeList();continue;}
+    if(line.startsWith('#### ')){closeList();html+='<h4>'+inline(line.slice(5))+'</h4>';continue;}
+    if(line.startsWith('### ')){closeList();html+='<h4>'+inline(line.slice(4))+'</h4>';continue;}
+    if(line.startsWith('## ')){closeList();html+='<h3>'+inline(line.slice(3))+'</h3>';continue;}
+    if(line.startsWith('# ')){closeList();html+='<h3>'+inline(line.slice(2))+'</h3>';continue;}
+    if(/^[-•*]\s/.test(line)){
+      if(listType!=='ul'){closeList();html+='<ul>';listType='ul';}
+      const indent=/^\s{2,}/.test(raw)?' style="margin-left:1.4em"':'';
+      html+='<li'+indent+'>'+inline(line.replace(/^[-•*]\s/,''))+'</li>';continue;
+    }
+    const ol=line.match(/^[০-৯\d]+[.)]\s+(.*)$/);
+    if(ol&&!/^\*\*/.test(line)){
+      if(listType!=='ol'){closeList();html+='<ol>';listType='ol';}
+      html+='<li>'+inline(ol[1])+'</li>';continue;
+    }
+    closeList();
+    /* Standalone equation line (no Bengali prose) gets a formula panel. */
+    if(line.length<=110&&/[=⇌→]/.test(line)&&!/[ঀ-৿]/.test(line)&&!line.startsWith('**')){
+      html+='<p class="formula">'+inline(line)+'</p>';continue;
+    }
     html+='<p>'+inline(line)+'</p>';
   }
-  if(inList)html+='</ul>';if(inTable)html+='</table>';
+  closeList();closeTable();
   return html;
 }
-async function load(){
-  const results=await Promise.all(COURSE_IDS.map(async id=>{
-    try{const r=await fetch('data/course-'+id+'.json');if(!r.ok)return null;return await r.json();}catch(e){return null;}
-  }));
-  DATA=results.filter(Boolean);
-  allCards=[];
-  DATA.forEach(c=>c.chapters.forEach(ch=>(ch.flashcards||[]).forEach(f=>allCards.push({...f,course:c.course.title,chapter:ch.title}))));
-  showCourses();
+
+/* ---------- Lazy loading: data + module scripts ---------- */
+const courseCache={},scriptCache={};
+function fetchCourse(i){
+  if(!courseCache[i]){
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json')
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
+  }
+  return courseCache[i];
+}
+async function loadCourse(i){
+  const c=await fetchCourse(i);
+  if(!allLoaded)DATA[i]=c; /* sparse until loadAll publishes the full set */
+  return c;
+}
+let loadAllPromise=null;
+function loadAll(){
+  if(allLoaded)return Promise.resolve(DATA);
+  if(!loadAllPromise){
+    loadAllPromise=Promise.all(COURSE_IDS.map((_,i)=>fetchCourse(i))).then(courses=>{
+      DATA=courses;allLoaded=true;
+      allCards=[];
+      DATA.forEach(c=>c.chapters.forEach(ch=>(ch.flashcards||[]).forEach(f=>
+        allCards.push({...f,course:c.course.title,chapter:ch.title}))));
+      return DATA;
+    }).catch(e=>{loadAllPromise=null;throw e;});
+  }
+  return loadAllPromise;
+}
+const load=loadAll; /* backwards-compatible alias */
+function loadScript(src){
+  if(!scriptCache[src]){
+    scriptCache[src]=new Promise((resolve,reject)=>{
+      const s=document.createElement('script');s.src=src;
+      s.onload=resolve;s.onerror=()=>{delete scriptCache[src];s.remove();reject(new Error(src));};
+      document.body.appendChild(s);
+    });
+  }
+  return scriptCache[src];
+}
+const ensureFeatures=()=>loadScript('features.js').catch(()=>null);
+function loadingView(msg){app.innerHTML='<p class="loading" role="status">'+esc(msg||'লোড হচ্ছে…')+'</p>';}
+function errorView(retryFn){
+  app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
+    '<button type="button" id="retryBtn">আবার চেষ্টা করুন</button></div>';
+  const b=document.getElementById('retryBtn');if(b)b.addEventListener('click',retryFn);
+}
+
+/* ---------- Home: progress, weak topics, courses ---------- */
+function weakTopics(){
+  const map={};
+  lsGet('nucs_testhistory',[]).forEach(h=>(h.weak||[]).forEach(w=>{map[w]=(map[w]||0)+1;}));
+  const srs=lsGet('nucs_srs',{});
+  Object.keys(srs).forEach(k=>{const r=srs[k];
+    if(r&&r.lapses>0){const ch=k.split('|')[0];map[ch]=(map[ch]||0)+r.lapses;}});
+  return Object.keys(map).sort((a,b)=>map[b]-map[a]).slice(0,5).map(t=>({title:t,count:map[t]}));
+}
+async function openWeak(title){
+  const token=++navToken;loadingView('অধ্যায় খোলা হচ্ছে…');
+  try{
+    await loadAll();if(token!==navToken)return;
+    for(let i=0;i<DATA.length;i++){const j=DATA[i].chapters.findIndex(ch=>ch.title===title);
+      if(j>=0){showChapter(i,j);return;}}
+    showCourses();
+  }catch(e){if(token===navToken)errorView(()=>openWeak(title));}
 }
 function showCourses(){
-  setTab('courses');
-  const totalCh=DATA.reduce((a,c)=>a+c.chapters.length,0);
-  app.innerHTML=(typeof featHomeBanner==='function'?featHomeBanner():'')+'<p class="meta" style="text-align:center">'+DATA.length+'টি কোর্স · '+totalCh+'টি অধ্যায় · '+allCards.length+'টি ফ্ল্যাশকার্ড</p><div class="grid">'+
-    DATA.map((c,i)=>'<div class="card" onclick="showCourse('+i+')"><h3>'+esc(c.course.title)+'</h3><div class="meta">কোর্স কোড: '+esc(c.course.code)+' · '+c.chapters.length+'টি অধ্যায়</div></div>').join('')+'</div>';
-}
-function showCourse(i){
-  const c=DATA[i];
-  app.innerHTML='<button class="back" onclick="showCourses()">← সব কোর্স</button><h2>'+esc(c.course.title)+'</h2><p class="meta">কোর্স কোড: '+esc(c.course.code)+'</p>'+
-    c.chapters.map((ch,j)=>'<div class="chapter" onclick="showChapter('+i+','+j+')"><b>'+esc(ch.title)+'</b>'+((ch.flashcards||[]).length?' <span class="meta">· '+ch.flashcards.length+' ফ্ল্যাশকার্ড</span>':'')+'</div>').join('');
+  navToken++;setTab('courses');
+  const totalCh=COURSE_META.reduce((a,c)=>a+c.chapters,0);
+  const detailed=allLoaded
+    ?DATA.reduce((a,c)=>a+c.chapters.filter(ch=>(ch.notes||'').trim()).length,0)
+    :COURSE_META.reduce((a,c)=>a+c.detailed,0);
+  const pct=totalCh?Math.round(detailed/totalCh*100):0;
+  const weak=weakTopics();
+  app.innerHTML=
+    '<div id="homeBanner">'+(typeof featHomeBanner==='function'?featHomeBanner():'')+'</div>'+
+    '<div class="panel"><h3>📚 নোটের অগ্রগতি</h3>'+
+    '<p><b>'+bn(detailed)+' / '+bn(totalCh)+'</b> অধ্যায়ে বিস্তারিত নোট তৈরি ('+bn(pct)+'%)</p>'+
+    '<div class="progress" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="বিস্তারিত নোটের অগ্রগতি"><span style="width:'+pct+'%"></span></div>'+
+    '<p class="meta">'+bn(COURSE_META.length)+'টি কোর্স · '+bn(totalCh)+'টি অধ্যায়'+
+    (allLoaded?' · '+bn(allCards.length)+'টি ফ্ল্যাশকার্ড':'')+'</p></div>'+
+    (weak.length?'<div class="panel"><h3>🎯 দুর্বল বিষয়</h3>'+
+      weak.map((w,k)=>'<button type="button" class="chapter" data-weak="'+k+'"><b>'+esc(w.title)+'</b> <span class="meta">· '+bn(w.count)+' বার ভুল</span></button>').join('')+
+      '<p class="meta">অধ্যায়ে চাপ দিলে নোট খুলবে। আগে এগুলো আবার পড়ে নিন।</p></div>':'')+
+    '<div class="grid">'+COURSE_META.map((c,i)=>
+      '<button type="button" class="card" onclick="showCourse('+i+')"><h3>'+esc(c.title)+'</h3>'+
+      '<span class="meta">কোর্স কোড: '+esc(c.code)+' · '+bn(c.chapters)+'টি অধ্যায়</span></button>').join('')+'</div>';
+  app.querySelectorAll('[data-weak]').forEach(b=>b.addEventListener('click',()=>openWeak(weak[+b.dataset.weak].title)));
+  if(typeof featHomeBanner!=='function'){
+    /* Streak banner is nice-to-have: fetch features.js after first paint. */
+    const fill=()=>ensureFeatures().then(()=>{const slot=document.getElementById('homeBanner');
+      if(slot&&typeof featHomeBanner==='function'&&currentView==='courses')slot.innerHTML=featHomeBanner();});
+    if('requestIdleCallback' in window)requestIdleCallback(fill,{timeout:2500});else setTimeout(fill,600);
+  }
   window.scrollTo(0,0);
 }
-function showChapter(i,j){
-  const c=DATA[i],ch=c.chapters[j];
-  if(typeof featAward==='function')featAward(5,'chapter-'+i+'-'+j);
-  app.innerHTML='<button class="back" onclick="showCourse('+i+')">← '+esc(c.course.title)+'</button><article class="article"><h2>'+esc(ch.title)+'</h2>'+
-    '<p><button onclick="featRevision('+i+','+j+')">📄 এক পৃষ্ঠার রিভিশন শিট</button></p>'+
-    (typeof featAudioBar==='function'?featAudioBar(i,j):'')+
-    (ch.summary?'<h3>সারসংক্ষেপ</h3>'+md(ch.summary):'')+'<h3>বিস্তারিত নোট</h3>'+md(ch.notes)+
-    ((ch.flashcards||[]).length?'<h3>ফ্ল্যাশকার্ড</h3>'+ch.flashcards.map(f=>'<p><b>প্রশ্ন:</b> '+esc(f.front)+'<br><b>উত্তর:</b> '+esc(f.back)+'</p>').join(''):'')+
-    '</article>';
-  window.scrollTo(0,0);
+async function showCourse(i){
+  const token=++navToken;setTab('courses');loadingView('কোর্স লোড হচ্ছে…');
+  try{
+    const c=await loadCourse(i);if(token!==navToken)return;
+    app.innerHTML='<button type="button" class="back" onclick="showCourses()">← সব কোর্স</button>'+
+      '<h2>'+esc(c.course.title)+'</h2><p class="meta">কোর্স কোড: '+esc(c.course.code)+' · '+bn(c.chapters.length)+'টি অধ্যায়</p>'+
+      c.chapters.map((ch,j)=>'<button type="button" class="chapter" onclick="showChapter('+i+','+j+')"><b>'+bn(j+1)+'. '+esc(ch.title)+'</b>'+
+        ((ch.flashcards||[]).length?' <span class="meta">· '+bn(ch.flashcards.length)+' ফ্ল্যাশকার্ড</span>':'')+'</button>').join('');
+    window.scrollTo(0,0);
+  }catch(e){if(token===navToken)errorView(()=>showCourse(i));}
 }
-function doSearch(){
-  const q=document.getElementById('searchInput').value.trim().toLowerCase();
-  if(!q){showCourses();return;}
-  const hits=[];
+async function showChapter(i,j){
+  const token=++navToken;setTab('courses');loadingView('অধ্যায় লোড হচ্ছে…');
+  try{
+    const [c]=await Promise.all([loadCourse(i),ensureFeatures()]);
+    if(token!==navToken)return;
+    const ch=c.chapters[j];if(!ch){showCourse(i);return;}
+    if(typeof featAward==='function')featAward(5,'chapter-'+i+'-'+j);
+    const prev=j>0?'<button type="button" onclick="showChapter('+i+','+(j-1)+')">← আগের অধ্যায়</button>':'<span></span>';
+    const next=j<c.chapters.length-1?'<button type="button" onclick="showChapter('+i+','+(j+1)+')">পরের অধ্যায় →</button>':'<span></span>';
+    app.innerHTML='<button type="button" class="back" onclick="showCourse('+i+')">← '+esc(c.course.title)+'</button>'+
+      '<article class="article"><h2>'+esc(ch.title)+'</h2>'+
+      (typeof featRevision==='function'?'<p><button type="button" onclick="featRevision('+i+','+j+')">📄 এক পৃষ্ঠার রিভিশন শিট</button></p>':'')+
+      (typeof featAudioBar==='function'?featAudioBar(i,j):'')+
+      (ch.summary?'<h3>সারসংক্ষেপ</h3>'+md(ch.summary):'')+'<h3>বিস্তারিত নোট</h3>'+md(ch.notes)+
+      ((ch.flashcards||[]).length?'<h3>ফ্ল্যাশকার্ড</h3>'+ch.flashcards.map(f=>'<p><b>প্রশ্ন:</b> '+esc(f.front)+'<br><b>উত্তর:</b> '+esc(f.back)+'</p>').join(''):'')+
+      '<nav class="chapternav" aria-label="অধ্যায় নেভিগেশন">'+prev+next+'</nav></article>';
+    window.scrollTo(0,0);
+  }catch(e){if(token===navToken)errorView(()=>showChapter(i,j));}
+}
+
+/* ---------- Global search across all notes ---------- */
+const norm=s=>String(s||'').toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+async function doSearch(){
+  const qRaw=document.getElementById('searchInput').value.trim();
+  if(!qRaw){showCourses();return;}
+  const token=++navToken;setTab('');loadingView('সব নোটে খোঁজা হচ্ছে…');
+  try{await loadAll();}catch(e){if(token===navToken)errorView(doSearch);return;}
+  if(token!==navToken)return;
+  const q=norm(qRaw),hits=[];
   DATA.forEach((c,i)=>c.chapters.forEach((ch,j)=>{
-    const hay=(ch.title+' '+(ch.summary||'')+' '+(ch.notes||'')).toLowerCase();
-    const pos=hay.indexOf(q);
-    if(pos>=0)hits.push({i,j,c,ch,snippet:hay.slice(Math.max(0,pos-60),pos+120)});
+    const fields=[['title',ch.title,4],['summary',ch.summary||'',3],['notes',ch.notes||'',2],
+      ['cards',(ch.flashcards||[]).map(f=>f.front+' '+f.back).join(' '),1],
+      ['course',c.course.title,1]];
+    let score=0,snippet='',pos=-1;
+    fields.forEach(([name,text,w])=>{
+      const p=norm(text).indexOf(q);
+      if(p>=0){score+=w;if(pos<0&&name!=='course'){pos=p;
+        snippet=text.slice(Math.max(0,p-60),p+qRaw.length+90);}}
+    });
+    if(score)hits.push({i,j,c,ch,score,snippet});
   }));
-  setTab('');
-  app.innerHTML='<h2>খোঁজার ফলাফল: '+esc(q)+' ('+hits.length+'টি অধ্যায়)</h2>'+
-    (hits.length?hits.map(h=>'<div class="chapter" onclick="showChapter('+h.i+','+h.j+')"><b>'+esc(h.ch.title)+'</b><div class="meta">'+esc(h.c.course.title)+'</div><div>…'+esc(h.snippet)+'…</div></div>').join(''):'<p class="empty">কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।</p>');
+  hits.sort((a,b)=>b.score-a.score);
+  const highlight=s=>{
+    const p=norm(s).indexOf(q);if(p<0)return esc(s);
+    return esc(s.slice(0,p))+'<mark>'+esc(s.slice(p,p+qRaw.length))+'</mark>'+esc(s.slice(p+qRaw.length));
+  };
+  app.innerHTML='<h2 aria-live="polite">খোঁজার ফলাফল: '+esc(qRaw)+' ('+bn(hits.length)+'টি অধ্যায়)</h2>'+
+    (hits.length?hits.map(h=>'<button type="button" class="chapter" onclick="showChapter('+h.i+','+h.j+')"><b>'+highlight(h.ch.title)+'</b>'+
+      '<span class="meta" style="display:block">'+esc(h.c.course.title)+'</span>'+
+      (h.snippet?'<span class="snippet">…'+highlight(h.snippet)+'…</span>':'')+'</button>').join('')
+    :'<p class="empty">কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।</p>');
+  window.scrollTo(0,0);
 }
-function showFlashcards(){
-  setTab('flashcards');
+
+/* ---------- Flashcards: flip / shuffle / prev-next / course filter ---------- */
+function buildDeck(){
+  deck=allCards.filter(f=>deckCourse==='all'||f.course===deckCourse);
+  cardIdx=0;cardFlipped=false;
+}
+async function showFlashcards(){
+  const token=++navToken;setTab('flashcards');loadingView('ফ্ল্যাশকার্ড লোড হচ্ছে…');
+  try{await loadAll();}catch(e){if(token===navToken)errorView(showFlashcards);return;}
+  if(token!==navToken)return;
   if(!allCards.length){app.innerHTML='<p class="empty">কোনো ফ্ল্যাশকার্ড নেই।</p>';return;}
-  cardIdx=Math.min(cardIdx,allCards.length-1);cardFlipped=false;renderCard();
+  buildDeck();renderCard();
 }
 function renderCard(){
-  const f=allCards[cardIdx];
-  app.innerHTML='<div class="flash"><p class="meta">কার্ড '+(cardIdx+1)+' / '+allCards.length+' · '+esc(f.chapter)+'</p>'+
-    '<div class="flashcard" onclick="flipCard()">'+esc(cardFlipped?f.back:f.front)+'</div>'+
-    '<p class="meta">'+(cardFlipped?'উত্তর দেখানো হচ্ছে':'কার্ডে চাপ দিলে উত্তর দেখা যাবে')+'</p>'+
-    '<div class="flashbtns"><button onclick="moveCard(-1)">← আগের</button><button onclick="flipCard()">উল্টান</button><button onclick="moveCard(1)">পরের →</button><button onclick="shuffleCards()">এলোমেলো</button></div></div>';
+  if(!deck.length){app.innerHTML='<p class="empty">এই কোর্সে কোনো ফ্ল্যাশকার্ড নেই।</p>';return;}
+  cardIdx=Math.min(Math.max(cardIdx,0),deck.length-1);
+  const f=deck[cardIdx];
+  const courses=[...new Set(allCards.map(c=>c.course))];
+  app.innerHTML='<div class="flash"><h2>ফ্ল্যাশকার্ড অনুশীলন</h2>'+
+    '<p><label for="deckCourse">কোর্স: </label><select id="deckCourse" onchange="setDeckCourse(this.value)">'+
+    '<option value="all"'+(deckCourse==='all'?' selected':'')+'>সব কোর্স</option>'+
+    courses.map(t=>'<option value="'+esc(t)+'"'+(deckCourse===t?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></p>'+
+    '<p class="meta">কার্ড '+bn(cardIdx+1)+' / '+bn(deck.length)+' · '+esc(f.course)+' · '+esc(f.chapter)+'</p>'+
+    '<div class="progress" role="progressbar" aria-valuenow="'+(cardIdx+1)+'" aria-valuemin="1" aria-valuemax="'+deck.length+'" aria-label="ফ্ল্যাশকার্ড অগ্রগতি"><span style="width:'+((cardIdx+1)/deck.length*100)+'%"></span></div>'+
+    '<button type="button" class="flashcard'+(cardFlipped?' flipped':'')+'" onclick="flipCard()" aria-label="ফ্ল্যাশকার্ড, চাপ দিলে '+(cardFlipped?'প্রশ্ন':'উত্তর')+' দেখা যাবে">'+esc(cardFlipped?f.back:f.front)+'</button>'+
+    '<p class="meta" aria-live="polite">'+(cardFlipped?'উত্তর দেখানো হচ্ছে':'কার্ডে চাপ দিলে উত্তর দেখা যাবে')+'</p>'+
+    '<div class="flashbtns"><button type="button" onclick="moveCard(-1)">← আগের</button>'+
+    '<button type="button" onclick="flipCard()">উল্টান</button>'+
+    '<button type="button" onclick="moveCard(1)">পরের →</button>'+
+    '<button type="button" onclick="shuffleCards()">এলোমেলো</button></div>'+
+    '<p class="meta">কীবোর্ড: ← → কার্ড বদলান, Space উল্টান</p></div>';
 }
-function flipCard(){cardFlipped=!cardFlipped;if(cardFlipped&&typeof featAward==='function')featAward(2);renderCard();}
-function moveCard(d){cardIdx=(cardIdx+d+allCards.length)%allCards.length;cardFlipped=false;renderCard();}
-function shuffleCards(){for(let i=allCards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[allCards[i],allCards[j]]=[allCards[j],allCards[i]];}cardIdx=0;cardFlipped=false;renderCard();}
-/* Tools */
+function setDeckCourse(v){deckCourse=v;buildDeck();renderCard();}
+function flipCard(){cardFlipped=!cardFlipped;
+  if(cardFlipped){ensureFeatures().then(()=>{if(typeof featAward==='function')featAward(2);});}
+  renderCard();}
+function moveCard(d){if(!deck.length)return;cardIdx=(cardIdx+d+deck.length)%deck.length;cardFlipped=false;renderCard();}
+function shuffleCards(){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}cardIdx=0;cardFlipped=false;renderCard();}
+
+/* ---------- Study tools ---------- */
 const ELEMENTS=[[1,'H','হাইড্রোজেন',1.008],[2,'He','হিলিয়াম',4.003],[3,'Li','লিথিয়াম',6.94],[4,'Be','বেরিলিয়াম',9.012],[5,'B','বোরন',10.81],[6,'C','কার্বন',12.011],[7,'N','নাইট্রোজেন',14.007],[8,'O','অক্সিজেন',15.999],[9,'F','ফ্লোরিন',18.998],[10,'Ne','নিয়ন',20.18],[11,'Na','সোডিয়াম',22.99],[12,'Mg','ম্যাগনেসিয়াম',24.305],[13,'Al','অ্যালুমিনিয়াম',26.982],[14,'Si','সিলিকন',28.085],[15,'P','ফসফরাস',30.974],[16,'S','সালফার',32.06],[17,'Cl','ক্লোরিন',35.45],[18,'Ar','আর্গন',39.948],[19,'K','পটাশিয়াম',39.098],[20,'Ca','ক্যালসিয়াম',40.078],[21,'Sc','স্ক্যান্ডিয়াম',44.956],[22,'Ti','টাইটানিয়াম',47.867],[23,'V','ভ্যানাডিয়াম',50.942],[24,'Cr','ক্রোমিয়াম',51.996],[25,'Mn','ম্যাঙ্গানিজ',54.938],[26,'Fe','আয়রন',55.845],[27,'Co','কোবাল্ট',58.933],[28,'Ni','নিকেল',58.693],[29,'Cu','কপার',63.546],[30,'Zn','জিংক',65.38],[31,'Ga','গ্যালিয়াম',69.723],[32,'Ge','জার্মেনিয়াম',72.63],[33,'As','আর্সেনিক',74.922],[34,'Se','সেলেনিয়াম',78.971],[35,'Br','ব্রোমিন',79.904],[36,'Kr','ক্রিপ্টন',83.798],[47,'Ag','সিলভার',107.87],[53,'I','আয়োডিন',126.9],[56,'Ba','বেরিয়াম',137.33],[78,'Pt','প্লাটিনাম',195.08],[79,'Au','গোল্ড',196.97],[80,'Hg','মার্কারি',200.59],[82,'Pb','লেড',207.2],[92,'U','ইউরেনিয়াম',238.03]];
 const FORMULAS=[['pH','pH = −log[H⁺]'],['pOH','pOH = −log[OH⁻], 25°C-এ pH + pOH = 14'],['বাফার সমীকরণ','pH = pKa + log([লবণ]/[অম্ল])'],['সাম্য ধ্রুবক','Kc = [উৎপাদ]/[বিক্রিয়ক] (সহগ ঘাত হিসেবে)'],['Kp ও Kc','Kp = Kc(RT)^Δn'],['আদর্শ গ্যাস','PV = nRT'],['মোল সংখ্যা','n = ভর (g) / মোলার ভর (g/mol)'],['ঘনমাত্রা','M = মোল / আয়তন (L)'],['লঘুকরণ','M₁V₁ = M₂V₂'],['তাপ','q = mcΔT'],['গিবস শক্তি','ΔG = ΔH − TΔS'],['নের্নস্ট সমীকরণ','E = E° − (0.0592/n) log Q (25°C)'],['হারের সূত্র','rate = k[A]^m[B]^n'],['অর্ধায়ু (প্রথম ক্রম)','t½ = 0.693/k'],['শতকরা ফলন','(প্রকৃত ফলন/তাত্ত্বিক ফলন) × 100%']];
 function showTools(){
-  setTab('tools');
-  app.innerHTML=
-  '<div class="tool"><h3>pH ক্যালকুলেটর</h3><p>[H⁺] ঘনমাত্রা (mol/L) দিন, যেমন 0.001 বা 1e-5</p><input id="hConc" placeholder="0.001"><button onclick="calcPH()">pH বের করুন</button><div class="result" id="phOut"></div></div>'+
-  '<div class="tool"><h3>সমীকরণ ব্যালান্সার</h3><p>সমীকরণ লিখুন, যেমন: H2 + O2 -&gt; H2O &nbsp;অথবা&nbsp; CH4 + O2 -&gt; CO2 + H2O</p><input id="eqIn" style="width:min(480px,90%)" placeholder="H2 + O2 -> H2O"><button onclick="balanceEq()">ব্যালান্স করুন</button><div class="result" id="eqOut"></div></div>'+
-  '<div class="tool"><h3>মোলার ভর ক্যালকুলেটর</h3><p>সংকেত লিখুন, যেমন H2SO4, Ca(OH)2, C6H12O6</p><input id="mmIn" placeholder="H2SO4"><button onclick="calcMM()">মোলার ভর</button><div class="result" id="mmOut"></div></div>'+
+  navToken++;setTab('tools');
+  const enter=fn=>' onkeydown="if(event.key===\'Enter\')'+fn+'()"';
+  app.innerHTML='<h2>স্টাডি টুলস</h2>'+
+  '<div class="tool"><h3>pH ক্যালকুলেটর</h3><p><label for="hConc">[H⁺] ঘনমাত্রা (mol/L), যেমন 0.001 বা 1e-5</label></p><input id="hConc" inputmode="decimal" placeholder="0.001"'+enter('calcPH')+'><button type="button" onclick="calcPH()">pH বের করুন</button><div class="result" id="phOut" aria-live="polite"></div></div>'+
+  '<div class="tool"><h3>সমীকরণ ব্যালান্সার</h3><p><label for="eqIn">সমীকরণ, যেমন: H2 + O2 -&gt; H2O অথবা CH4 + O2 -&gt; CO2 + H2O</label></p><input id="eqIn" style="width:min(480px,100%)" placeholder="H2 + O2 -> H2O"'+enter('balanceEq')+'><button type="button" onclick="balanceEq()">ব্যালান্স করুন</button><div class="result" id="eqOut" aria-live="polite"></div></div>'+
+  '<div class="tool"><h3>মোলার ভর ক্যালকুলেটর</h3><p><label for="mmIn">সংকেত, যেমন H2SO4, Ca(OH)2, C6H12O6</label></p><input id="mmIn" placeholder="H2SO4"'+enter('calcMM')+'><button type="button" onclick="calcMM()">মোলার ভর</button><div class="result" id="mmOut" aria-live="polite"></div></div>'+
   '<div class="tool"><h3>সূত্রের শিট</h3>'+FORMULAS.map(f=>'<p><b>'+esc(f[0])+':</b> '+esc(f[1])+'</p>').join('')+'</div>'+
-  '<div class="tool"><h3>পর্যায় সারণি (প্রধান মৌল)</h3><div class="elements">'+ELEMENTS.map(e=>'<div class="el"><small>'+e[0]+'</small><b>'+e[1]+'</b><small>'+e[2]+'</small><small>'+e[3]+'</small></div>').join('')+'</div></div>';
+  '<div class="tool"><h3>পর্যায় সারণি (প্রধান মৌল)</h3><p class="meta">সব ১১৮টি মৌলের জন্য ওপরে “পর্যায় সারণি” ট্যাব দেখুন।</p><div class="elements">'+ELEMENTS.map(e=>'<div class="el"><small>'+bn(e[0])+'</small><b>'+e[1]+'</b><small>'+e[2]+'</small><small>'+e[3]+'</small></div>').join('')+'</div></div>';
+  window.scrollTo(0,0);
 }
 function calcPH(){
   const v=parseFloat(document.getElementById('hConc').value);
@@ -134,7 +326,6 @@ function balanceEq(){
   const species=[...left,...right];const parsed=species.map(parseFormula);
   const els=[...new Set(parsed.flatMap(p=>Object.keys(p)))];
   const n=species.length;
-  // Solve A x = 0 with rational Gaussian elimination, last variable free = 1
   const A=els.map(el=>parsed.map((p,idx)=>(idx<left.length?1:-1)*(p[el]||0)));
   const rows=A.length;let pivots=[];let r=0;const M=A.map(row=>row.map(v=>[v,1]));
   const frac=(a,b)=>{if(b<0){a=-a;b=-b;}const g=gcd(Math.abs(a),b)||1;return[a/g,b/g];};
@@ -158,19 +349,102 @@ function balanceEq(){
   const fmt=(arr,off)=>arr.map((s,k)=>(final[off+k]>1?final[off+k]:'')+s).join(' + ');
   out.textContent=fmt(left,0)+' → '+fmt(right,left.length);
 }
-function setTab(name){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));}
-document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-  const v=t.dataset.view;
-  if(v==='courses')showCourses();
-  else if(v==='flashcards')showFlashcards();
-  else if(v==='lab'&&typeof showLab==='function')showLab();
-  else if(v==='sims'&&typeof showSims==='function')showSims();
-  else if(v==='periodic'&&typeof showPeriodic==='function')showPeriodic();
-  else if(v==='tests'&&typeof showTests==='function')showTests();
-  else if(v==='study'&&typeof showStudy==='function')showStudy();
-  else if(v==='planner'&&typeof showPlanner==='function')showPlanner();
-  else showTools();
-}));
-document.getElementById('searchBtn').addEventListener('click',doSearch);
-document.getElementById('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
-load().catch(()=>{app.innerHTML='<p class="empty">তথ্য লোড করা যায়নি। পেজটা রিফ্রেশ করে আবার চেষ্টা করুন।</p>';});
+
+/* ---------- Tab navigation (lazy module scripts) ---------- */
+function setTab(name){
+  currentView=name||currentView;
+  document.querySelectorAll('.tab').forEach(t=>{
+    const on=t.dataset.view===name;
+    t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false');
+  });
+}
+const MODULE_VIEWS={
+  lab:{src:'lab.js',fn:'showLab',data:false},
+  sims:{src:'sims.js',fn:'showSims',data:false},
+  periodic:{src:'periodic.js',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js',fn:'showTests',data:true},
+  study:{src:'study.js',fn:'showStudy',data:true},
+  planner:{src:'features.js',fn:'showPlanner',data:true}
+};
+async function openView(v){
+  if(v==='courses'){showCourses();return;}
+  if(v==='flashcards'){showFlashcards();return;}
+  if(v==='tools'){showTools();return;}
+  const m=MODULE_VIEWS[v];if(!m){showCourses();return;}
+  const token=++navToken;setTab(v);loadingView('লোড হচ্ছে…');
+  try{
+    await Promise.all([loadScript(m.src),m.data?loadAll():Promise.resolve()]);
+    if(token!==navToken)return;
+    if(typeof window[m.fn]==='function')window[m.fn]();
+    else errorView(()=>openView(v));
+  }catch(e){if(token===navToken)errorView(()=>openView(v));}
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>openView(t.dataset.view)));
+
+/* ---------- Search wiring (submit + gentle live search) ---------- */
+document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();doSearch();});
+let searchTimer=null;
+document.getElementById('searchInput').addEventListener('input',e=>{
+  clearTimeout(searchTimer);
+  if(e.target.value.trim().length>=2)searchTimer=setTimeout(doSearch,450);
+});
+
+/* ---------- Dark mode toggle ---------- */
+const themeToggle=document.getElementById('themeToggle');
+function paintThemeToggle(){
+  const dark=document.documentElement.dataset.theme==='dark';
+  themeToggle.textContent=dark?'☀️ লাইট':'🌙 ডার্ক';
+  themeToggle.setAttribute('aria-pressed',dark?'true':'false');
+  themeToggle.setAttribute('aria-label',dark?'লাইট মোড চালু করুন':'ডার্ক মোড চালু করুন');
+}
+themeToggle.addEventListener('click',()=>{
+  const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem('nucs_theme',next);}catch(e){}
+  paintThemeToggle();
+});
+paintThemeToggle();
+
+/* ---------- Accessibility: keyboard access for clickable divs that
+   module scripts render (cards/chapters), flashcard arrow keys ---------- */
+function enhanceClickable(root){
+  root.querySelectorAll('.card,.chapter,.flashcard,[onclick]').forEach(el=>{
+    if(el.tagName==='BUTTON'||el.tagName==='A'||el.hasAttribute('tabindex'))return;
+    if(el.querySelector('button,input,select,textarea,a'))return;
+    el.setAttribute('tabindex','0');el.setAttribute('role','button');
+  });
+}
+new MutationObserver(()=>enhanceClickable(app)).observe(app,{childList:true,subtree:true});
+app.addEventListener('keydown',e=>{
+  const el=e.target.closest&&e.target.closest('[role="button"]');
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();el.click();}
+});
+document.addEventListener('keydown',e=>{
+  if(currentView!=='flashcards'||!deck.length)return;
+  if(e.target.closest&&e.target.closest('input,select,textarea,button,a'))return;
+  if(e.key==='ArrowRight')moveCard(1);
+  else if(e.key==='ArrowLeft')moveCard(-1);
+  else if(e.key===' '){e.preventDefault();flipCard();}
+});
+
+/* ---------- Friend-challenge links (#challenge=seed.score) ----------
+   features.js polls for DATA, so load data first, then the script. */
+async function openChallengeFromHash(){
+  const m=location.hash.match(/#challenge=(\d+)\.(\d+)/);if(!m)return false;
+  const token=++navToken;setTab('planner');loadingView('চ্যালেঞ্জ লোড হচ্ছে…');
+  try{
+    const featuresReady=typeof featChallengeStart==='function';
+    await loadAll();await ensureFeatures();
+    if(token!==navToken)return true;
+    /* If features.js just loaded, its own poller starts the challenge;
+       if it was already running, start it here. */
+    if(featuresReady&&typeof featChallengeStart==='function')
+      featChallengeStart(parseInt(m[1],10),parseInt(m[2],10));
+  }catch(e){if(token===navToken)errorView(openChallengeFromHash);}
+  return true;
+}
+window.addEventListener('hashchange',openChallengeFromHash);
+
+/* ---------- Init: home renders instantly, no data fetch needed ---------- */
+showCourses();
+openChallengeFromHash();

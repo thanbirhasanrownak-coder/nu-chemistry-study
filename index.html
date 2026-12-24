@@ -4,39 +4,55 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NU Chemistry Study — জাতীয় বিশ্ববিদ্যালয় রসায়ন</title>
-<meta name="description" content="জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়নের বাংলা স্টাডি সাইট: ১২টি কোর্স, ৯১টি অধ্যায়ের বিস্তারিত নোট, ফ্ল্যাশকার্ড ও স্টাডি টুলস।">
+<meta name="description" content="জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়নের বাংলা স্টাডি সাইট: ১২টি কোর্স, ৯১টি অধ্যায়ের বিস্তারিত নোট, ফ্ল্যাশকার্ড, ভার্চুয়াল ল্যাব, সিমুলেটর ও মডেল টেস্ট।">
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='12' fill='%23db2777'/%3E%3Cg fill='none' stroke='%237c3aed' stroke-width='5'%3E%3Cellipse cx='50' cy='50' rx='46' ry='18'/%3E%3Cellipse cx='50' cy='50' rx='46' ry='18' transform='rotate(60 50 50)'/%3E%3Cellipse cx='50' cy='50' rx='46' ry='18' transform='rotate(120 50 50)'/%3E%3C/g%3E%3C/svg%3E">
+<script>
+/* Apply saved/system theme before first paint to avoid a flash. */
+(function(){try{var t=localStorage.getItem('nucs_theme');if(t!=='dark'&&t!=='light')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#app">মূল অংশে যান</a>
 <header class="hero">
+  <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="ডার্ক মোড চালু করুন">🌙 ডার্ক</button>
+  <div class="atom-wrap" aria-hidden="true">
+    <div class="atom">
+      <span class="nucleus"></span>
+      <span class="orbit o1"><span class="electron"></span></span>
+      <span class="orbit o2"><span class="electron"></span></span>
+      <span class="orbit o3"><span class="electron"></span></span>
+    </div>
+    <span class="chip c1">H₂O</span>
+    <span class="chip c2">pH</span>
+    <span class="chip c3">NaCl</span>
+    <span class="chip c4">C₆H₆</span>
+  </div>
   <div class="badge">জাতীয় বিশ্ববিদ্যালয় · রসায়ন · প্রথম বর্ষ</div>
   <h1>NU Chemistry Study</h1>
   <p class="tagline">১২টি কোর্সের ৯১টি অধ্যায়ের বিস্তারিত বাংলা নোট, ফ্ল্যাশকার্ড আর স্টাডি টুলস এক জায়গায়।</p>
-  <div class="searchbar">
-    <input id="searchInput" type="search" placeholder="অধ্যায় বা বিষয় খুঁজুন… যেমন: বাফার, pH, ক্যালকুলাস">
-    <button id="searchBtn">খুঁজুন</button>
-  </div>
-  <nav class="tabs">
-    <button data-view="courses" class="tab active">কোর্সসমূহ</button>
-    <button data-view="flashcards" class="tab">ফ্ল্যাশকার্ড</button>
-    <button data-view="lab" class="tab">ভার্চুয়াল ল্যাব</button>
-    <button data-view="sims" class="tab">সিমুলেটর</button>
-    <button data-view="periodic" class="tab">পর্যায় সারণি</button>
-    <button data-view="tests" class="tab">মডেল টেস্ট</button>
-    <button data-view="study" class="tab">প্রশ্ন ব্যাংক ও Alexa</button>
-    <button data-view="tools" class="tab">স্টাডি টুলস</button>
-    <button data-view="planner" class="tab">আমার পড়া</button>
+  <form class="searchbar" id="searchForm" role="search">
+    <label class="sr-only" for="searchInput">সব অধ্যায়ের নোটে খুঁজুন</label>
+    <input id="searchInput" type="search" autocomplete="off" placeholder="অধ্যায় বা বিষয় খুঁজুন… যেমন: বাফার, pH, ক্যালকুলাস">
+    <button id="searchBtn" type="submit">খুঁজুন</button>
+  </form>
+  <nav class="tabs" role="tablist" aria-label="সাইটের বিভাগসমূহ">
+    <button type="button" role="tab" aria-selected="true" data-view="courses" class="tab active">কোর্সসমূহ</button>
+    <button type="button" role="tab" aria-selected="false" data-view="flashcards" class="tab">ফ্ল্যাশকার্ড</button>
+    <button type="button" role="tab" aria-selected="false" data-view="lab" class="tab">ভার্চুয়াল ল্যাব</button>
+    <button type="button" role="tab" aria-selected="false" data-view="sims" class="tab">সিমুলেটর</button>
+    <button type="button" role="tab" aria-selected="false" data-view="periodic" class="tab">পর্যায় সারণি</button>
+    <button type="button" role="tab" aria-selected="false" data-view="tests" class="tab">মডেল টেস্ট</button>
+    <button type="button" role="tab" aria-selected="false" data-view="study" class="tab">প্রশ্ন ব্যাংক ও Alexa</button>
+    <button type="button" role="tab" aria-selected="false" data-view="tools" class="tab">স্টাডি টুলস</button>
+    <button type="button" role="tab" aria-selected="false" data-view="planner" class="tab">আমার পড়া</button>
   </nav>
 </header>
-<main id="app"><p class="loading">লোড হচ্ছে…</p></main>
-<footer>
-</footer>
+<main id="app" tabindex="-1"><p class="loading">লোড হচ্ছে…</p></main>
+<noscript><p class="empty">এই সাইটটি চালাতে ব্রাউজারে JavaScript চালু করুন।</p></noscript>
+<!-- Only app.js loads up front; lab/sims/periodic/tests/study/features and the
+     course JSON files are lazy-loaded by app.js when first needed. -->
 <script src="app.js"></script>
-<script src="lab.js"></script>
-<script src="sims.js"></script>
-<script src="periodic.js"></script>
-<script src="tests.js"></script>
-<script src="study.js"></script>
-<script src="features.js"></script>
 </body>
 </html>

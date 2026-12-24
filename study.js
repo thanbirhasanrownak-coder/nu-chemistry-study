@@ -21,6 +21,24 @@ function stuStarScore(q){
   return score;
 }
 function stuIsStar(q){return stuStarScore(q)>=6;}
+/* User's own stars (feature: star important questions), kept apart
+   from the automatic "important" heuristic above. */
+function stuStarKey(q){
+  var s=(q.section||'')+'|'+(q.text||''),h=0;
+  for(var i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;
+  return 'q'+(h>>>0).toString(36);
+}
+function stuMyStars(){
+  var v=stuLoad('nucs_stars',{});
+  return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+}
+function stuIsMyStar(q){return !!stuMyStars()[stuStarKey(q)];}
+function stuToggleStar(key){
+  var stars=stuMyStars();
+  if(stars[key])delete stars[key];else stars[key]=Date.now();
+  stuSave('nucs_stars',stars);
+  stuRefresh();
+}
 var stuFormulaSearch = '';
 var stuChat = [];
 var stuBusy = false;
@@ -64,7 +82,9 @@ var stuStop = {};
 function stuKeyTerms(text, limit) {
   var freq = {};
   stuTokens(text).forEach(function (w) {
-    if (w.length < 3 || stuStop[w] || /^\d+$/.test(w)) return;
+    /* Keep 2-char terms like pH/Kw — dropping them made "pH" searches
+       return nothing. */
+    if (w.length < 2 || stuStop[w] || /^\d+$/.test(w)) return;
     freq[w] = (freq[w] || 0) + 1;
   });
   return Object.keys(freq).map(function (w) { return [w, freq[w]]; })
@@ -73,9 +93,20 @@ function stuKeyTerms(text, limit) {
 function stuToggle(id, btn) {
   var d = stuEl(id);
   if (!d) return;
-  var open = d.style.display !== 'none';
+  /* Panels start hidden via CSS, so inline style.display is '' at
+     first — checking it directly made the first click a no-op. */
+  var open = window.getComputedStyle
+    ? window.getComputedStyle(d).display !== 'none'
+    : d.style.display === 'block';
   d.style.display = open ? 'none' : 'block';
   if (btn) btn.textContent = open ? btn.getAttribute('data-show') : btn.getAttribute('data-hide');
+}
+function stuRefresh() {
+  /* Re-render the study tab without losing the scroll position
+     (filter changes, star toggles, add/delete on a phone). */
+  var y = window.pageYOffset || 0;
+  showStudy(true);
+  window.scrollTo(0, y);
 }
 function stuOpenChapter(i, j) {
   if (typeof showChapter === 'function') { showChapter(i, j); }
@@ -131,7 +162,7 @@ function stuInjectCss() {
 }
 
 /* ---------- shell ---------- */
-function showStudy() {
+function showStudy(keepScroll) {
   stuInjectCss();
   if (typeof setTab === 'function') setTab('study');
   var tabs = [
@@ -150,7 +181,7 @@ function showStudy() {
         '" onclick="stuSetSub(\'' + t[0] + '\')">' + stuEsc(t[1]) + '</button>';
     }).join('') + '</div><div id="stuBody"></div></div>';
   stuRenderSub();
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
 }
 function stuSetSub(name) { stuSub = name; showStudy(); }
 function stuRenderSub() {
@@ -232,10 +263,13 @@ function stuRenderFlow(body) {
     html += '<div class="stu-arrow">↓ <span style="font-size:.9rem">' + stuEsc(g.reagent) + '</span></div>' +
       '<button class="stu-step" onclick="stuToggle(\'stuGrp' + idx + '\')">' +
       '<b>' + stuEsc(g.g) + '</b> — ' + stuEsc(g.ions) + '<br>' +
-      '<span>অধঃক্ষেপ: ' + stuEsc(g.ppt) + '</span>' +
-      '<span class="stu-detail" id="stuGrp' + idx + '">' +
+      '<span>অধঃক্ষেপ: ' + stuEsc(g.ppt) + '</span><br>' +
+      '<span class="stu-muted">বিস্তারিত দেখতে চাপ দিন ▾</span></button>' +
+      /* Detail lives outside the button: inside, any click on the
+         text (even to select it) toggled it shut again. */
+      '<div class="stu-detail" id="stuGrp' + idx + '">' +
       '<b>নিশ্চিতকরণ পরীক্ষা:</b> ' + stuEsc(g.detail) + '<br>' +
-      '<b>কেন এই বিকারক:</b> ' + stuEsc(g.why) + '</span></button>';
+      '<b>কেন এই বিকারক:</b> ' + stuEsc(g.why) + '</div>';
   });
   html += '</div><div class="stu-note"><b>মনে রাখুন:</b> গ্রুপ II-এর পর H₂S পুরোপুরি ফুটিয়ে তাড়াতে হয়, নইলে গ্রুপ III-তে সালফাইড অধঃক্ষেপ বিভ্রান্তি তৈরি করে। প্রতিটি গ্রুপের অধঃক্ষেপ ধুয়ে নেওয়া জরুরি।</div></div>';
 
@@ -285,7 +319,9 @@ var stuPrepared = [
   ['ব্যবহারিক', 'গ', 'অজানা লবণে SO₄²⁻ ও Cl⁻ থাকলে শনাক্তকরণ পদ্ধতি লেখো।', 'BaCl₂/HCl-এ সাদা BaSO₄ (HCl-এ অদ্রবণীয়); AgNO₃/HNO₃-এ সাদা AgCl যা NH₄OH-এ দ্রবণীয়। বিক্রিয়ার সমীকরণসহ।']
 ];
 
+var stuNoteQCache = null;
 function stuExtractNoteQuestions() {
+  if (stuNoteQCache && stuNoteQCache.n === stuData().length) return stuNoteQCache.qs;
   var out = [];
   stuData().forEach(function (c, i) {
     (c.chapters || []).forEach(function (ch, j) {
@@ -317,6 +353,7 @@ function stuExtractNoteQuestions() {
       });
     });
   });
+  if (stuData().length) stuNoteQCache = { n: stuData().length, qs: out };
   return out;
 }
 function stuOwnQuestions() {
@@ -334,8 +371,10 @@ function stuRenderQuestions(body) {
       section: p[1], text: p[2], answer: p[3] });
   });
   own.forEach(function (q, idx) {
-    all.push({ source: 'own', course: q.year ? ('বছর: ' + q.year) : 'আমার প্রশ্ন',
-      chapter: 'নিজে যোগ করা', section: q.section || '—', text: q.text || '',
+    all.push({ source: 'own',
+      course: q.subject || 'আমার প্রশ্ন',
+      chapter: 'নিজে যোগ করা' + (q.year ? ' · বছর: ' + q.year : ''),
+      section: q.section || '—', text: q.text || '',
       answer: q.answer || '', ownIdx: idx });
   });
 
@@ -343,7 +382,8 @@ function stuRenderQuestions(body) {
     if (stuQSource !== 'all' && q.source !== stuQSource) return false;
     if (stuQSection !== 'all' && q.section !== stuQSection) return false;
     if (stuQCourse !== 'all' && q.course !== stuQCourse) return false;
-    if (stuQStar === 'star' && !stuIsStar(q)) return false;
+    if (stuQStar === 'star' && !stuIsStar(q) && !stuIsMyStar(q)) return false;
+    if (stuQStar === 'mine' && !stuIsMyStar(q)) return false;
     if (stuQSearch && (q.text + ' ' + q.course + ' ' + q.chapter).toLowerCase()
         .indexOf(stuQSearch.toLowerCase()) < 0) return false;
     return true;
@@ -361,18 +401,18 @@ function stuRenderQuestions(body) {
     'টি, প্রস্তুত অনুশীলনী ' + stuPrepared.length + 'টি, আপনার যোগ করা ' + own.length + 'টি)' +
     (data.length ? '' : ' — কোর্সের তথ্য এখনো লোড হয়নি, তাই নোটের প্রশ্ন দেখা যাচ্ছে না।') + '</p>' +
     '<div class="stu-row">' +
-    '<select onchange="stuQSource=this.value;stuQShown=40;showStudy()">' +
+    '<select onchange="stuQSource=this.value;stuQShown=40;stuRefresh()">' +
       [['all', 'সব উৎস'], ['notes', 'অধ্যায়ের নোট থেকে'], ['prepared', 'প্রস্তুত অনুশীলনী'], ['own', 'আমার যোগ করা']]
       .map(function (o) { return '<option value="' + o[0] + '"' + (stuQSource === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<select onchange="stuQSection=this.value;stuQShown=40;showStudy()">' +
+    '<select onchange="stuQSection=this.value;stuQShown=40;stuRefresh()">' +
       [['all', 'সব বিভাগ'], ['ক', 'ক-বিভাগ (অতি সংক্ষিপ্ত)'], ['খ', 'খ-বিভাগ (সংক্ষিপ্ত)'], ['গ', 'গ-বিভাগ (রচনামূলক)']]
       .map(function (o) { return '<option value="' + o[0] + '"' + (stuQSection === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-    '<select onchange="stuQCourse=this.value;stuQShown=40;showStudy()"><option value="all">সব কোর্স/বিষয়</option>' +
+    '<select onchange="stuQCourse=this.value;stuQShown=40;stuRefresh()"><option value="all">সব কোর্স/বিষয়</option>' +
       courses.map(function (c) {
         return '<option value="' + stuEsc(c) + '"' + (stuQCourse === c ? ' selected' : '') + '>' + stuEsc(c) + '</option>';
       }).join('') + '</select>' +
-    '<select onchange="stuQStar=this.value;stuQShown=40;showStudy()">' +
-      [['all', 'সব প্রশ্ন'], ['star', '★ শুধু গুরুত্বপূর্ণ']]
+    '<select onchange="stuQStar=this.value;stuQShown=40;stuRefresh()">' +
+      [['all', 'সব প্রশ্ন'], ['star', '★ গুরুত্বপূর্ণ'], ['mine', '★ আমার স্টার দেওয়া']]
       .map(function (o) { return '<option value="' + o[0] + '"' + (stuQStar === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<input type="search" placeholder="প্রশ্ন খুঁজুন…" value="' + stuEsc(stuQSearch) +
       '" oninput="stuQSearch=this.value;stuQShown=40;stuRefreshQList()">' +
@@ -381,10 +421,12 @@ function stuRenderQuestions(body) {
   html += '<div class="stu-card"><h3>নিজের বিগত প্রশ্ন যোগ করুন</h3>' +
     '<p class="stu-muted">যোগ করা প্রশ্ন শুধু এই ব্রাউজারের localStorage-এ থাকে; অন্য কেউ দেখতে পায় না।</p>' +
     '<div class="stu-row"><input id="stuQYear" placeholder="বছর (যেমন ২০২৩)">' +
+    '<input id="stuQSubject" placeholder="বিষয়/কোর্স (যেমন ভৌত রসায়ন)">' +
     '<select id="stuQSec"><option value="ক">ক-বিভাগ</option><option value="খ">খ-বিভাগ</option><option value="গ">গ-বিভাগ</option></select></div>' +
     '<textarea id="stuQText" placeholder="প্রশ্নটি লিখুন…"></textarea>' +
     '<textarea id="stuQAns" placeholder="উত্তর বা উত্তরের রূপরেখা (ঐচ্ছিক)…" style="margin-top:8px"></textarea>' +
-    '<div class="stu-row"><button class="stu-btn" onclick="stuAddQuestion()">প্রশ্ন যোগ করুন</button></div>' +
+    '<input type="hidden" id="stuQEditIdx" value="-1">' +
+    '<div class="stu-row"><button class="stu-btn" id="stuQAddBtn" onclick="stuAddQuestion()">প্রশ্ন যোগ করুন</button></div>' +
     '<div id="stuQMsg"></div></div>';
   body.innerHTML = html;
 }
@@ -394,10 +436,15 @@ function stuQListHtml(filtered) {
   var html = '<p class="stu-muted">দেখানো হচ্ছে ' + show.length + ' / ' + filtered.length + 'টি</p>';
   html += show.map(function (q, idx) {
     var id = 'stuAns' + idx;
-    var h = '<div class="stu-q">' + (stuIsStar(q) ? '<span class="stu-tag" style="background:#f59e0b;color:#fff">★ গুরুত্বপূর্ণ</span>' : '') + '<span class="stu-tag">' + stuEsc(q.section) + '-বিভাগ</span>' +
+    var mine = stuIsMyStar(q);
+    var h = '<div class="stu-q">' + (stuIsStar(q) ? '<span class="stu-tag" style="background:#f59e0b;color:#fff">★ গুরুত্বপূর্ণ</span>' : '') +
+      (mine ? '<span class="stu-tag" style="background:#db2777;color:#fff">★ আমার স্টার</span>' : '') +
+      '<span class="stu-tag">' + stuEsc(q.section) + '-বিভাগ</span>' +
       '<span class="stu-tag">' + stuEsc(q.course) + '</span>' +
       (q.chapter ? '<span class="stu-tag">' + stuEsc(q.chapter) + '</span>' : '') +
-      '<p style="margin:8px 0">' + stuEsc(q.text) + '</p><div class="stu-row" style="margin:0">';
+      '<p style="margin:8px 0">' + stuEsc(q.text) + '</p><div class="stu-row" style="margin:0">' +
+      '<button class="stu-btn stu-btn2" onclick="stuToggleStar(\'' + stuStarKey(q) + '\')">' +
+      (mine ? '★ স্টার তুলুন' : '☆ স্টার দিন') + '</button>';
     if (q.answer) {
       h += '<button class="stu-btn stu-btn2" data-show="উত্তর/ইঙ্গিত দেখুন" data-hide="লুকান" ' +
         'onclick="stuToggle(\'' + id + '\',this)">উত্তর/ইঙ্গিত দেখুন</button>';
@@ -406,14 +453,15 @@ function stuQListHtml(filtered) {
       h += '<button class="stu-btn stu-btn2" onclick="stuOpenChapter(' + q.i + ',' + q.j + ')">অধ্যায় খুলুন</button>';
     }
     if (q.source === 'own') {
-      h += '<button class="stu-btn stu-btn-danger" onclick="stuDeleteQuestion(' + q.ownIdx + ')">মুছে ফেলুন</button>';
+      h += '<button class="stu-btn stu-btn2" onclick="stuEditQuestion(' + q.ownIdx + ')">সম্পাদনা</button>' +
+        '<button class="stu-btn stu-btn-danger" onclick="stuDeleteQuestion(' + q.ownIdx + ')">মুছে ফেলুন</button>';
     }
     h += '</div>';
     if (q.answer) h += '<div class="stu-ans" id="' + id + '">' + stuMd(q.answer) + '</div>';
     return h + '</div>';
   }).join('');
   if (filtered.length > stuQShown) {
-    html += '<div class="stu-row"><button class="stu-btn" onclick="stuQShown+=40;showStudy()">আরও প্রশ্ন দেখুন</button></div>';
+    html += '<div class="stu-row"><button class="stu-btn" onclick="stuQShown+=40;stuRefresh()">আরও প্রশ্ন দেখুন</button></div>';
   }
   return html;
 }
@@ -432,19 +480,41 @@ function stuRefreshQList() {
 }
 function stuAddQuestion() {
   var year = stuEl('stuQYear').value.trim();
+  var subject = stuEl('stuQSubject').value.trim();
   var section = stuEl('stuQSec').value;
   var text = stuEl('stuQText').value.trim();
   var answer = stuEl('stuQAns').value.trim();
+  var editIdx = parseInt(stuEl('stuQEditIdx').value, 10);
   var msg = stuEl('stuQMsg');
   if (!text) { msg.innerHTML = '<div class="stu-warn">আগে প্রশ্নটি লিখুন।</div>'; return; }
   var list = stuOwnQuestions();
-  list.unshift({ year: year, section: section, text: text, answer: answer, added: Date.now() });
+  var dup = list.some(function (q, i) {
+    return i !== editIdx && (q.text || '').trim() === text && q.section === section;
+  });
+  if (dup) { msg.innerHTML = '<div class="stu-warn">এই প্রশ্নটি আগেই যোগ করা আছে।</div>'; return; }
+  var entry = { year: year, subject: subject, section: section, text: text,
+    answer: answer, added: Date.now() };
+  if (editIdx >= 0 && editIdx < list.length) list[editIdx] = entry;
+  else list.unshift(entry);
   if (!stuSave('nucs_questions', list)) {
     msg.innerHTML = '<div class="stu-warn">সংরক্ষণ করা যায়নি — ব্রাউজারের স্টোরেজ পূর্ণ বা বন্ধ থাকতে পারে।</div>';
     return;
   }
   stuQSource = 'own';
-  showStudy();
+  stuRefresh();
+}
+function stuEditQuestion(idx) {
+  var q = stuOwnQuestions()[idx];
+  if (!q) return;
+  stuEl('stuQYear').value = q.year || '';
+  stuEl('stuQSubject').value = q.subject || '';
+  stuEl('stuQSec').value = q.section || 'ক';
+  stuEl('stuQText').value = q.text || '';
+  stuEl('stuQAns').value = q.answer || '';
+  stuEl('stuQEditIdx').value = idx;
+  stuEl('stuQAddBtn').textContent = 'পরিবর্তন সংরক্ষণ করুন';
+  stuEl('stuQText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  stuEl('stuQText').focus();
 }
 function stuDeleteQuestion(idx) {
   var list = stuOwnQuestions();
@@ -452,7 +522,7 @@ function stuDeleteQuestion(idx) {
   if (!confirm('এই প্রশ্নটি মুছে ফেলবেন?')) return;
   list.splice(idx, 1);
   stuSave('nucs_questions', list);
-  showStudy();
+  stuRefresh();
 }
 
 /* ================================================================
@@ -557,14 +627,33 @@ function stuFormulaCount() {
   Object.keys(stuFormulas).forEach(function (k) { n += stuFormulas[k].length; });
   return n;
 }
+var stuFormulaGroup = 'all';
 function stuRenderFormulas(body) {
   body.innerHTML = '<div class="stu-card"><h3>বিস্তারিত সূত্রের শিট</h3>' +
     '<p class="stu-muted">মোট ' + stuFormulaCount() + 'টি সূত্র, ' +
     Object.keys(stuFormulas).length + 'টি ভাগে। খুঁজতে নিচে লিখুন।</p>' +
-    '<input type="search" id="stuFormulaQ" placeholder="সূত্র খুঁজুন… যেমন pH, সমাকলন, বাইনারি" value="' +
+    '<div class="stu-row"><input type="search" id="stuFormulaQ" placeholder="সূত্র খুঁজুন… যেমন pH, সমাকলন, বাইনারি" value="' +
     stuEsc(stuFormulaSearch) + '" oninput="stuFormulaSearch=this.value;stuPaintFormulas()">' +
+    '<select onchange="stuFormulaGroup=this.value;stuPaintFormulas()">' +
+    '<option value="all">সব ভাগ</option>' +
+    Object.keys(stuFormulas).map(function (g) {
+      return '<option value="' + stuEsc(g) + '"' +
+        (stuFormulaGroup === g ? ' selected' : '') + '>' + stuEsc(g) + '</option>';
+    }).join('') + '</select></div>' +
     '<div id="stuFormulaList"></div></div>';
   stuPaintFormulas();
+}
+function stuCopyFormula(btn) {
+  var text = btn.getAttribute('data-copy') || '';
+  function done() { btn.textContent = '✓ কপি হয়েছে'; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () {});
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
 }
 function stuPaintFormulas() {
   var box = stuEl('stuFormulaList');
@@ -572,6 +661,7 @@ function stuPaintFormulas() {
   var q = stuFormulaSearch.trim().toLowerCase();
   var html = '', shown = 0;
   Object.keys(stuFormulas).forEach(function (group) {
+    if (stuFormulaGroup !== 'all' && stuFormulaGroup !== group) return;
     var items = stuFormulas[group].filter(function (f) {
       return !q || (group + ' ' + f[0] + ' ' + f[1]).toLowerCase().indexOf(q) >= 0;
     });
@@ -579,7 +669,9 @@ function stuPaintFormulas() {
     shown += items.length;
     html += '<h4 style="color:#6d28d9;margin:18px 0 6px">' + stuEsc(group) +
       ' (' + items.length + 'টি)</h4>' + items.map(function (f) {
-        return '<div class="stu-formula"><b>' + stuEsc(f[0]) + '</b><code>' + stuEsc(f[1]) + '</code></div>';
+        return '<div class="stu-formula"><b>' + stuEsc(f[0]) + '</b><code>' + stuEsc(f[1]) +
+          '</code><button class="stu-btn stu-btn2" data-copy="' + stuEsc(f[0] + ': ' + f[1]) +
+          '" onclick="stuCopyFormula(this)">কপি</button></div>';
       }).join('');
   });
   box.innerHTML = (q ? '<p class="stu-muted">' + shown + 'টি সূত্র মিলেছে</p>' : '') +
@@ -589,28 +681,44 @@ function stuPaintFormulas() {
 /* ================================================================
    4. Import notes + matching
    ================================================================ */
-function stuMatchChapters(text, topN) {
-  var terms = stuKeyTerms(text, 60);
+var stuCorpusCache = null;
+function stuCorpus() {
   var data = stuData();
-  var results = [];
+  if (stuCorpusCache && stuCorpusCache.n === data.length) return stuCorpusCache.rows;
+  var rows = [];
   data.forEach(function (c, i) {
     (c.chapters || []).forEach(function (ch, j) {
-      var title = String(ch.title || '').toLowerCase();
-      var bodyText = (String(ch.summary || '') + '\n' + String(ch.notes || '')).toLowerCase();
-      var score = 0, hits = [];
-      terms.forEach(function (t) {
-        var w = t[0], weight = Math.min(t[1], 5);
-        var inTitle = title.split(w).length - 1;
-        var inBody = Math.min(bodyText.split(w).length - 1, 10);
-        var s = inTitle * 8 * weight + inBody * weight;
-        if (s > 0) { score += s; if (hits.length < 6) hits.push(w); }
-      });
-      var norm = score / Math.sqrt(Math.max(bodyText.length, 1) / 1000 + 1);
-      if (score > 0) {
-        results.push({ i: i, j: j, course: (c.course && c.course.title) || '',
-          chapter: ch.title || '', score: Math.round(norm * 10) / 10, hits: hits });
-      }
+      var text = String(ch.summary || '') + '\n' + String(ch.notes || '');
+      rows.push({ i: i, j: j, course: (c.course && c.course.title) || '',
+        chapter: ch.title || '', titleLower: String(ch.title || '').toLowerCase(),
+        text: text, lower: text.toLowerCase() });
     });
+  });
+  if (data.length) stuCorpusCache = { n: data.length, rows: rows };
+  return rows;
+}
+function stuCountHits(hay, needle, cap) {
+  var n = 0, pos = hay.indexOf(needle);
+  while (pos >= 0 && n < cap) { n++; pos = hay.indexOf(needle, pos + needle.length); }
+  return n;
+}
+function stuMatchChapters(text, topN) {
+  var terms = stuKeyTerms(text, 60);
+  var results = [];
+  stuCorpus().forEach(function (row) {
+    var score = 0, hits = [];
+    terms.forEach(function (t) {
+      var w = t[0], weight = Math.min(t[1], 5);
+      var inTitle = stuCountHits(row.titleLower, w, 3);
+      var inBody = stuCountHits(row.lower, w, 10);
+      var s = inTitle * 8 * weight + inBody * weight;
+      if (s > 0) { score += s; if (hits.length < 6) hits.push(w); }
+    });
+    var norm = score / Math.sqrt(Math.max(row.lower.length, 1) / 1000 + 1);
+    if (score > 0) {
+      results.push({ i: row.i, j: row.j, course: row.course,
+        chapter: row.chapter, score: Math.round(norm * 10) / 10, hits: hits });
+    }
   });
   results.sort(function (a, b) { return b.score - a.score; });
   return results.slice(0, topN || 5);
@@ -730,21 +838,30 @@ function stuAnalyseImport() {
   if (!text.trim()) { out.innerHTML = '<div class="stu-warn">আগে লেখা বসান বা ফাইল আপলোড করুন।</div>'; return; }
   out.innerHTML = stuAnalyseHtml(text);
 }
+var stuImportMaxChars = 200000;
+function stuCapImportText(text, out) {
+  if (text.length <= stuImportMaxChars) return text;
+  if (out) out.innerHTML = '<div class="stu-note">লেখাটি অনেক বড় — প্রথম ' +
+    stuImportMaxChars + ' অক্ষর সংরক্ষণ করা হচ্ছে, যাতে ব্রাউজারের স্টোরেজ ভরে না যায়।</div>';
+  return text.slice(0, stuImportMaxChars);
+}
 function stuSaveImport() {
   var text = stuEl('stuImpText').value;
   var out = stuEl('stuImpOut');
   if (!text.trim()) { out.innerHTML = '<div class="stu-warn">সংরক্ষণের আগে লেখা বসান।</div>'; return; }
+  text = stuCapImportText(text, out);
   var title = stuEl('stuImpTitle').value.trim() ||
     text.trim().split('\n')[0].slice(0, 60) || 'শিরোনামহীন নোট';
   var matches = stuMatchChapters(text, 1);
   var list = stuImports();
   list.unshift({ title: title, text: text, words: stuTextStats(text).words,
     topMatch: matches.length ? matches[0].chapter : '', added: Date.now() });
+  list = list.slice(0, 30);
   if (!stuSave('nucs_imports', list)) {
     out.innerHTML = '<div class="stu-warn">সংরক্ষণ করা যায়নি — ব্রাউজারের স্টোরেজ পূর্ণ হতে পারে। পুরনো ইমপোর্ট মুছে আবার চেষ্টা করুন।</div>';
     return;
   }
-  showStudy();
+  stuRefresh();
 }
 function stuAnalyseLink() {
   var url = stuEl('stuLinkUrl').value.trim();
@@ -765,10 +882,13 @@ function stuSaveLink() {
   if (!text.trim()) return;
   var matches = stuMatchChapters(text, 1);
   var list = stuImports();
+  text = stuCapImportText(text, null);
   list.unshift({ title: text.trim().split('\n')[0].slice(0, 60) || 'লিংক নোট',
-    text: text, url: url, words: stuTextStats(text).words,
+    text: text, url: /^https?:\/\//i.test(url) ? url : '', words: stuTextStats(text).words,
     topMatch: matches.length ? matches[0].chapter : '', added: Date.now() });
-  if (stuSave('nucs_imports', list)) showStudy();
+  list = list.slice(0, 30);
+  if (stuSave('nucs_imports', list)) stuRefresh();
+  else alert('সংরক্ষণ করা যায়নি — ব্রাউজারের স্টোরেজ পূর্ণ হতে পারে।');
 }
 function stuReanalyse(idx) {
   var list = stuImports();
@@ -784,7 +904,7 @@ function stuDeleteImport(idx) {
   if (!confirm('এই সংরক্ষিত নোটটি মুছে ফেলবেন?')) return;
   list.splice(idx, 1);
   stuSave('nucs_imports', list);
-  showStudy();
+  stuRefresh();
 }
 
 /* ================================================================
@@ -816,12 +936,17 @@ function stuRenderAlexa(body) {
     '<div id="stuKeyMsg"></div>' +
     '<h4 style="color:#6d28d9">Alexa-কে জিজ্ঞেস করুন</h4>' +
     '<div id="stuChatBox">' + stuChatHtml() + '</div>' +
-    '<textarea id="stuChatIn" placeholder="আপনার প্রশ্ন লিখুন… (বাংলায় উত্তর পাবেন)"></textarea>' +
-    '<div class="stu-row"><button class="stu-btn" id="stuSendBtn" onclick="stuSendChat()">পাঠান</button></div>' +
-    '<p class="stu-muted">উত্তর Google Gemini (gemini-2.0-flash) থেকে আসে; ফ্রি সীমা ও মডেলের প্রাপ্যতা Google-এর ওপর নির্ভর করে। চ্যাটের ইতিহাস সংরক্ষণ করা হয় না।</p></div>';
+    '<textarea id="stuChatIn" placeholder="আপনার প্রশ্ন লিখুন… (বাংলায় উত্তর পাবেন; Enter চাপলেই পাঠানো হবে)"></textarea>' +
+    '<div class="stu-row"><button class="stu-btn" id="stuSendBtn" onclick="stuSendChat()">পাঠান</button>' +
+    '<button class="stu-btn stu-btn2" onclick="stuClearChat()">চ্যাট মুছুন</button></div>' +
+    '<p class="stu-muted">উত্তর Google Gemini থেকে আসে; ফ্রি সীমা ও মডেলের প্রাপ্যতা Google-এর ওপর নির্ভর করে। চ্যাটের ইতিহাস সংরক্ষণ করা হয় না।</p></div>';
   body.innerHTML = html;
   var off = stuEl('stuAskOffline');
   if (off) off.addEventListener('keydown', function (e) { if (e.key === 'Enter') stuAskOffline(); });
+  var chatIn = stuEl('stuChatIn');
+  if (chatIn) chatIn.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); stuSendChat(); }
+  });
 }
 function stuChatHtml() {
   if (!stuChat.length) return '<p class="stu-muted">এখনো কোনো প্রশ্ন করা হয়নি।</p>';
@@ -834,30 +959,40 @@ function stuChatHtml() {
 }
 function stuOfflineSearch(question) {
   var terms = stuKeyTerms(question, 12).map(function (t) { return t[0]; });
-  var data = stuData();
+  if (!terms.length) {
+    terms = stuTokens(question).filter(function (w) { return !stuStop[w]; });
+  }
   var results = [];
-  data.forEach(function (c, i) {
-    (c.chapters || []).forEach(function (ch, j) {
-      var title = String(ch.title || '').toLowerCase();
-      var text = String(ch.summary || '') + '\n' + String(ch.notes || '');
-      var lower = text.toLowerCase();
-      var score = 0, firstPos = -1;
-      terms.forEach(function (w) {
-        if (title.indexOf(w) >= 0) score += 10;
-        var count = Math.min(lower.split(w).length - 1, 8);
-        score += count * 2;
-        var pos = lower.indexOf(w);
-        if (pos >= 0 && (firstPos < 0 || pos < firstPos)) firstPos = pos;
-      });
+  stuCorpus().forEach(function (row) {
+    var score = 0, firstPos = -1;
+    terms.forEach(function (w) {
+      if (row.titleLower.indexOf(w) >= 0) score += 10;
+      score += stuCountHits(row.lower, w, 8) * 2;
+      var pos = row.lower.indexOf(w);
+      if (pos >= 0 && (firstPos < 0 || pos < firstPos)) firstPos = pos;
+    });
+    if (score > 0) {
+      var from = firstPos < 0 ? 0 : firstPos;
+      var start = Math.max(0, from - 140);
+      var excerpt = (start > 0 ? '…' : '') +
+        row.text.slice(start, from + 320).replace(/\s+/g, ' ') + '…';
+      results.push({ i: row.i, j: row.j, course: row.course,
+        chapter: row.chapter, score: score, excerpt: excerpt });
+    }
+  });
+  /* Flashcards often hold the exact short answer. */
+  if (typeof allCards !== 'undefined' && Array.isArray(allCards)) {
+    allCards.forEach(function (f) {
+      var hay = (String(f.front || '') + ' ' + String(f.back || '')).toLowerCase();
+      var score = 0;
+      terms.forEach(function (w) { score += stuCountHits(hay, w, 4) * 6; });
       if (score > 0) {
-        var start = Math.max(0, firstPos - 140);
-        var excerpt = (start > 0 ? '…' : '') +
-          text.slice(start, firstPos + 320).replace(/\s+/g, ' ') + '…';
-        results.push({ i: i, j: j, course: (c.course && c.course.title) || '',
-          chapter: ch.title || '', score: score, excerpt: excerpt });
+        results.push({ i: -1, j: -1, course: f.course || '',
+          chapter: 'ফ্ল্যাশকার্ড · ' + (f.chapter || ''), score: score,
+          excerpt: String(f.front || '') + ' — ' + String(f.back || '') });
       }
     });
-  });
+  }
   results.sort(function (a, b) { return b.score - a.score; });
   return results.slice(0, 5);
 }
@@ -878,11 +1013,17 @@ function stuAskOffline() {
   out.innerHTML = '<p class="stu-muted">নোট থেকে সবচেয়ে মিলে যাওয়া অংশগুলো:</p>' + hits.map(function (h) {
     return '<div class="stu-q"><b>' + stuEsc(h.chapter) + '</b><br>' +
       '<span class="stu-muted">' + stuEsc(h.course) + '</span><p>' + stuEsc(h.excerpt) + '</p>' +
-      '<button class="stu-btn stu-btn2" onclick="stuOpenChapter(' + h.i + ',' + h.j + ')">পুরো অধ্যায় খুলুন</button></div>';
+      (h.i >= 0 ? '<button class="stu-btn stu-btn2" onclick="stuOpenChapter(' + h.i + ',' + h.j + ')">পুরো অধ্যায় খুলুন</button>' : '') +
+      '</div>';
   }).join('');
 }
+function stuClearChat() {
+  stuChat = [];
+  var box = stuEl('stuChatBox');
+  if (box) box.innerHTML = stuChatHtml();
+}
 function stuSaveKey() {
-  var v = stuEl('stuKeyIn').value.trim();
+  var v = stuEl('stuKeyIn').value.replace(/\s+/g, '');
   var msg = stuEl('stuKeyMsg');
   if (!v) { msg.innerHTML = '<div class="stu-warn">আগে key-টি বসান।</div>'; return; }
   try { localStorage.setItem('nucs_gemini_key', v); }
@@ -903,8 +1044,8 @@ function stuSendChat() {
   if (!q) return;
   var key = stuGeminiKey();
   if (!key) {
-    stuChat.push({ role: 'user', text: q });
-    stuChat.push({ role: 'ai', text: 'চ্যাট করতে হলে উপরে আপনার নিজের ফ্রি Gemini API key বসাতে হবে। ' +
+    stuChat.push({ role: 'user', text: q, exclude: true });
+    stuChat.push({ role: 'ai', exclude: true, text: 'চ্যাট করতে হলে উপরে আপনার নিজের ফ্রি Gemini API key বসাতে হবে। ' +
       'key ছাড়া অফলাইন মোডে নোট থেকে খুঁজতে পারেন।' });
     input.value = '';
     stuEl('stuChatBox').innerHTML = stuChatHtml();
@@ -927,33 +1068,58 @@ function stuSendChat() {
     }
   } catch (e) { context = ''; }
 
-  var history = stuChat.slice(-8).map(function (m) {
-    return { role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] };
-  });
+  var history = stuChat.filter(function (m) { return !m.exclude; })
+    .slice(-8).map(function (m) {
+      return { role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] };
+    });
   if (history.length && context) {
     var last = history[history.length - 1];
     last.parts[0].text = last.parts[0].text + context;
   }
 
-  fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text:
-        'তুমি Alexa, জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়ন শিক্ষার্থীদের জন্য একজন টিউটর। ' +
-        'সবসময় বাংলায় (বাংলা লিপিতে) সহজ ও ধাপে ধাপে উত্তর দাও। গাণিতিক সমস্যায় প্রতিটি ধাপ দেখাও। ' +
-        'নিশ্চিত না হলে সৎভাবে বলো। উত্তরে প্রয়োজনে ছোট শিরোনাম ও তালিকা ব্যবহার করতে পারো।' }] },
-      contents: history
-    })
-  }).then(function (r) {
-    return r.json().catch(function () { return {}; }).then(function (data) {
-      if (!r.ok) {
-        var em = (data && data.error && data.error.message) || ('HTTP ' + r.status);
-        throw new Error(em + ' (স্ট্যাটাস ' + r.status + ')');
+  var payload = JSON.stringify({
+    systemInstruction: { parts: [{ text:
+      'তুমি Alexa, জাতীয় বিশ্ববিদ্যালয়ের প্রথম বর্ষের রসায়ন শিক্ষার্থীদের জন্য একজন টিউটর। ' +
+      'সবসময় বাংলায় (বাংলা লিপিতে) সহজ ও ধাপে ধাপে উত্তর দাও। গাণিতিক সমস্যায় প্রতিটি ধাপ দেখাও। ' +
+      'নিশ্চিত না হলে সৎভাবে বলো। উত্তরে প্রয়োজনে ছোট শিরোনাম ও তালিকা ব্যবহার করতে পারো।' }] },
+    contents: history
+  });
+  /* Model names retire over time; fall through to the next one only
+     when Google says the model itself is unavailable (404/400),
+     never on auth/quota errors. */
+  var models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  function tryModel(idx) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 60000) : null;
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' +
+      models[idx] + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: payload,
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) {
+          var em = (data && data.error && data.error.message) || ('HTTP ' + r.status);
+          var err = new Error(em + ' (স্ট্যাটাস ' + r.status + ')');
+          err.status = r.status;
+          throw err;
+        }
+        return data;
+      });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      if ((err.status === 404 || err.status === 400) && idx + 1 < models.length) {
+        return tryModel(idx + 1);
       }
-      return data;
+      if (err && err.name === 'AbortError') {
+        throw new Error('উত্তর পেতে অনেক সময় লাগছে (৬০ সেকেন্ড)। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।');
+      }
+      throw err;
     });
-  }).then(function (data) {
+  }
+  tryModel(0).then(function (data) {
     var text = '';
     try {
       text = data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
@@ -965,7 +1131,7 @@ function stuSendChat() {
     }
     stuChat.push({ role: 'ai', text: text });
   }).catch(function (err) {
-    stuChat.push({ role: 'ai', text: 'সংযোগে সমস্যা হয়েছে: ' + String(err && err.message || err) +
+    stuChat.push({ role: 'ai', exclude: true, text: 'সংযোগে সমস্যা হয়েছে: ' + String(err && err.message || err) +
       '\n\nসম্ভাব্য কারণ: key ভুল বা মেয়াদ শেষ, ফ্রি সীমা শেষ, ইন্টারনেট সংযোগ নেই, অথবা মডেলটি এখন পাওয়া যাচ্ছে না। ' +
       'key যাচাই করে আবার চেষ্টা করুন; ততক্ষণে অফলাইন মোডে নোট থেকে খুঁজতে পারেন।' });
   }).then(function () {
