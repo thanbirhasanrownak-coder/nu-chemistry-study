@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=30')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=31')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=30'),loadScript('premium.js?v=30')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=31'),loadScript('premium.js?v=31')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<div class="skel-wrap" role="status" aria-label="'+esc(msg||'লোড হচ্ছে')+'"><p class="loading skel-msg">'+esc(msg||'লোড হচ্ছে…')+'</p><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div></div>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -225,10 +225,11 @@ function navBack(){
   },350);
 }
 function navHome(){
-  if(navEntries[navPos]&&navEntries[navPos].key==='home'){
-    window.scrollTo({top:0,behavior:'smooth'});return;
-  }
+  /* Always re-render the full home (hero, search, tabs, today card,
+     courses) and land at the very top — even when already on home,
+     so Home never leaves the user staring at one scrolled-down card. */
   showCourses();
+  window.scrollTo(0,0);
 }
 window.addEventListener('popstate',e=>{
   const pos=e.state&&typeof e.state.nucsPos==='number'?e.state.nucsPos:null;
@@ -542,13 +543,13 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=30',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=30',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=30',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=30',fn:'showTests',data:true},
-  study:{src:'study.js?v=30',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=30',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=30',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=31',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=31',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=31',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=31',fn:'showTests',data:true},
+  study:{src:'study.js?v=31',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=31',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=31',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}

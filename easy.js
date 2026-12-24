@@ -102,7 +102,7 @@
     if ((m = hash.match(/^#chapter=(\d+)\.(\d+)$/))) { var i = +m[1], j = +m[2]; return go(function () { return showChapter(i, j); }); }
     if ((m = hash.match(/^#course=(\d+)$/))) { var ci = +m[1]; return go(function () { return showCourse(ci); }); }
     if ((m = hash.match(/^#tool=([\w-]+)$/))) { var id = m[1]; return go(function () {
-      return loadScript('tools.js?v=30').then(function () { showTools(); toolOpen(id); }); }); }
+      return loadScript('tools.js?v=31').then(function () { showTools(); toolOpen(id); }); }); }
     if ((m = hash.match(/^#sim=([\w-]+)$/))) { var s = m[1]; return go(function () {
       return openView('sims').then(function () { if (typeof simSetTab === 'function') simSetTab(s); }); }); }
     if ((m = hash.match(/^#lab=([\w-]+)$/))) { var l = m[1]; return go(function () {
@@ -365,7 +365,7 @@
     if (input) { input.value = btn.dataset.q; paintSearch(input.value); input.focus(); }
   };
   window.easyOpenTool = function (id) {
-    loadScript('tools.js?v=30').then(function () { showTools(); toolOpen(id); }).catch(function () {});
+    loadScript('tools.js?v=31').then(function () { showTools(); toolOpen(id); }).catch(function () {});
   };
   window.easyOpenPlace = function (key) {
     var parts = key.split(':'), kind = parts[0], name = parts[1];
