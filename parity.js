@@ -64,7 +64,7 @@
       b.classList.toggle('parity-on', Math.abs(settings.lh - parseFloat(b.dataset.lh)) < 0.01);
     });
     var fv = document.getElementById('parityFontVal');
-    if (fv) fv.textContent = String(settings.font).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }) + '%';
+    if (fv) fv.textContent = String(settings.font).replace(/[\u09E6-\u09EF]/g, function (d) { return String(d.charCodeAt(0)-0x09E6); }) + '%';
   }
   function init() {
     var bar = document.querySelector('.topbar');

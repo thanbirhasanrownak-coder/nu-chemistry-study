@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 function perEsc(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function perBn(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
+function perBn(n){return String(n).replace(/[\u09E6-\u09EF]/g,function(d){return String(d.charCodeAt(0)-0x09E6);});}
 /* Escaped text -> chemical formulas get real subscripts: H2O, Ca(OH)2, SiO\u2082 -> H<sub>2</sub>O etc.
    Digits after a letter or ')' only, so 104.5, U-235 and Bengali digits are untouched;
    sp2/sp3 become superscripts, not subscripts. */
@@ -208,7 +208,7 @@ var perFacts={
 4:['+2','হালকা ও শক্ত; বিষাক্ত যৌগ তৈরি করে।'],
 5:['+3','ধাতুকল্প; বোরিক অম্ল ও বোরাক্সের উপাদান।'],
 6:['−4, +2, +4','জৈব রসায়নের ভিত্তি; হীরা ও গ্রাফাইট এর রূপভেদ।'],
-7:['−3, +3, +5','বায়ুমণ্ডলের প্রায় ৭৮%; অ্যামোনিয়া ও সারের মূল উপাদান।'],
+7:['−3, +3, +5','বায়ুমণ্ডলের প্রায় 78%; অ্যামোনিয়া ও সারের মূল উপাদান।'],
 8:['−2, −1','শ্বসন ও দহনের জন্য অপরিহার্য; ভূত্বকে সবচেয়ে বেশি।'],
 9:['−1','সবচেয়ে তড়িৎ-ঋণাত্মক ও সবচেয়ে সক্রিয় অধাতু।'],
 10:['0','নিষ্ক্রিয় গ্যাস; বিজ্ঞাপন বাতিতে কমলা-লাল আলো দেয়।'],
@@ -219,7 +219,7 @@ var perFacts={
 15:['−3, +3, +5','DNA ও ATP-র অপরিহার্য উপাদান; সাদা ফসফরাস স্বতঃদাহ্য।'],
 16:['−2, +4, +6','সালফিউরিক অম্লের উপাদান; প্রোটিনেও থাকে।'],
 17:['−1, +1, +5, +7','সবুজাভ-হলুদ বিষাক্ত গ্যাস; পানি জীবাণুমুক্ত করতে ব্যবহৃত।'],
-18:['0','বায়ুমণ্ডলের প্রায় ০.৯৩%; ঢালাইয়ে নিষ্ক্রিয় পরিবেশ দেয়।'],
+18:['0','বায়ুমণ্ডলের প্রায় 0.93%; ঢালাইয়ে নিষ্ক্রিয় পরিবেশ দেয়।'],
 19:['+1','উদ্ভিদের অপরিহার্য পুষ্টি উপাদান; পটাশ সারে থাকে।'],
 20:['+2','হাড় ও দাঁতের প্রধান উপাদান; চুনাপাথরে CaCO₃ থাকে।'],
 22:['+4','হালকা, শক্ত ও ক্ষয়-প্রতিরোধী; TiO₂ সাদা রঞ্জক।'],
@@ -375,7 +375,7 @@ function perGridHTML(){
   for(var p=1;p<=7;p++){
     for(var gg=1;gg<=18;gg++){
       if((p===6||p===7)&&gg===3){
-        var lab=p===6?'৫৭–৭১':'৮৯–১০৩';
+        var lab=p===6?'57–71':'89–103';
         var cls=p===6?'lanthanide':'actinide';
         html+='<div class="per-el per-place" style="background:'+perCats[cls].color+'"><span class="per-sym" style="font-size:.72rem">'+lab+'</span><span class="per-name">'+perCats[cls].bn+'</span></div>';
         continue;
@@ -548,7 +548,7 @@ function perDetailHTML(){
   var neu=perNeutrons(e);
   var groupTxt=e[5]>0?('গ্রুপ '+perBn(e[5])):(e[7]==='lanthanide'?'f-ব্লক (ল্যান্থানাইড সারি)':'f-ব্লক (অ্যাক্টিনাইড সারি)');
   var predicted=e[0]>=104?' <span class="per-note">(ভারী মৌল — ধর্মসমূহ মূলত পূর্বানুমানভিত্তিক)</span>':'';
-  var stateTxt=perStates[phys[0]]+(phys[0]==='unknown'?' (কক্ষ তাপমাত্রায়; কঠিন বলে ধারণা করা হয়)':' (কক্ষ তাপমাত্রায়, ~২৫ °C)');
+  var stateTxt=perStates[phys[0]]+(phys[0]==='unknown'?' (কক্ষ তাপমাত্রায়; কঠিন বলে ধারণা করা হয়)':' (কক্ষ তাপমাত্রায়, ~25 °C)');
   function temp(v){return v?perBn(v)+' °C':'নির্ভরযোগ্যভাবে জানা নেই';}
   var prev=e[0]>1?'<button type="button" class="per-leg" onclick="perSelect('+(e[0]-1)+')">← আগের মৌল</button>':'';
   var next=e[0]<118?'<button type="button" class="per-leg" onclick="perSelect('+(e[0]+1)+')">পরের মৌল →</button>':'';
@@ -594,13 +594,13 @@ function perRender(){
   var wasSearch=document.activeElement&&document.activeElement.id==='per-search';
   root.innerHTML=
     '<h2>পর্যায় সারণি</h2>'+
-    '<p class="per-intro">১১৮টি মৌলের সম্পূর্ণ সারণি। যেকোনো মৌলে চাপ দিলে বিস্তারিত তথ্য, ইলেকট্রন বিন্যাস, অরবিটাল বাক্স চিত্র ও ঘূর্ণনযোগ্য ত্রিমাত্রিক পরমাণু মডেল দেখা যাবে। '+
+    '<p class="per-intro">118টি মৌলের সম্পূর্ণ সারণি। যেকোনো মৌলে চাপ দিলে বিস্তারিত তথ্য, ইলেকট্রন বিন্যাস, অরবিটাল বাক্স চিত্র ও ঘূর্ণনযোগ্য ত্রিমাত্রিক পরমাণু মডেল দেখা যাবে। '+
     'মোবাইলে সারণিটি পাশে টেনে (স্ক্রল করে) দেখুন, অথবা তালিকা ভিউ ব্যবহার করুন।</p>'+
     '<div class="per-tools"><input id="per-search" type="search" placeholder="খুঁজুন: নাম, প্রতীক বা পারমাণবিক সংখ্যা — যেমন Fe, লোহা, 26" value="'+perEsc(perState.q)+'" oninput="perSearch(this.value)">'+
     '<span class="per-count">'+perBn(count)+'টি মৌল দেখাচ্ছে</span></div>'+
     perControlsHTML()+perLegendHTML()+
     (perState.view==='list'?perListHTML():perGridHTML())+
-    '<p class="per-note">ল্যান্থানাইড (৫৭–৭১) ও অ্যাক্টিনাইড (৮৯–১০৩) সারি মূল সারণির নিচে আলাদা করে দেখানো হয়েছে। '+
+    '<p class="per-note">ল্যান্থানাইড (57–71) ও অ্যাক্টিনাইড (89–103) সারি মূল সারণির নিচে আলাদা করে দেখানো হয়েছে। '+
     'বন্ধনীতে দেওয়া ভর [n] হলো সবচেয়ে স্থিতিশীল পরিচিত আইসোটোপের ভর সংখ্যা।</p>'+
     '<div id="per-detail">'+perDetailHTML()+'</div>';
   perStart3D();

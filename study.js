@@ -20,7 +20,7 @@ function stuStarScore(q){
   ['ব্যাখ্যা','প্রমাণ','নির্ণয়','পার্থক্য','উদাহরণ','গাণিতিক','আলোচনা','বর্ণনা','কীভাবে','কেন'].forEach(function(w){if(t.indexOf(w)>=0)score+=2;});
   if(q.section==='গ')score+=3; else if(q.section==='খ')score+=1;
   if(t.length>90)score+=2; else if(t.length>55)score+=1;
-  if(/[0-9০-৯]/.test(t))score+=1;
+  if(/[0-90-9]/.test(t))score+=1;
   return score;
 }
 function stuIsStar(q){return stuStarScore(q)>=6;}
@@ -56,7 +56,7 @@ function stuEsc(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
-function stuBn(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
+function stuBn(n){return String(n).replace(/[\u09E6-\u09EF]/g,function(d){return String(d.charCodeAt(0)-0x09E6);});}
 /* Formula typography: H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, Kp=Kc(RT)^Δn and
    x^(n-1)/[A]^m -> proper <sup>, CnH2n+2 -> C<sub>n</sub>H<sub>2n+2</sub>.
    Escapes first, so safe on note/question text. */
@@ -528,7 +528,7 @@ function stuRenderQuestions(body) {
 
   html += '<div class="stu-card"><h3>নিজের বিগত প্রশ্ন যোগ করুন</h3>' +
     '<p class="stu-muted">যোগ করা প্রশ্ন শুধু এই ব্রাউজারের localStorage-এ থাকে; অন্য কেউ দেখতে পায় না।</p>' +
-    '<div class="stu-filters"><label class="stu-field"><span>বছর</span><input id="stuQYear" placeholder="যেমন ২০২৩"></label>' +
+    '<div class="stu-filters"><label class="stu-field"><span>বছর</span><input id="stuQYear" placeholder="যেমন 2023"></label>' +
     '<label class="stu-field"><span>বিষয়/কোর্স</span><input id="stuQSubject" placeholder="যেমন ভৌত রসায়ন"></label>' +
     '<label class="stu-field"><span>বিভাগ</span><select id="stuQSec"><option value="ক">ক-বিভাগ</option><option value="খ">খ-বিভাগ</option><option value="গ">গ-বিভাগ</option></select></label></div>' +
     '<label class="stu-field"><span>প্রশ্ন</span><textarea id="stuQText" placeholder="প্রশ্নটি লিখুন…"></textarea></label>' +
@@ -920,7 +920,7 @@ function stuRenderImport(body) {
       '<button class="stu-btn" onclick="document.getElementById(\'stuImpText\').focus()">নোট বসাতে যান</button>');
   } else {
     html += imports.map(function (im, idx) {
-      var when = im.added ? new Date(im.added).toLocaleString('bn-BD') : '';
+      var when = im.added ? new Date(im.added).toLocaleString('bn-BD-u-nu-latn') : '';
       return '<div class="stu-q"><b>' + stuEsc(im.title || 'শিরোনামহীন নোট') + '</b><br>' +
         '<span class="stu-muted">' + stuEsc(when) + ' · ' + stuBn(im.words || 0) + 'টি শব্দ' +
         (im.topMatch ? ' · সম্ভাব্য অধ্যায়: ' + stuEsc(im.topMatch) : '') + '</span>' +
@@ -948,7 +948,7 @@ function stuReadFile(input) {
     return;
   }
   if (file.size > 2 * 1024 * 1024) {
-    out.innerHTML = '<div class="stu-warn">ফাইলটি ২ MB-এর বেশি বড়। ছোট অংশ কপি করে বসান।</div>';
+    out.innerHTML = '<div class="stu-warn">ফাইলটি 2 MB-এর বেশি বড়। ছোট অংশ কপি করে বসান।</div>';
     return;
   }
   var reader = new FileReader();
@@ -1047,8 +1047,8 @@ function stuRenderAlexa(body) {
   var hasKey = !!stuGeminiKey();
   var html = '<div class="stu-card"><h3>Alexa — এই সাইটে যেভাবে কাজ করে</h3>' +
     '<div class="stu-note"><b>সৎ কথা:</b> GitHub Pages শুধু static ফাইল পরিবেশন করে; এখানে backend নেই, তাই ব্যক্তিগত সাইটের বিল্ট-ইন Alexa AI এই public সংস্করণে চালানো যায় না। ' +
-    'এর বদলে দুটি উপায় আছে: <b>(১) অফলাইন মোড</b> — আপনার প্রশ্নের শব্দ মিলিয়ে সাইটের নোট থেকেই সেরা অংশ খুঁজে দেখানো হয়; ' +
-    '<b>(২) নিজের API key</b> — চাইলে আপনার নিজের ফ্রি Gemini API key বসিয়ে সরাসরি Google-এর সঙ্গে চ্যাট করতে পারবেন।</div>' +
+    'এর বদলে দুটি উপায় আছে: <b>(1) অফলাইন মোড</b> — আপনার প্রশ্নের শব্দ মিলিয়ে সাইটের নোট থেকেই সেরা অংশ খুঁজে দেখানো হয়; ' +
+    '<b>(2) নিজের API key</b> — চাইলে আপনার নিজের ফ্রি Gemini API key বসিয়ে সরাসরি Google-এর সঙ্গে চ্যাট করতে পারবেন।</div>' +
     '<h4 style="color:var(--muted,#6d28d9)">অফলাইন মোড: নোট থেকে খুঁজুন</h4>' +
     '<div class="stu-keyrow"><label class="stu-field"><span>আপনার প্রশ্ন</span><input id="stuAskOffline" placeholder="যেমন: বাফার দ্রবণ কীভাবে কাজ করে?"></label>' +
     '<button class="stu-btn" onclick="stuAskOffline()">নোটে খুঁজুন</button></div>' +
@@ -1279,7 +1279,7 @@ function stuSendChat() {
         return tryModel(idx + 1);
       }
       if (err && err.name === 'AbortError') {
-        throw new Error('উত্তর পেতে অনেক সময় লাগছে (৬০ সেকেন্ড)। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।');
+        throw new Error('উত্তর পেতে অনেক সময় লাগছে (60 সেকেন্ড)। ইন্টারনেট যাচাই করে আবার চেষ্টা করুন।');
       }
       throw err;
     });

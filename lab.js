@@ -12,11 +12,11 @@ function labE(s){
   });
 }
 function labEl(id){return document.getElementById(id);}
-function labBn(v){return String(v==null?'':v).replace(/[0-9]/g,function(c){return '০১২৩৪৫৬৭৮৯'[+c];});}
+function labBn(v){return String(v==null?'':v).replace(/[\u09E6-\u09EF]/g,function(c){return String(c.charCodeAt(0)-0x09E6);});}
 function labNum(v,d){var n=Number(v);return isFinite(n)?labBn(n.toFixed(d==null?2:d)):'—';}
 /* রাসায়নিক সংকেত/সমীকরণ সাজানো: Na2CO3 -> Na<sub>2</sub>CO<sub>3</sub>,
    Cu2+/SO4^2-/NH4+ -> ঊর্ধ্বলিপি আধান, সহগ (2HCl, ·5H2O) স্বাভাবিক থাকে,
-   আলাদা পরিমাপের সংখ্যা বাংলায় (25 mL -> ২৫ mL)। html=false হলে ইউনিকোড
+   আলাদা পরিমাপের সংখ্যা বাংলায় (25 mL -> 25 mL)। html=false হলে ইউনিকোড
    সাব/সুপারস্ক্রিপ্ট (select-এর option-এর জন্য, যেখানে HTML চলে না)। */
 function labFmtCore(input,html){
   var str=String(input==null?'':input);
@@ -216,7 +216,7 @@ function labRenderSection(){
   else box.innerHTML='<div class="lab-card">এই অংশটি পাওয়া যায়নি।</div>';
 }
 
-/* ================= ১. টাইট্রেশন ================= */
+/* ================= 1. টাইট্রেশন ================= */
 
 function labTitAcidConc(){
   var t=labState.tit;
@@ -323,7 +323,7 @@ function labRenderTitration(box){
   var buretteLeft=Math.max(0,50-t.added);
   var html='';
   html+='<div class="lab-card"><h3>টাইট্রেশন: HCl (ফ্লাস্কে) + NaOH (বুরেটে)</h3>';
-  html+='<p>কনিক্যাল ফ্লাস্কে <b>'+labNum(t.acidVol,0)+' mL HCl</b> ও কয়েক ফোঁটা নির্দেশক আছে। বুরেট থেকে NaOH যোগ করে এন্ডপয়েন্ট (রঙের স্থায়ী পরিবর্তন) খুঁজুন। এন্ডপয়েন্টের কাছে <b>ফোঁটা ফোঁটা (০.০৫ mL)</b> করে যোগ করুন।</p>';
+  html+='<p>কনিক্যাল ফ্লাস্কে <b>'+labNum(t.acidVol,0)+' mL HCl</b> ও কয়েক ফোঁটা নির্দেশক আছে। বুরেট থেকে NaOH যোগ করে এন্ডপয়েন্ট (রঙের স্থায়ী পরিবর্তন) খুঁজুন। এন্ডপয়েন্টের কাছে <b>ফোঁটা ফোঁটা (0.05 mL)</b> করে যোগ করুন।</p>';
   html+='<div class="lab-row">'+
     '<button class="lab-btn2'+(t.mode==='unknown'?' lab-active':'')+'" onclick="labTitSetMode(\'unknown\')">🎲 অজ্ঞাত ঘনমাত্রা মোড</button>'+
     '<button class="lab-btn2'+(t.mode==='known'?' lab-active':'')+'" onclick="labTitSetMode(\'known\')">📖 জানা ঘনমাত্রা মোড</button>'+
@@ -358,9 +358,9 @@ function labRenderTitration(box){
     '</div>';
 
   html+='<div class="lab-row">'+
-    '<button class="lab-btn" onclick="labTitAdd(0.05)">💧 ১ ফোঁটা (০.০৫ mL)</button>'+
-    '<button class="lab-btn" onclick="labTitAdd(1)">+ ১ mL</button>'+
-    '<button class="lab-btn2" onclick="labTitAdd(5)">+ ৫ mL (দ্রুত)</button>'+
+    '<button class="lab-btn" onclick="labTitAdd(0.05)">💧 1 ফোঁটা (0.05 mL)</button>'+
+    '<button class="lab-btn" onclick="labTitAdd(1)">+ 1 mL</button>'+
+    '<button class="lab-btn2" onclick="labTitAdd(5)">+ 5 mL (দ্রুত)</button>'+
     '<button class="lab-btn2" onclick="labTitReset(false)">↺ রিসেট</button>'+
     (t.mode==='unknown'?'<button class="lab-btn2" onclick="labTitReset(true)">🎲 নতুন অজ্ঞাত নমুনা</button>':'')+
     '</div>';
@@ -372,7 +372,7 @@ function labRenderTitration(box){
 
   html+='<h4>pH বক্ররেখা (যোগ করা NaOH বনাম pH)</h4>'+
     '<canvas class="lab-canvas" id="labTitCanvas" width="760" height="420"></canvas>'+
-    '<p class="lab-small">লেখা-সহ ছায়া দেওয়া ব্যান্ডটি নির্দেশকের রঙ বদলের pH পরিসর; সবুজ ড্যাশ রেখাটি pH ৭ — খাড়া লাফের মাঝখানেই সমতুল্য বিন্দু (শক্তিশালী অম্ল–শক্তিশালী ক্ষার)।</p>';
+    '<p class="lab-small">লেখা-সহ ছায়া দেওয়া ব্যান্ডটি নির্দেশকের রঙ বদলের pH পরিসর; সবুজ ড্যাশ রেখাটি pH 7 — খাড়া লাফের মাঝখানেই সমতুল্য বিন্দু (শক্তিশালী অম্ল–শক্তিশালী ক্ষার)।</p>';
 
   /* ফলাফল হিসাব যাচাই */
   html+='<h4>ফলাফল হিসাব ও যাচাই</h4>'+
@@ -549,12 +549,12 @@ function labDrawTitCurve(){
   ctx.fillText('pH',0,0);ctx.restore();
   ctx.textAlign='left';ctx.font='bold 16px system-ui,sans-serif';
   ctx.fillText('pH বক্ররেখা',padL,22);
-  /* pH ৭ রেখা ও তার লেবেল */
+  /* pH 7 রেখা ও তার লেবেল */
   ctx.strokeStyle='#16a34a';ctx.setLineDash([7,5]);ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(padL,Y(7));ctx.lineTo(W-padR,Y(7));ctx.stroke();
   ctx.setLineDash([]);
   ctx.font='bold 14px system-ui,sans-serif';
-  var eqLabel='pH ৭ — সমতুল্য বিন্দু';
+  var eqLabel='pH 7 — সমতুল্য বিন্দু';
   var eqW=ctx.measureText(eqLabel).width+16;
   ctx.fillStyle=P.dark?'rgba(20,83,45,.95)':'rgba(240,253,244,.95)';
   ctx.fillRect(W-padR-eqW-6,Y(7)-26,eqW,21);
@@ -608,7 +608,7 @@ function labDrawTitCurve(){
   }
 }
 
-/* ================= ২. বিকারক মেশানো ================= */
+/* ================= 2. বিকারক মেশানো ================= */
 
 var labReagents=[
   {id:'hcl',name:'লঘু হাইড্রোক্লোরিক অ্যাসিড',formula:'HCl (dil.)',color:'rgba(219,234,254,0.7)',hazard:1},
@@ -769,7 +769,7 @@ var labReactions={
 var labTypeNames={ppt:'⬇️ অধঃক্ষেপ',gas:'🫧 গ্যাস নির্গমন',colour:'🎨 রঙ পরিবর্তন',neutral:'⚖️ প্রশমন',disp:'🔁 প্রতিস্থাপন',none:'— দৃশ্যমান বিক্রিয়া নেই'};
 
 /* তালিকায় সরাসরি না থাকা জোড়ার জন্য নিয়ম-ভিত্তিক অনুমান।
-   লক্ষ্য: ৩০টি বিকারকের সব 435টি জোড়াতেই লঘু দ্রবণ, কক্ষ-তাপমাত্রার
+   লক্ষ্য: 30টি বিকারকের সব 435টি জোড়াতেই লঘু দ্রবণ, কক্ষ-তাপমাত্রার
    প্রত্যাশিত পর্যবেক্ষণ দেওয়া। বিশেষ বিক্রিয়াগুলো নিচের ব্যতিক্রম-তালিকায়,
    বাকিগুলোতে দ্রবণীয় আয়নগুলো পাশাপাশি থেকে যায় (দৃশ্যমান বিক্রিয়া নেই)। */
 var labMixExceptions={
@@ -968,8 +968,8 @@ function labRenderMixing(box){
   var html='<div class="lab-card"><h3>বিকারক মেশানো ('+labBn(labReagents.length)+'টি বিকারক, '+labBn(labReagents.length*(labReagents.length-1)/2)+'টি জোড়া)</h3>'+
     '<p>দুটি বিকারক বেছে "মেশান" চাপুন। সব জোড়ার জন্যই লঘু দ্রবণে কক্ষ-তাপমাত্রার প্রত্যাশিত পর্যবেক্ষণ, সমীকরণ (প্রযোজ্য হলে) এবং অধঃক্ষেপ/গ্যাস/রঙ বদল দেখানো হবে।</p>'+
     '<div class="lab-grid2">'+
-    '<label class="lab-label">বিকারক ১<br><select class="lab-select" id="labMixA" onchange="labMixChange()">'+labMixOptions(m.a)+'</select></label>'+
-    '<label class="lab-label">বিকারক ২<br><select class="lab-select" id="labMixB" onchange="labMixChange()">'+labMixOptions(m.b)+'</select></label>'+
+    '<label class="lab-label">বিকারক 1<br><select class="lab-select" id="labMixA" onchange="labMixChange()">'+labMixOptions(m.a)+'</select></label>'+
+    '<label class="lab-label">বিকারক 2<br><select class="lab-select" id="labMixB" onchange="labMixChange()">'+labMixOptions(m.b)+'</select></label>'+
     '</div>'+
     '<div class="lab-tubes">'+
       '<div class="lab-tube-col">'+labTubeSVG('A',va[0],va[1])+'<div class="lab-cap">'+labFmt(ra.formula)+'</div></div>'+
@@ -1037,7 +1037,7 @@ function labMixPreset(a,b){
   labMixNow();
 }
 
-/* ================= ৩. অজ্ঞাত লবণ শনাক্তকরণ ================= */
+/* ================= 3. অজ্ঞাত লবণ শনাক্তকরণ ================= */
 
 var labUnknownTests=[
   {id:'hcl',name:'লঘু HCl যোগ'},
@@ -1206,7 +1206,7 @@ function labUnkGuess(saltId){
     u.score=Math.max(0,u.score-1);
     var guessed=null;
     labUnknownSalts.forEach(function(s){if(s.id===saltId)guessed=s;});
-    u.feedback='❌ '+(guessed?guessed.formula:'')+' নয়। ১ পয়েন্ট কাটা গেছে। পর্যবেক্ষণগুলো আবার মিলিয়ে আরেকটি পরীক্ষা করে দেখুন। (ভুল অনুমানে চূড়ান্ত পয়েন্টও কমবে।)';
+    u.feedback='❌ '+(guessed?guessed.formula:'')+' নয়। 1 পয়েন্ট কাটা গেছে। পর্যবেক্ষণগুলো আবার মিলিয়ে আরেকটি পরীক্ষা করে দেখুন। (ভুল অনুমানে চূড়ান্ত পয়েন্টও কমবে।)';
     u.feedbackClass='lab-err';
   }
   labRenderSection();
@@ -1229,7 +1229,7 @@ function labUnkResetScore(){
   labRenderSection();
 }
 
-/* ================= ৪. দ্রবণ প্রস্তুতি / লঘুকরণ ক্যালকুলেটর ================= */
+/* ================= 4. দ্রবণ প্রস্তুতি / লঘুকরণ ক্যালকুলেটর ================= */
 
 var labSubstances=[
   ['সোডিয়াম ক্লোরাইড (NaCl)',58.44],
@@ -1260,7 +1260,7 @@ function labRenderCalc(box){
   '</div>'+
   '<div class="lab-row"><button class="lab-btn" onclick="labCalcDilution()">হিসাব করুন</button></div>'+
   '<div id="labCalcDilOut"></div>'+
-  '<p class="lab-small">উদাহরণ: ১.০ M দ্রবণ থেকে ২৫০ mL ০.১ M দ্রবণ বানাতে V<sub>1</sub> খালি রেখে M<sub>1</sub>=১.০, M<sub>2</sub>=০.১, V<sub>2</sub>=২৫০ দিন।</p>'+
+  '<p class="lab-small">উদাহরণ: 1.0 M দ্রবণ থেকে 250 mL 0.1 M দ্রবণ বানাতে V<sub>1</sub> খালি রেখে M<sub>1</sub>=1.0, M<sub>2</sub>=0.1, V<sub>2</sub>=250 দিন।</p>'+
   '</div>'+
   '<div class="lab-card"><h3>⚖️ নির্দিষ্ট মোলারিটির দ্রবণের জন্য প্রয়োজনীয় ভর</h3>'+
   '<div class="lab-eq">ভর (g) = মোলারিটি (mol/L) × আয়তন (L) × মোলার ভর (g/mol)</div>'+
@@ -1283,7 +1283,7 @@ function labRenderCalc(box){
   '<button class="lab-btn" onclick="labCalcMolarMass()">মোলার ভর বের করুন</button></div>'+
   '<div id="labMMOut"></div></div>'+
   '<div class="lab-card"><h3>📊 শতকরা ঘনমাত্রা (% w/v) ও ppm</h3>'+
-  '<div class="lab-eq">% (w/v) = দ্রাবের ভর (g) / দ্রবণের আয়তন (mL) × ১০০ · ppm ≈ mg/L (লঘু জলীয় দ্রবণে)</div>'+
+  '<div class="lab-eq">% (w/v) = দ্রাবের ভর (g) / দ্রবণের আয়তন (mL) × 100 · ppm ≈ mg/L (লঘু জলীয় দ্রবণে)</div>'+
   '<div class="lab-grid2">'+
     '<label class="lab-label">দ্রাবের ভর (g)<br><input class="lab-input" id="labPctMass" type="number" step="any" min="0" placeholder="যেমন 5"></label>'+
     '<label class="lab-label">দ্রবণের আয়তন (mL)<br><input class="lab-input" id="labPctVol" type="number" step="any" min="0" placeholder="যেমন 250"></label>'+
@@ -1436,7 +1436,7 @@ function labCalcPercent(){
     'হিসাব: '+labNum(mass,3)+' g / '+labNum(vol,1)+' mL × 100 = '+labNum(pct,3)+'%</div>';
 }
 
-/* ================= ৫. ল্যাব নোটবুক ================= */
+/* ================= 5. ল্যাব নোটবুক ================= */
 
 function labNoteLoad(){
   var notes=labStoreGet('nucs_labnotebook',[]);
@@ -1481,7 +1481,7 @@ function labNoteRenderList(){
   list.innerHTML='<p class="lab-small">মোট '+labBn(notes.length)+'টি নোট'+(q?' — '+labBn(shown.length)+'টি দেখানো হচ্ছে':'')+'</p>'+
     shown.map(function(n){
       var d=new Date(n.date);
-      var dateStr=isNaN(d.getTime())?String(n.date||''):d.toLocaleString('bn-BD');
+      var dateStr=isNaN(d.getTime())?String(n.date||''):d.toLocaleString('bn-BD-u-nu-latn');
       return '<div class="lab-note"><h4>'+labE(n.title||'(শিরোনামহীন)')+'</h4>'+
         '<div class="lab-note-date">🗓️ '+labE(dateStr)+'</div>'+
         '<div class="lab-note-text">'+labE(n.text||'')+'</div>'+
@@ -1578,7 +1578,7 @@ function labNoteClearAll(){
   labNoteRenderList();
 }
 
-/* ================= ৬. সিমুলেশন ল্যাব ক্যাটালগ (গাইডেড প্র্যাকটিক্যাল) ================= */
+/* ================= 6. সিমুলেশন ল্যাব ক্যাটালগ (গাইডেড প্র্যাকটিক্যাল) ================= */
 
 var labPracticals=[
 {id:'safety',title:'ল্যাব নিরাপত্তা ও মৌলিক কৌশল',cat:'ভূমিকা',
@@ -1590,7 +1590,7 @@ var labPracticals=[
   'অম্ল লঘু করার সময় সবসময় পানিতে অম্ল ঢালুন (অম্লে পানি নয়), ধীরে ধীরে নাড়তে নাড়তে।',
   'পিপেটে মুখ দিয়ে টানবেন না — পিপেট ফিলার ব্যবহার করুন। বুরেট ধুয়ে (rinse) তারপর দ্রবণ ভরুন, ফানেল সরিয়ে পাঠ নিন।',
   'পাঠ নেওয়ার সময় চোখ মেনিসকাসের সমতলে রাখুন; বর্ণহীন দ্রবণে মেনিসকাসের নিচের অংশ পড়ুন।',
-  'কোনো কিছু ছিটকে পড়লে বা ভাঙলে সঙ্গে সঙ্গে শিক্ষককে জানান; চোখে রাসায়নিক গেলে আই-ওয়াশ স্টেশনে অন্তত ১৫ মিনিট পানি দিন।',
+  'কোনো কিছু ছিটকে পড়লে বা ভাঙলে সঙ্গে সঙ্গে শিক্ষককে জানান; চোখে রাসায়নিক গেলে আই-ওয়াশ স্টেশনে অন্তত 15 মিনিট পানি দিন।',
   'কাজ শেষে বর্জ্য নির্দিষ্ট পাত্রে ফেলুন, যন্ত্রপাতি ধুয়ে রাখুন, হাত ধুয়ে ল্যাব ছাড়ুন।'],
  obs:['সঠিক কৌশলে পিপেট থেকে ঠিক 25.00 mL দ্রবণ মাপা যায়।','বুরেটের পাঠ দুই দশমিক ঘর পর্যন্ত (যেমন 24.35 mL) নেওয়া হয়।'],
  result:'নিরাপত্তা নিয়ম, বিপদ চিহ্ন ও বুরেট-পিপেটের সঠিক কৌশল আয়ত্ত হলো; লঘুকরণ গুণকের হিসাব মিলল।',
@@ -1702,9 +1702,9 @@ var labPracticals=[
  aim:'লোহার সঙ্গে লঘু H2SO4-এর বিক্রিয়ায় ফেরাস সালফেট FeSO4·7H2O তৈরি করা এবং তা থেকে অ্যামোনিয়াম সালফেটসহ দ্বৈত লবণ (NH4)2SO4·FeSO4·6H2O (মোরের লবণ) এর হালকা সবুজ স্ফটিক তৈরি করা।',
  app:['বিকার','ফানেল ও ফিল্টার কাগজ','বার্নার','ওজন যন্ত্র'],
  reag:['লোহার গুঁড়া/তারকাঁটা (পরিষ্কার)','লঘু H2SO4','FeSO4·7H2O স্ফটিক (দ্বিতীয় অংশের জন্য)','(NH4)2SO4','পাতিত পানি'],
- steps:['অংশ ১ — ফেরাস সালফেট: বিকারে লঘু H2SO4 নিয়ে ধীরে ধীরে লোহার গুঁড়া যোগ করুন ও হালকা গরম করুন। বুদবুদসহ H2 গ্যাস বের হবে (Fe + H2SO4 -> FeSO4 + H2↑); অতিরিক্ত লোহা থাকা অবস্থায় গরম বন্ধ করুন।',
+ steps:['অংশ 1 — ফেরাস সালফেট: বিকারে লঘু H2SO4 নিয়ে ধীরে ধীরে লোহার গুঁড়া যোগ করুন ও হালকা গরম করুন। বুদবুদসহ H2 গ্যাস বের হবে (Fe + H2SO4 -> FeSO4 + H2↑); অতিরিক্ত লোহা থাকা অবস্থায় গরম বন্ধ করুন।',
   'গরম অবস্থায় পরিস্রাবণ করে অতিরিক্ত লোহা আলাদা করুন; হালকা সবুজ পরিস্রুত ঠান্ডা হতে দিন — FeSO4·7H2O-এর হালকা সবুজ স্ফটিক জমবে। স্ফটিক আলাদা করে ফিল্টার কাগজে চেপে শুকান (বেশি গরম/বাতাসে রাখলে বাদামি হয়ে যাবে)।',
-  'অংশ ২ — মোরের লবণ: সমমোলার পরিমাণ FeSO4·7H2O ও (NH4)2SO4 আলাদাভাবে অল্প গরম পানিতে দ্রবীভূত করুন।',
+  'অংশ 2 — মোরের লবণ: সমমোলার পরিমাণ FeSO4·7H2O ও (NH4)2SO4 আলাদাভাবে অল্প গরম পানিতে দ্রবীভূত করুন।',
   'FeSO4 দ্রবণে কয়েক ফোঁটা লঘু H2SO4 যোগ করুন — Fe2+ যেন Fe3+-এ জারিত না হয়।',
   'দুটি গরম দ্রবণ মিশিয়ে প্রয়োজনে গরম অবস্থায় পরিস্রাবণ করুন।',
   'দ্রবণ ধীরে ঠান্ডা হতে দিন (নাড়াবেন না) — হালকা সবুজ স্ফটিক জমবে।',
@@ -1777,7 +1777,7 @@ labPracticals.push(
   'প্রতিটি নমুনা কোন পদ্ধতির, যুক্তিসহ ছকে লিখুন।'],
  obs:['NaCl: ঘনক আকৃতি।','CuSO4·5H2O: তির্যক (মনোক্লিনিক) স্ফটিক।','K2Cr2O7: ট্রাইক্লিনিক কমলা স্ফটিক।'],
  result:'সাতটি স্ফটিক পদ্ধতি অক্ষের দৈর্ঘ্য ও কোণ দিয়ে আলাদা করা গেল; নমুনাগুলো শ্রেণিবদ্ধ হলো।',
- calc:{q:'স্ফটিক পদ্ধতি মোট কয়টি?',a:7,unit:'টি',tol:0,explain:'ঘনকীয়, চতুর্ভুজীয়, অর্থোরম্বিক, মনোক্লিনিক, ট্রাইক্লিনিক, ষড়ভুজীয় ও রম্বোহেড্রাল — মোট ৭টি।'},
+ calc:{q:'স্ফটিক পদ্ধতি মোট কয়টি?',a:7,unit:'টি',tol:0,explain:'ঘনকীয়, চতুর্ভুজীয়, অর্থোরম্বিক, মনোক্লিনিক, ট্রাইক্লিনিক, ষড়ভুজীয় ও রম্বোহেড্রাল — মোট 7টি।'},
  prec:['K2Cr2O7 স্ফটিক বিষাক্ত — হাতে ধরার পর হাত ধুয়ে নিন।','স্ফটিক ভাঙবেন না; আতশ কাচ দিয়ে দেখুন।'],
  viva:[['একক কোষ (unit cell) কী?','স্ফটিক জালিকার ক্ষুদ্রতম পুনরাবৃত্ত একক, যা সবদিকে পুনরাবৃত্ত হলে পুরো স্ফটিক গঠিত হয়।'],
   ['NaCl কোন পদ্ধতির স্ফটিক?','ঘনকীয় (cubic), সমন্বয় সংখ্যা 6:6।'],

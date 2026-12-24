@@ -4,7 +4,7 @@
 'use strict';
 var LS=function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 var LSS=function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
-var bn=function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});};
+var bn=function(n){return String(n).replace(/[\u09E6-\u09EF]/g,function(d){return String(d.charCodeAt(0)-0x09E6);});};
 var today=function(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 var featEsc=function(t){return (typeof esc==='function')?esc(t):String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 /* Formula typography: H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, Kp=Kc(RT)^Δn and
@@ -258,9 +258,9 @@ window.showPlanner=function(){
     '<div id="doneOut">'+doneChaptersHtml()+'</div></div>'+
 
     '<div class="panel feat-span2"><h3>🏆 বন্ধুদের চ্যালেঞ্জ</h3>'+
-    '<p>১০টি প্রশ্নের একটি চ্যালেঞ্জ টেস্ট দিন, তারপর লিংকটা বন্ধুকে পাঠান। বন্ধু একই প্রশ্নের উত্তর দিয়ে আপনার স্কোরের সঙ্গে তুলনা করতে পারবে। '+
+    '<p>10টি প্রশ্নের একটি চ্যালেঞ্জ টেস্ট দিন, তারপর লিংকটা বন্ধুকে পাঠান। বন্ধু একই প্রশ্নের উত্তর দিয়ে আপনার স্কোরের সঙ্গে তুলনা করতে পারবে। '+
     'দুজনেই একই প্রশ্ন পাবেন, তাই তুলনাটা ন্যায্য হবে।</p>'+
-    '<div class="feat-chips"><span class="feat-chip">১০টি প্রশ্ন</span><span class="feat-chip">একই প্রশ্ন দুজনের জন্য</span>'+
+    '<div class="feat-chips"><span class="feat-chip">10টি প্রশ্ন</span><span class="feat-chip">একই প্রশ্ন দুজনের জন্য</span>'+
     '<span class="feat-chip">লিংকেই স্কোর</span></div>'+
     '<div class="feat-actions"><button type="button" class="feat-btn" onclick="featChallengeStart()">নতুন চ্যালেঞ্জ শুরু করুন</button></div>'+
     '<div id="challengeOut"></div></div>'+
@@ -311,7 +311,7 @@ window.featRoutine=function(silent){
     bn(chapters.length?Math.round(doneCount/chapters.length*100):0)+'%)</p>';
   for(var d=0;d<studyDays&&d*perDay<chapters.length;d++){
     var date=new Date(now);date.setDate(date.getDate()+d);
-    var label=date.toLocaleDateString('bn-BD',{day:'numeric',month:'long',weekday:'long'});
+    var label=date.toLocaleDateString('bn-BD-u-nu-latn',{day:'numeric',month:'long',weekday:'long'});
     html+='<h4>দিন '+bn(d+1)+' — '+esc(bn(label))+'</h4>';
     chapters.slice(d*perDay,(d+1)*perDay).forEach(function(ch){
       var key=ch.i+'-'+ch.j;
@@ -749,7 +749,7 @@ function speakNext(gen){
     return;
   }
   var u=new SpeechSynthesisUtterance(audioState.chunks[audioState.idx].trim());
-  var v=bnVoice();if(v)u.voice=v;u.lang=v?v.lang:'bn-BD';
+  var v=bnVoice();if(v)u.voice=v;u.lang=v?v.lang:'bn-BD-u-nu-latn';
   var rate=document.getElementById('audioRate');
   u.rate=rate?parseFloat(rate.value):1;
   u.onend=function(){if(gen!==audioState.gen)return;audioState.idx++;speakNext(gen);};

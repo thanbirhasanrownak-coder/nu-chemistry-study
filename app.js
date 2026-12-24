@@ -8,15 +8,15 @@ const COURSE_IDS=[1,3,4,5,6,7,8,9,10,11,12,13];
 /* Home renders instantly from this manifest; keep in sync with data/*.json.
    chapters = chapter count, detailed = chapters with full notes. */
 const COURSE_META=[
-  {id:1,icon:'⚛️',accent:'#2563eb',title:'ভৌত রসায়ন-১ (Physical Chemistry-I)',code:'212801',chapters:7,detailed:7},
+  {id:1,icon:'⚛️',accent:'#2563eb',title:'ভৌত রসায়ন-1 (Physical Chemistry-I)',code:'212801',chapters:7,detailed:7},
   {id:3,icon:'🧬',accent:'#059669',title:'জৈব রসায়নের মৌলিক বিষয় (Fundamentals of Organic Chemistry)',code:'212803',chapters:6,detailed:6},
   {id:4,icon:'🔷',accent:'#0891b2',title:'অজৈব রসায়নের মৌলিক বিষয় (Fundamentals of Inorganic Chemistry)',code:'212805',chapters:6,detailed:6},
-  {id:5,icon:'🧪',accent:'#7c3aed',title:'রসায়ন ব্যবহারিক-১ (Part-A): গুণগত অজৈব বিশ্লেষণ',code:'212806',chapters:6,detailed:6},
-  {id:6,icon:'💎',accent:'#db2777',title:'রসায়ন ব্যবহারিক-২ (Part-B): অজৈব পরিশোধন ও প্রস্তুতি, প্রাথমিক স্ফটিক রসায়ন',code:'212806',chapters:5,detailed:5},
+  {id:5,icon:'🧪',accent:'#7c3aed',title:'রসায়ন ব্যবহারিক-1 (Part-A): গুণগত অজৈব বিশ্লেষণ',code:'212806',chapters:6,detailed:6},
+  {id:6,icon:'💎',accent:'#db2777',title:'রসায়ন ব্যবহারিক-2 (Part-B): অজৈব পরিশোধন ও প্রস্তুতি, প্রাথমিক স্ফটিক রসায়ন',code:'212806',chapters:5,detailed:5},
   {id:7,icon:'∑',accent:'#d97706',title:'গণিতের ভিত্তি (Foundations of Mathematics)',code:'213709',chapters:11,detailed:11},
-  {id:8,icon:'∫',accent:'#ea580c',title:'ক্যালকুলাস-১ (Calculus-I)',code:'213711',chapters:7,detailed:7},
-  {id:9,icon:'🌊',accent:'#0284c7',title:'পদার্থবিজ্ঞান-১: বলবিদ্যা, পদার্থের ধর্ম, তরঙ্গ ও আলোকবিদ্যা',code:'212707',chapters:10,detailed:10},
-  {id:10,icon:'🔥',accent:'#dc2626',title:'পদার্থবিজ্ঞান-২: তাপ, তাপগতিবিদ্যা ও বিকিরণ',code:'212709',chapters:8,detailed:8},
+  {id:8,icon:'∫',accent:'#ea580c',title:'ক্যালকুলাস-1 (Calculus-I)',code:'213711',chapters:7,detailed:7},
+  {id:9,icon:'🌊',accent:'#0284c7',title:'পদার্থবিজ্ঞান-1: বলবিদ্যা, পদার্থের ধর্ম, তরঙ্গ ও আলোকবিদ্যা',code:'212707',chapters:10,detailed:10},
+  {id:10,icon:'🔥',accent:'#dc2626',title:'পদার্থবিজ্ঞান-2: তাপ, তাপগতিবিদ্যা ও বিকিরণ',code:'212709',chapters:8,detailed:8},
   {id:11,icon:'🏛️',accent:'#65a30d',title:'বাংলাদেশের ইতিহাস: ভাষা, সংস্কৃতি ও পরিচয়',code:'219901',chapters:8,detailed:8},
   {id:12,icon:'💻',accent:'#4f46e5',title:'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)',code:'219903',chapters:9,detailed:9},
   {id:13,icon:'🖥️',accent:'#9333ea',title:'ল্যাব: তথ্য ও যোগাযোগ প্রযুক্তি (ICT Lab)',code:'219904',chapters:8,detailed:8}
@@ -25,11 +25,11 @@ let DATA=[],allCards=[],cardIdx=0,cardFlipped=false;
 let deck=[],deckCourse='all',currentView='courses',navToken=0,allLoaded=false;
 const app=document.getElementById('app');
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const bn=n=>String(n).replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6));
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 /* Shared helpers for the lazy modules (premium/lab/sims/tests/study):
-   bnNum converts ASCII digits to Bengali digits anywhere in a string. */
+   bnNum keeps digits in English (0-9), converting any Bengali digits. */
 window.bnNum=bn;window.bn=bn;window.esc=esc;
 /* Escape a plain chemical formula and mark sub/superscripts:
    chemFmt('H2SO4') -> H<sub class="chem-sub">2</sub>SO<sub...>4</sub>,
@@ -39,7 +39,7 @@ window.chemFmt=s=>esc(s)
   .replace(/([A-Za-z\]])([0-9]+)/g,'$1<sub class="chem-sub">$2</sub>');
 
 /* ---------- Markdown-ish notes renderer ----------
-   Notes use ##/### headings, - bullets, ১./1. numbered lists, **bold**,
+   Notes use ##/### headings, - bullets, 1./1. numbered lists, **bold**,
    *italic*, `code`, | tables | and standalone formula lines. */
 function md(t){
   const lines=String(t||'').split('\n');let html='',listType=null,inTable=false,tableHeadDone=false;
@@ -70,7 +70,7 @@ function md(t){
       const indent=/^\s{2,}/.test(raw)?' style="margin-left:1.4em"':'';
       html+='<li'+indent+'>'+inline(line.replace(/^[-•*]\s/,''))+'</li>';continue;
     }
-    const ol=line.match(/^[০-৯\d]+[.)]\s+(.*)$/);
+    const ol=line.match(/^[0-9\d]+[.)]\s+(.*)$/);
     if(ol&&!/^\*\*/.test(line)){
       if(listType!=='ol'){closeList();html+='<ol>';listType='ol';}
       html+='<li>'+inline(ol[1])+'</li>';continue;
@@ -100,9 +100,9 @@ function generatedCards(ch){
     if(line.startsWith('## ')){section=line.slice(3).trim();continue;}
     const isDef=section==='মূল ধারণা ও সংজ্ঞা',isFormula=section==='সূত্র ও প্রতিপাদন';
     if(!isDef&&!isFormula)continue;
-    const m=line.match(/^(?:[-•*]\s+|[০-৯\d]+[.)]\s+)?\*\*(.+?)\*\*\s*[:：]?\s*(.+)$/);
+    const m=line.match(/^(?:[-•*]\s+|[0-9\d]+[.)]\s+)?\*\*(.+?)\*\*\s*[:：]?\s*(.+)$/);
     if(!m)continue;
-    const term=clean(m[1].replace(/^[০-৯\d]+[.)]\s*/,'')).replace(/[:：]+$/,'').trim();
+    const term=clean(m[1].replace(/^[0-9\d]+[.)]\s*/,'')).replace(/[:：]+$/,'').trim();
     let back=clean(m[2]);
     if(term.length<2||term.length>70||back.length<25)continue;
     if(/^(সমস্যা|উদাহরণ|ধাপ|নোট|সতর্কতা|মনে রাখ|কেন |পরিধি$|গুরুত্ব|একক ও মাত্রা$)/.test(term))continue;
@@ -124,7 +124,7 @@ function generatedCards(ch){
 const courseCache={},scriptCache={};
 function fetchCourse(i){
   if(!courseCache[i]){
-    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=29')
+    courseCache[i]=fetch('data/course-'+COURSE_IDS[i]+'.json?v=30')
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .catch(e=>{delete courseCache[i];throw e;}); /* allow retry */
   }
@@ -169,7 +169,7 @@ function loadScript(src){
   }
   return scriptCache[src];
 }
-const ensureFeatures=()=>Promise.all([loadScript('features.js?v=29'),loadScript('premium.js?v=29')]).then(()=>{navWrapModules();}).catch(()=>null);
+const ensureFeatures=()=>Promise.all([loadScript('features.js?v=30'),loadScript('premium.js?v=30')]).then(()=>{navWrapModules();}).catch(()=>null);
 function loadingView(msg){app.innerHTML='<div class="skel-wrap" role="status" aria-label="'+esc(msg||'লোড হচ্ছে')+'"><p class="loading skel-msg">'+esc(msg||'লোড হচ্ছে…')+'</p><div class="skel skel-title"></div><div class="skel skel-line"></div><div class="skel skel-line short"></div><div class="skel-grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div></div>';}
 function errorView(retryFn){
   app.innerHTML='<div class="empty"><p>লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p>'+
@@ -391,7 +391,7 @@ async function showChapter(i,j){
 }
 
 /* ---------- Global search across all notes ---------- */
-const norm=s=>String(s||'').toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+const norm=s=>String(s||'').toLowerCase().replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6));
 async function doSearch(){
   const qRaw=document.getElementById('searchInput').value.trim();
   if(!qRaw){showCourses();return;}
@@ -542,13 +542,13 @@ function scrollToContent(){
   window.scrollTo(0,Math.max(0,y));
 }
 const MODULE_VIEWS={
-  lab:{src:'lab.js?v=29',fn:'showLab',data:false},
-  sims:{src:'sims.js?v=29',fn:'showSims',data:false},
-  periodic:{src:'periodic.js?v=29',fn:'showPeriodic',data:false},
-  tests:{src:'tests.js?v=29',fn:'showTests',data:true},
-  study:{src:'study.js?v=29',fn:'showStudy',data:true},
-  planner:{src:'features.js?v=29',fn:'showPlanner',data:true},
-  tools:{src:'tools.js?v=29',fn:'showTools',data:false}
+  lab:{src:'lab.js?v=30',fn:'showLab',data:false},
+  sims:{src:'sims.js?v=30',fn:'showSims',data:false},
+  periodic:{src:'periodic.js?v=30',fn:'showPeriodic',data:false},
+  tests:{src:'tests.js?v=30',fn:'showTests',data:true},
+  study:{src:'study.js?v=30',fn:'showStudy',data:true},
+  planner:{src:'features.js?v=30',fn:'showPlanner',data:true},
+  tools:{src:'tools.js?v=30',fn:'showTools',data:false}
 };
 async function openView(v){
   if(v==='courses'){showCourses();return;}

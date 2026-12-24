@@ -4,39 +4,39 @@
 (function(){
 'use strict';
 var esc=window.esc||function(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-var bn=window.bnNum||window.bn||function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});};
+var bn=window.bnNum||window.bn||function(n){return String(n).replace(/[\u09E6-\u09EF]/g,function(d){return String(d.charCodeAt(0)-0x09E6);});};
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 
 /* ---------- Daily chemistry fact ---------- */
 var FACTS=[
-'পানির অণুতে H–O–H কোণ ১০৪.৫° — এই বাঁকানো আকৃতির কারণেই পানি এত ভালো দ্রাবক।',
-'pH স্কেল লগারিদমিক: pH ৩ মানে pH ৪-এর চেয়ে ১০ গুণ বেশি অম্লীয়।',
+'পানির অণুতে H–O–H কোণ 104.5° — এই বাঁকানো আকৃতির কারণেই পানি এত ভালো দ্রাবক।',
+'pH স্কেল লগারিদমিক: pH 3 মানে pH 4-এর চেয়ে 10 গুণ বেশি অম্লীয়।',
 'হীরা ও গ্রাফাইট দুটোই কার্বন, কিন্তু বন্ধনের ধরন আলাদা বলে ধর্ম সম্পূর্ণ ভিন্ন।',
-'এক মোল গ্যাস STP-তে ২২.৪ লিটার জায়গা নেয় — অ্যাভোগাড্রোর ধ্রুবক ৬.০২২×১০²³।',
-'লেবুর রসের pH প্রায় ২, আর বিশুদ্ধ পানির pH ৭।',
+'এক মোল গ্যাস STP-তে 22.4 লিটার জায়গা নেয় — অ্যাভোগাড্রোর ধ্রুবক 6.022×10²³।',
+'লেবুর রসের pH প্রায় 2, আর বিশুদ্ধ পানির pH 7।',
 'সোডিয়াম পানিতে ফেললে আগুন ধরে, কিন্তু খাবার লবণে (NaCl) সেটি নিরাপদ — বন্ধনই সব বদলে দেয়।',
-'তাপমাত্রা ১০°C বাড়লে অনেক বিক্রিয়ার হার প্রায় দ্বিগুণ হয়ে যায়।',
-'রক্তের pH প্রায় ৭.৪ — বাফার ব্যবস্থা এটিকে স্থির রাখে।',
+'তাপমাত্রা 10°C বাড়লে অনেক বিক্রিয়ার হার প্রায় দ্বিগুণ হয়ে যায়।',
+'রক্তের pH প্রায় 7.4 — বাফার ব্যবস্থা এটিকে স্থির রাখে।',
 'অক্সিজেনের পর ভূত্বকে সবচেয়ে বেশি মৌল সিলিকন।',
 'বরফ পানিতে ভাসে কারণ কঠিন অবস্থায় পানির ঘনত্ব তরলের চেয়ে কম — প্রায় সব পদার্থের উল্টো।',
 'হাইড্রোজেন মহাবিশ্বের সবচেয়ে হালকা ও সবচেয়ে বেশি পরিমাণে থাকা মৌল।',
 'ক্যাটালিস্ট বিক্রিয়ার হার বাড়ায়, কিন্তু নিজে শেষ পর্যন্ত অপরিবর্তিত থাকে।',
-'ইলেকট্রন আবিষ্কার করেন জে. জে. থমসন (১৮৯৭), প্রোটনের ধারণা দেন রাদারফোর্ড।',
-'NaCl স্ফটিকে প্রতিটি Na⁺-কে ঘিরে থাকে ৬টি Cl⁻ — সমন্বয় সংখ্যা ৬।',
-'শক্তিশালী অম্ল ও শক্তিশালী ক্ষারের প্রশমন তাপ প্রায় −৫৭.১ kJ/mol।',
+'ইলেকট্রন আবিষ্কার করেন জে. জে. থমসন (1897), প্রোটনের ধারণা দেন রাদারফোর্ড।',
+'NaCl স্ফটিকে প্রতিটি Na⁺-কে ঘিরে থাকে 6টি Cl⁻ — সমন্বয় সংখ্যা 6।',
+'শক্তিশালী অম্ল ও শক্তিশালী ক্ষারের প্রশমন তাপ প্রায় −57.1 kJ/mol।',
 'আলোর বেগে চললে ভর অসীম হতো — তাই ফোটনের স্থির ভর শূন্য।',
 'ক্যালকুলাসে অন্তরজ মানে তাৎক্ষণিক পরিবর্তনের হার — বিক্রিয়ার হার বুঝতে এটাই মূল।',
-'মিথেনের চতুস্তলকীয় কোণ ১০৯.৫°, অ্যামোনিয়ার পিরামিডীয় কোণ ১০৭°।',
+'মিথেনের চতুস্তলকীয় কোণ 109.5°, অ্যামোনিয়ার পিরামিডীয় কোণ 107°।',
 'তামার তারে বিদ্যুৎ চলে মুক্ত ইলেকট্রনের স্রোতের কারণে।',
 'আয়োডিন গরম করলে তরল না হয়ে সরাসরি বেগুনি বাষ্প হয় — ঊর্ধ্বপাতন।',
 'DNA-র দ্বি-হেলিক্স ধরে রাখে হাইড্রোজেন বন্ধন।',
 'সাবান পানির পৃষ্ঠটান কমিয়ে ময়লা তুলতে সাহায্য করে।',
 'হিলিয়াম বেলুন ওপরে ওঠে কারণ হিলিয়াম বাতাসের চেয়ে হালকা।',
 'লোহায় মরিচা ধরা একটি ধীর জারণ বিক্রিয়া — অক্সিজেন ও পানি দুটোই লাগে।',
-'কার্বন-১৪-এর অর্ধায়ু প্রায় ৫,৭৩০ বছর — পুরনো নমুনার বয়স মাপতে ব্যবহৃত হয়।',
-'এক ফোঁটা পানিতে প্রায় ১.৬৭×১০²¹টি অণু থাকে।',
-'টাংস্টেনের গলনাঙ্ক সব ধাতুর মধ্যে সর্বোচ্চ, প্রায় ৩,৪২২°C।',
+'কার্বন-14-এর অর্ধায়ু প্রায় 5,730 বছর — পুরনো নমুনার বয়স মাপতে ব্যবহৃত হয়।',
+'এক ফোঁটা পানিতে প্রায় 1.67×10²¹টি অণু থাকে।',
+'টাংস্টেনের গলনাঙ্ক সব ধাতুর মধ্যে সর্বোচ্চ, প্রায় 3,422°C।',
 'ফ্লোরিন সবচেয়ে বেশি তড়িৎ-ঋণাত্মক মৌল।',
 'চিনি পানিতে দ্রবীভূত হয় হাইড্রোজেন বন্ধনের কারণে, তেল হয় না।',
 'বজ্রপাতের তাপে বাতাসের নাইট্রোজেন অক্সাইডে পরিণত হয়ে মাটিতে সার জোগায়।'
@@ -169,7 +169,7 @@ window.premFocusToggle=function(){
         if(typeof featAward==='function')featAward(10,'focus-'+Date.now());
         focus.mode='break';focus.total=focus.left=5*60;
         var note=document.getElementById('premFocusNote');
-        if(note)note.textContent='🎉 এক সেশন শেষ! ৫ মিনিটের বিরতি নিন, তারপর আবার শুরু করুন।';
+        if(note)note.textContent='🎉 এক সেশন শেষ! 5 মিনিটের বিরতি নিন, তারপর আবার শুরু করুন।';
       }else{
         focus.mode='focus';focus.total=focus.left=25*60;
         var note2=document.getElementById('premFocusNote');
@@ -203,13 +203,13 @@ window.premBadges=function(){
     return lsGet('nucs_readprog',{})[k]>=80;}).length;
   return [
     {icon:'🌱',name:'শুরু করেছেন',desc:'প্রথম পয়েন্ট অর্জন',got:pts>0||bm>0||read>0},
-    {icon:'🔥',name:'৩ দিনের স্ট্রিক',desc:'টানা ৩ দিন পড়া',got:streak>=3},
-    {icon:'⭐',name:'১০০ পয়েন্ট',desc:'মোট ১০০ পয়েন্ট',got:pts>=100},
-    {icon:'🏆',name:'৫০০ পয়েন্ট',desc:'মোট ৫০০ পয়েন্ট',got:pts>=500},
-    {icon:'📝',name:'পরীক্ষার্থী',desc:'৫টি মডেল টেস্ট',got:tests>=5},
-    {icon:'🔖',name:'সংগ্রাহক',desc:'১০টি বুকমার্ক',got:bm>=10},
-    {icon:'🎯',name:'মনোযোগী',desc:'৫টি ফোকাস সেশন',got:fs.sessions>=5},
-    {icon:'📚',name:'পাঠক',desc:'১০টি অধ্যায় ৮০%+ পড়া',got:read>=10}
+    {icon:'🔥',name:'3 দিনের স্ট্রিক',desc:'টানা 3 দিন পড়া',got:streak>=3},
+    {icon:'⭐',name:'100 পয়েন্ট',desc:'মোট 100 পয়েন্ট',got:pts>=100},
+    {icon:'🏆',name:'500 পয়েন্ট',desc:'মোট 500 পয়েন্ট',got:pts>=500},
+    {icon:'📝',name:'পরীক্ষার্থী',desc:'5টি মডেল টেস্ট',got:tests>=5},
+    {icon:'🔖',name:'সংগ্রাহক',desc:'10টি বুকমার্ক',got:bm>=10},
+    {icon:'🎯',name:'মনোযোগী',desc:'5টি ফোকাস সেশন',got:fs.sessions>=5},
+    {icon:'📚',name:'পাঠক',desc:'10টি অধ্যায় 80%+ পড়া',got:read>=10}
   ];
 };
 window.premPaintBadges=function(){
@@ -245,12 +245,12 @@ window.premHomeSection=function(){
   html+='<div class="panel prem-focus"><h3>🎯 ফোকাস টাইমার</h3>'+
     '<div class="prem-focus-wrap"><svg class="prem-ring" viewBox="0 0 120 120" aria-hidden="true">'+
     '<circle cx="60" cy="60" r="54" class="prem-ring-bg"/><circle id="premFocusRing" cx="60" cy="60" r="54" class="prem-ring-fg"/></svg>'+
-    '<div class="prem-focus-center"><div id="premFocusTime" class="prem-focus-time">২৫:০০</div>'+
+    '<div class="prem-focus-center"><div id="premFocusTime" class="prem-focus-time">25:00</div>'+
     '<div id="premFocusMode" class="prem-focus-mode">🎯 মনোযোগ</div></div></div>'+
     '<div class="prem-focus-btns" role="group" aria-label="ফোকাসের সময় বেছে নিন">'+
-    '<button type="button" class="prem-preset" data-min="25" aria-pressed="true" onclick="premFocusSet(25)">২৫ মিনিট</button>'+
-    '<button type="button" class="prem-preset" data-min="50" aria-pressed="false" onclick="premFocusSet(50)">৫০ মিনিট</button>'+
-    '<button type="button" class="prem-preset" data-min="90" aria-pressed="false" onclick="premFocusSet(90)">৯০ মিনিট</button></div>'+
+    '<button type="button" class="prem-preset" data-min="25" aria-pressed="true" onclick="premFocusSet(25)">25 মিনিট</button>'+
+    '<button type="button" class="prem-preset" data-min="50" aria-pressed="false" onclick="premFocusSet(50)">50 মিনিট</button>'+
+    '<button type="button" class="prem-preset" data-min="90" aria-pressed="false" onclick="premFocusSet(90)">90 মিনিট</button></div>'+
     '<div class="prem-focus-btns prem-focus-actions">'+
     '<button type="button" id="premFocusBtn" class="prem-focus-start" onclick="premFocusToggle()">▶ শুরু করুন</button>'+
     '<button type="button" class="prem-tool" onclick="premFocusReset()">↺ রিসেট</button></div>'+

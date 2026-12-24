@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var escF = window.esc || function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var bnF = window.bn || function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }); };
+  var bnF = window.bn || function (n) { return String(n).replace(/[\u09E6-\u09EF]/g, function (d) { return String(d.charCodeAt(0)-0x09E6); }); };
   function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   window.easyToast = toast;
@@ -38,7 +38,7 @@
     ['oxidation', 'জারণ সংখ্যা নির্ণায়ক', 'জারণ সংখ্যা বের করা', 'oxidation kmno4'],
     ['empirical', 'স্থূল সংকেত ও শতকরা সংযুক্তি', 'শতকরা থেকে সংকেত', 'empirical formula'],
     ['organicmap', 'জৈব বিক্রিয়া মানচিত্র', 'রূপান্তর এক নজরে', 'organic reaction'],
-    ['symbolquiz', 'মৌলের প্রতীক কুইজ', '৬০ সেকেন্ডের গেম', 'symbol quiz'],
+    ['symbolquiz', 'মৌলের প্রতীক কুইজ', '60 সেকেন্ডের গেম', 'symbol quiz'],
     ['ionquiz', 'আয়ন ও আধান কুইজ', 'আধান মেলানো গেম', 'ion quiz'],
     ['drill', 'দ্রুত হিসাব ড্রিল', 'ঝটপট হিসাব অনুশীলনী', 'drill practice']
   ];
@@ -53,7 +53,7 @@
     ['lab:mixing', '🧪 বিকারক মেশানো', 'হাতে-কলমে অনুশীলন', 'reagent mixing'],
     ['lab:unknown', '🔎 অজ্ঞাত লবণ শনাক্তকরণ', 'হাতে-কলমে অনুশীলন', 'unknown salt'],
     ['lab:catalogue', '📋 প্র্যাকটিক্যাল ক্যাটালগ', 'হাতে-কলমে অনুশীলন', 'practical catalogue'],
-    ['view:periodic', '⚛️ পর্যায় সারণি', '১১৮ মৌল, 3D পরমাণু', 'periodic table element'],
+    ['view:periodic', '⚛️ পর্যায় সারণি', '118 মৌল, 3D পরমাণু', 'periodic table element'],
     ['view:flashcards', '🃏 ফ্ল্যাশকার্ড', 'মুখস্থ করো', 'flashcard revision'],
     ['view:tests', '📝 মডেল টেস্ট', 'পরীক্ষা দাও', 'model test exam mcq'],
     ['view:study', '💬 প্রশ্ন ব্যাংক ও Alexa', 'পরীক্ষা দাও', 'question bank alexa viva'],
@@ -102,7 +102,7 @@
     if ((m = hash.match(/^#chapter=(\d+)\.(\d+)$/))) { var i = +m[1], j = +m[2]; return go(function () { return showChapter(i, j); }); }
     if ((m = hash.match(/^#course=(\d+)$/))) { var ci = +m[1]; return go(function () { return showCourse(ci); }); }
     if ((m = hash.match(/^#tool=([\w-]+)$/))) { var id = m[1]; return go(function () {
-      return loadScript('tools.js?v=29').then(function () { showTools(); toolOpen(id); }); }); }
+      return loadScript('tools.js?v=30').then(function () { showTools(); toolOpen(id); }); }); }
     if ((m = hash.match(/^#sim=([\w-]+)$/))) { var s = m[1]; return go(function () {
       return openView('sims').then(function () { if (typeof simSetTab === 'function') simSetTab(s); }); }); }
     if ((m = hash.match(/^#lab=([\w-]+)$/))) { var l = m[1]; return go(function () {
@@ -146,7 +146,7 @@
       document.body.appendChild(pill);
     }
     var labels = ['', 'অধ্যায় পড়া শেষ? এবার ফ্ল্যাশকার্ড', 'কার্ড শেষ? এবার ছোট কুইজ', 'আজকের পড়া শেষ! 🎉'];
-    var btns = ['', 'ধাপ ২: ফ্ল্যাশকার্ড →', 'ধাপ ৩: কুইজ →', 'শেষ করুন ✓'];
+    var btns = ['', 'ধাপ 2: ফ্ল্যাশকার্ড →', 'ধাপ 3: কুইজ →', 'শেষ করুন ✓'];
     pill.innerHTML = '<span class="easy-flow-dots" aria-hidden="true">' +
       [1, 2, 3].map(function (s) { return '<i class="' + (s < f.step ? 'done' : s === f.step ? 'on' : '') + '"></i>'; }).join('') +
       '</span><span class="easy-flow-label">' + labels[f.step] + '</span>' +
@@ -202,13 +202,13 @@
     var doneMap = lsGet('nucs_done_chapters', {});
     var doneN = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).length;
     var pct = Math.min(100, Math.round(doneN / 91 * 100));
-    var ring = '<div class="easy-ring" role="img" aria-label="৯১টি অধ্যায়ের মধ্যে ' +
+    var ring = '<div class="easy-ring" role="img" aria-label="91টি অধ্যায়ের মধ্যে ' +
       bnF(doneN) + 'টি শেষ, ' + bnF(pct) + ' শতাংশ" style="--pct:' + pct + '">' +
-      '<span><b>' + bnF(pct) + '%</b><small>' + bnF(doneN) + '/৯১ অধ্যায়</small></span></div>';
+      '<span><b>' + bnF(pct) + '%</b><small>' + bnF(doneN) + '/91 অধ্যায়</small></span></div>';
     return '<div class="panel easy-today" id="easyToday">' + ring +
       '<div class="easy-today-text"><h3>🌅 আজ কী পড়ব?</h3>' +
       '<p>' + escF(what) + '</p>' +
-      '<p class="meta">এক চাপেই শুরু: ১) অধ্যায় পড়ুন → ২) ফ্ল্যাশকার্ড → ৩) ছোট কুইজ। ভাবতে হবে না কোথা থেকে শুরু করবেন।</p></div>' +
+      '<p class="meta">এক চাপেই শুরু: 1) অধ্যায় পড়ুন → 2) ফ্ল্যাশকার্ড → 3) ছোট কুইজ। ভাবতে হবে না কোথা থেকে শুরু করবেন।</p></div>' +
       (doneToday
         ? '<button type="button" class="easy-big-btn" onclick="easyTodayStart()">আবার পড়ুন ↻</button><p class="meta easy-done-note">✅ আজকের পড়া শেষ হয়েছে</p>'
         : '<button type="button" class="easy-big-btn" onclick="easyTodayStart()">▶ আজকের পড়া শুরু করুন</button>') +
@@ -266,7 +266,7 @@
   window.easySheetClose = closeSheet;
   window.easyGuide = function (force) {
     if (!force && lsGet('nucs_guide_seen', false)) return;
-    showSheet('👋 স্বাগতম! ৩ ধাপে শুরু করুন',
+    showSheet('👋 স্বাগতম! 3 ধাপে শুরু করুন',
       '<ol class="easy-steps">' +
       '<li><b>📚 নোট পড়ুন:</b> হোমে “আজ কী পড়ব” চাপলেই আজকের অধ্যায় খুলবে। অথবা কোর্স বেছে অধ্যায়ে যান।</li>' +
       '<li><b>🧪 ছবি দেখে বোঝো:</b> সিমুলেটর আর ভার্চুয়াল ল্যাবে অ্যানিমেশন দেখে ধারণা পরিষ্কার করুন, হিসাবের জন্য স্টাডি টুলস।</li>' +
@@ -321,7 +321,7 @@
     if (q.length < 2) {
       var recent = lsGet('nucs_recent', []).slice(0, 4);
       var recQ = lsGet('nucs_recent_search', []);
-      out.innerHTML = '<p class="meta">কমপক্ষে ২টি অক্ষর লিখুন। <kbd>↑</kbd><kbd>↓</kbd> দিয়ে বেছে <kbd>Enter</kbd> চাপুন।</p>' +
+      out.innerHTML = '<p class="meta">কমপক্ষে 2টি অক্ষর লিখুন। <kbd>↑</kbd><kbd>↓</kbd> দিয়ে বেছে <kbd>Enter</kbd> চাপুন।</p>' +
         (recQ.length ? '<h4 class="easy-group">🔎 সাম্প্রতিক খোঁজ</h4><div class="easy-recent-q">' +
           recQ.map(function (q) {
             return '<button type="button" class="easy-chip-btn" onclick="easySearchAgain(this)" data-q="' +
@@ -365,7 +365,7 @@
     if (input) { input.value = btn.dataset.q; paintSearch(input.value); input.focus(); }
   };
   window.easyOpenTool = function (id) {
-    loadScript('tools.js?v=29').then(function () { showTools(); toolOpen(id); }).catch(function () {});
+    loadScript('tools.js?v=30').then(function () { showTools(); toolOpen(id); }).catch(function () {});
   };
   window.easyOpenPlace = function (key) {
     var parts = key.split(':'), kind = parts[0], name = parts[1];

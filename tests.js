@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 function tstEsc(s){return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function tstBn(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
+function tstBn(n){return String(n).replace(/[\u09E6-\u09EF]/g,function(d){return String(d.charCodeAt(0)-0x09E6);});}
 function tstShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function tstLSGet(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch(e){return def;}}
 function tstLSSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
@@ -65,8 +65,8 @@ var tstViva=[
 ['ব্যবহারিক','কনিক্যাল ফ্লাস্ক কেন পানি দিয়ে ধোয়া যায়, দ্রবণ দিয়ে নয়?','কনিক্যাল ফ্লাস্কে নেওয়া দ্রবণের মোল সংখ্যাই গুরুত্বপূর্ণ, আয়তন নয়। পানি মিশলে ঘনমাত্রা কমলেও মোট মোল একই থাকে। কিন্তু দ্রবণ দিয়ে ধুলে অতিরিক্ত মোল যোগ হয়ে ফল ভুল হতো।'],
 ['ব্যবহারিক','মেনিসকাস পাঠ নেওয়ার সময় চোখ কোন অবস্থানে রাখতে হয় এবং কেন?','চোখ মেনিসকাসের সমতলে রাখতে হয়। ওপরে বা নিচে থেকে দেখলে প্যারালাক্স ত্রুটির কারণে পাঠ বেশি বা কম দেখায়। স্বচ্ছ দ্রবণে নিচের বক্রতল ও গাঢ় রঙিন দ্রবণে (KMnO₄) ওপরের তল পড়া হয়।'],
 ['ব্যবহারিক','ঘন সালফিউরিক অম্ল লঘু করার সময় অম্লে পানি না ঢেলে পানিতে অম্ল ঢালতে হয় কেন?','লঘুকরণে প্রচুর তাপ উৎপন্ন হয়। অম্লে পানি ঢাললে ওপরের স্তর ফুটে ছিটকে আসতে পারে। পানিতে ধীরে ধীরে অম্ল ঢেলে নাড়ালে তাপ পুরো আয়তনে ছড়িয়ে যায়।'],
-['ব্যবহারিক','নির্দেশক (indicator) কীভাবে কাজ করে?','নির্দেশক নিজেই দুর্বল অম্ল বা ক্ষার, যার অম্লীয় ও ক্ষারীয় রূপের রঙ আলাদা। নির্দিষ্ট pH পরিসরে রঙ বদলায় বলে সমাপ্তি বিন্দু বোঝা যায়। যেমন ফেনলফথ্যালিন pH ৮.২–১০-এ বর্ণহীন থেকে গোলাপি হয়।'],
-['ব্যবহারিক','শক্তিশালী অম্ল ও দুর্বল ক্ষারের টাইট্রেশনে কোন নির্দেশক উপযুক্ত এবং কেন?','মিথাইল অরেঞ্জ (pH পরিসর ৩.১–৪.৪)। কারণ সমতুল্য বিন্দুতে লবণের আর্দ্রবিশ্লেষণে দ্রবণ অম্লীয় থাকে (pH < ৭), তাই অম্লীয় পরিসরে রঙ বদলানো নির্দেশক লাগে।'],
+['ব্যবহারিক','নির্দেশক (indicator) কীভাবে কাজ করে?','নির্দেশক নিজেই দুর্বল অম্ল বা ক্ষার, যার অম্লীয় ও ক্ষারীয় রূপের রঙ আলাদা। নির্দিষ্ট pH পরিসরে রঙ বদলায় বলে সমাপ্তি বিন্দু বোঝা যায়। যেমন ফেনলফথ্যালিন pH 8.2–10-এ বর্ণহীন থেকে গোলাপি হয়।'],
+['ব্যবহারিক','শক্তিশালী অম্ল ও দুর্বল ক্ষারের টাইট্রেশনে কোন নির্দেশক উপযুক্ত এবং কেন?','মিথাইল অরেঞ্জ (pH পরিসর 3.1–4.4)। কারণ সমতুল্য বিন্দুতে লবণের আর্দ্রবিশ্লেষণে দ্রবণ অম্লীয় থাকে (pH < 7), তাই অম্লীয় পরিসরে রঙ বদলানো নির্দেশক লাগে।'],
 ['ব্যবহারিক','মোলারিটি ও নরমালিটির মধ্যে পার্থক্য কী?','মোলারিটি = প্রতি লিটার দ্রবণে দ্রাবের মোল সংখ্যা। নরমালিটি = প্রতি লিটারে গ্রাম-সমতুল্য সংখ্যা। সম্পর্ক: নরমালিটি = মোলারিটি × যোজ্যতা গুণক (n-factor)।'],
 ['ব্যবহারিক','শিখা পরীক্ষায় (flame test) সোডিয়াম, পটাশিয়াম ও ক্যালসিয়াম কী রঙ দেয়?','সোডিয়াম সোনালি হলুদ, পটাশিয়াম হালকা বেগুনি (লাইল্যাক), ক্যালসিয়াম ইট-লাল রঙ দেয়। উত্তপ্ত অবস্থায় ইলেকট্রন উচ্চ শক্তিস্তর থেকে ফিরে আসার সময় নির্দিষ্ট তরঙ্গদৈর্ঘ্যের আলো নির্গত হয়।'],
 ['ব্যবহারিক','পুনঃকেলাসন (recrystallization) দিয়ে কীভাবে কঠিন পদার্থ বিশুদ্ধ করা হয়?','গরম দ্রাবকে পদার্থ দ্রবীভূত করে ছেঁকে অদ্রাব্য অপদ্রব্য সরানো হয়, তারপর ধীরে ঠান্ডা করলে বিশুদ্ধ কেলাস গঠিত হয়; দ্রাব্য অপদ্রব্য মাতৃদ্রবণে থেকে যায়।'],
@@ -80,7 +80,7 @@ var tstViva=[
 ['ব্যবহারিক','ফেরিক ক্লোরাইড পরীক্ষায় ফেনল কী রঙ দেয়?','FeCl₃ দ্রবণে ফেনল বেগুনি রঙ দেয়, যা ফেনলিক –OH গ্রুপের উপস্থিতি নির্দেশ করে।'],
 ['ব্যবহারিক','কার্বক্সিলিক অম্ল NaHCO₃ দ্রবণে বুদবুদ দেয় কেন?','অম্লটি NaHCO₃-এর সঙ্গে বিক্রিয়া করে CO₂ গ্যাস নির্গত করে: RCOOH + NaHCO₃ → RCOONa + CO₂↑ + H₂O। ফেনল দুর্বল অম্ল বলে এই বিক্রিয়া করে না — এভাবেই দুটোকে আলাদা করা যায়।'],
 ['ব্যবহারিক','অসম্পৃক্ততা পরীক্ষায় ব্রোমিন পানি কীভাবে কাজ করে?','অ্যালকিন/অ্যালকাইনের π-বন্ধনে Br₂ যুক্ত হয়ে বর্ণহীন ডাইব্রোমো যৌগ তৈরি হয়, ফলে ব্রোমিনের কমলা রঙ উধাও হয়ে যায়।'],
-['তত্ত্ব','pH কাকে বলে? pH ৩ ও pH ৫ দ্রবণের [H⁺]-এর অনুপাত কত?','pH = −log[H⁺]। pH ৩ দ্রবণে [H⁺]=10⁻³, pH ৫-এ 10⁻⁵ mol/L; অর্থাৎ প্রথমটির H⁺ ঘনমাত্রা দ্বিতীয়টির ১০০ গুণ।'],
+['তত্ত্ব','pH কাকে বলে? pH 3 ও pH 5 দ্রবণের [H⁺]-এর অনুপাত কত?','pH = −log[H⁺]। pH 3 দ্রবণে [H⁺]=10⁻³, pH 5-এ 10⁻⁵ mol/L; অর্থাৎ প্রথমটির H⁺ ঘনমাত্রা দ্বিতীয়টির 100 গুণ।'],
 ['তত্ত্ব','বাফার দ্রবণ কী? একটি উদাহরণসহ কার্যপদ্ধতি বলুন।','দুর্বল অম্ল ও তার লবণ (বা দুর্বল ক্ষার ও তার লবণ)-এর মিশ্রণ, যা সামান্য অম্ল/ক্ষার যোগেও pH প্রায় স্থির রাখে। যেমন CH₃COOH + CH₃COONa: যোগ করা H⁺-কে CH₃COO⁻ এবং OH⁻-কে CH₃COOH প্রশমিত করে।'],
 ['তত্ত্ব','লে শাতালিয়ের নীতি বিবৃত করুন।','সাম্যাবস্থায় থাকা ব্যবস্থায় ঘনমাত্রা, চাপ বা তাপমাত্রা বদলালে সাম্য এমন দিকে সরে যাতে পরিবর্তনের প্রভাব আংশিক প্রশমিত হয়। যেমন চাপ বাড়ালে কম মোল গ্যাসের দিকে সাম্য সরে।'],
 ['তত্ত্ব','Kp ও Kc-এর সম্পর্কটি লিখুন।','Kp = Kc(RT)^Δn, যেখানে Δn = উৎপাদের গ্যাসীয় মোল − বিক্রিয়কের গ্যাসীয় মোল। Δn=0 হলে Kp=Kc।'],
@@ -93,15 +93,15 @@ var tstViva=[
 ['তত্ত্ব','হুন্ডের নীতি ও পাউলির বর্জন নীতি বলুন।','হুন্ড: সমশক্তির অরবিটালে ইলেকট্রন প্রথমে এককভাবে একই স্পিনে ঢোকে। পাউলি: একটি পরমাণুর দুটি ইলেকট্রনের চারটি কোয়ান্টাম সংখ্যাই এক হতে পারে না।'],
 ['তত্ত্ব','Cr (Z=24) ও Cu (Z=29)-এর ইলেকট্রন বিন্যাস ব্যতিক্রম কেন?','Cr: [Ar] 3d⁵4s¹ এবং Cu: [Ar] 3d¹⁰4s¹। অর্ধপূর্ণ (d⁵) ও পূর্ণ (d¹⁰) উপকক্ষ অতিরিক্ত স্থিতিশীল বলে একটি 4s ইলেকট্রন 3d-তে চলে যায়।'],
 ['তত্ত্ব','আয়নীকরণ শক্তি পর্যায় বরাবর সাধারণত বাড়ে কেন? ব্যতিক্রম বলুন।','বাম থেকে ডানে কার্যকর নিউক্লীয় আধান বাড়ে ও আকার কমে, তাই ইলেকট্রন সরাতে বেশি শক্তি লাগে। ব্যতিক্রম: Be > B (পূর্ণ 2s) এবং N > O (অর্ধপূর্ণ 2p)।'],
-['তত্ত্ব','VSEPR তত্ত্ব অনুযায়ী CH₄, NH₃ ও H₂O-এর আকৃতি ও বন্ধন কোণ বলুন।','CH₄ চতুস্তলকীয় ১০৯.৫°, NH₃ পিরামিডীয় প্রায় ১০৭°, H₂O বাঁকানো প্রায় ১০৪.৫°। মুক্ত জোড় বন্ধন জোড়ের চেয়ে বেশি বিকর্ষণ করে বলে কোণ কমে।'],
-['তত্ত্ব','sp³, sp² ও sp সংকরায়ণে আকৃতি ও কোণ কেমন?','sp³ চতুস্তলকীয় ১০৯.৫° (CH₄), sp² সমতলীয় ত্রিভুজ ১২০° (C₂H₄), sp সরলরৈখিক ১৮০° (C₂H₂)।'],
+['তত্ত্ব','VSEPR তত্ত্ব অনুযায়ী CH₄, NH₃ ও H₂O-এর আকৃতি ও বন্ধন কোণ বলুন।','CH₄ চতুস্তলকীয় 109.5°, NH₃ পিরামিডীয় প্রায় 107°, H₂O বাঁকানো প্রায় 104.5°। মুক্ত জোড় বন্ধন জোড়ের চেয়ে বেশি বিকর্ষণ করে বলে কোণ কমে।'],
+['তত্ত্ব','sp³, sp² ও sp সংকরায়ণে আকৃতি ও কোণ কেমন?','sp³ চতুস্তলকীয় 109.5° (CH₄), sp² সমতলীয় ত্রিভুজ 120° (C₂H₄), sp সরলরৈখিক 180° (C₂H₂)।'],
 ['তত্ত্ব','SN1 ও SN2 বিক্রিয়ার মূল পার্থক্য বলুন।','SN1 দুই ধাপে, কার্বোক্যাটায়ন মধ্যবর্তী, হার শুধু সাবস্ট্রেটের ওপর নির্ভর করে, তৃতীয়ক হ্যালাইডে অনুকূল। SN2 এক ধাপে, হার সাবস্ট্রেট ও নিউক্লিওফাইল দুটোর ওপরই নির্ভর করে, প্রাথমিক হ্যালাইডে অনুকূল ও বিন্যাস উল্টে যায়।'],
 ['তত্ত্ব','মার্কভনিকভের সূত্র বলুন।','অপ্রতিসম অ্যালকিনে HX যুক্ত হলে H সেই কার্বনে যুক্ত হয় যেখানে আগে থেকেই বেশি H আছে; X যুক্ত হয় বেশি প্রতিস্থাপিত কার্বনে। কারণ বেশি স্থিতিশীল কার্বোক্যাটায়ন তৈরি হয়।'],
-['তত্ত্ব','অ্যারোমেটিক যৌগের হুকেলের নিয়ম কী?','সমতলীয়, চক্রীয়, সম্পূর্ণ সংযুগ্ম ব্যবস্থায় (4n+2)টি π-ইলেকট্রন থাকলে যৌগ অ্যারোমেটিক। বেনজিনে ৬টি π-ইলেকট্রন (n=1)।'],
+['তত্ত্ব','অ্যারোমেটিক যৌগের হুকেলের নিয়ম কী?','সমতলীয়, চক্রীয়, সম্পূর্ণ সংযুগ্ম ব্যবস্থায় (4n+2)টি π-ইলেকট্রন থাকলে যৌগ অ্যারোমেটিক। বেনজিনে 6টি π-ইলেকট্রন (n=1)।'],
 ['তত্ত্ব','লিগ্যান্ড কাকে বলে? চিলেটিং লিগ্যান্ডের উদাহরণ দিন।','কেন্দ্রীয় ধাতব আয়নকে মুক্ত জোড় ইলেকট্রন দান করে সমন্বয় বন্ধন গঠনকারী অণু/আয়নই লিগ্যান্ড। EDTA ও ইথিলিনডাইঅ্যামিন (en) বহুদন্তী চিলেটিং লিগ্যান্ড।'],
 ['তত্ত্ব','কঠিন পানিতে সাবান ফেনা দেয় না কেন?','কঠিন পানির Ca²⁺ ও Mg²⁺ সাবানের সঙ্গে অদ্রাব্য লবণ (স্কাম) তৈরি করে, ফলে সাবান নষ্ট হয় ও ফেনা হয় না। ডিটারজেন্টের Ca/Mg লবণ দ্রাব্য বলে ডিটারজেন্ট কাজ করে।'],
-['তত্ত্ব','কোলয়েড ও প্রকৃত দ্রবণের মধ্যে পার্থক্য কী? টিন্ডাল প্রভাব কী?','কোলয়েড কণা ১–১০০০ nm, প্রকৃত দ্রবণে <১ nm। কোলয়েড আলোর রশ্মিকে ছড়িয়ে দেয় (টিন্ডাল প্রভাব), প্রকৃত দ্রবণ দেয় না।'],
-['তত্ত্ব','সমাবয়বতা (isomerism) কাকে বলে? দুই প্রকারের উদাহরণ দিন।','একই আণবিক সংকেত কিন্তু গঠন/বিন্যাস আলাদা হলে সমাবয়বতা বলে। গাঠনিক: n-বিউটেন ও আইসোবিউটেন। জ্যামিতিক: সিস ও ট্রান্স-বিউট-২-ইন।']
+['তত্ত্ব','কোলয়েড ও প্রকৃত দ্রবণের মধ্যে পার্থক্য কী? টিন্ডাল প্রভাব কী?','কোলয়েড কণা 1–1000 nm, প্রকৃত দ্রবণে <1 nm। কোলয়েড আলোর রশ্মিকে ছড়িয়ে দেয় (টিন্ডাল প্রভাব), প্রকৃত দ্রবণ দেয় না।'],
+['তত্ত্ব','সমাবয়বতা (isomerism) কাকে বলে? দুই প্রকারের উদাহরণ দিন।','একই আণবিক সংকেত কিন্তু গঠন/বিন্যাস আলাদা হলে সমাবয়বতা বলে। গাঠনিক: n-বিউটেন ও আইসোবিউটেন। জ্যামিতিক: সিস ও ট্রান্স-বিউট-2-ইন।']
 ];
 
 /* ---------------- Question generation from notes / flashcards ---------------- */
@@ -394,7 +394,7 @@ function tstRenderExam(){
   var body='',section='';
   if(idx<ex.qs.length){
     var q=ex.qs[idx];
-    section='ক-বিভাগ · MCQ · ১ নম্বর';
+    section='ক-বিভাগ · MCQ · 1 নম্বর';
     body='<p class="tst-meta">'+tstEsc(q.course)+' · '+tstEsc(q.chapter)+'</p>'+
       '<div class="tst-q">'+tstChem(q.q)+'</div>'+
       q.options.map(function(op,k){
@@ -404,7 +404,7 @@ function tstRenderExam(){
       }).join('');
   }else{
     var w=ex.written[idx-ex.qs.length];
-    section=w.type==='short'?'খ-বিভাগ · সংক্ষিপ্ত প্রশ্ন · ৪ নম্বর':'গ-বিভাগ · রচনামূলক প্রশ্ন · ১০ নম্বর';
+    section=w.type==='short'?'খ-বিভাগ · সংক্ষিপ্ত প্রশ্ন · 4 নম্বর':'গ-বিভাগ · রচনামূলক প্রশ্ন · 10 নম্বর';
     body='<p class="tst-meta">'+tstEsc(w.course)+' · '+tstEsc(w.chapter)+
       ' (লিখে জমা দেওয়ার পর নোটের সঙ্গে মিলিয়ে নিজে নম্বর বসাতে পারবেন)</p>'+
       '<div class="tst-q">'+tstChem(w.prompt)+'</div>'+
@@ -418,7 +418,7 @@ function tstRenderExam(){
     '<p class="tst-note">নোট থেকে তৈরি অনুশীলন প্রশ্ন — এগুলো অফিসিয়াল NU প্রশ্ন নয়। '+
     'মোট নম্বর: '+tstBn(marks.total)+' (ক '+tstBn(marks.mcq)+
     (marks.short?' + খ '+tstBn(marks.short):'')+(marks.essay?' + গ '+tstBn(marks.essay):'')+')।'+
-    (ex.negative?' নেগেটিভ মার্কিং চালু: প্রতিটি ভুল MCQ-তে −০.২৫ (সর্বনিম্ন ০)।':'')+
+    (ex.negative?' নেগেটিভ মার্কিং চালু: প্রতিটি ভুল MCQ-তে −0.25 (সর্বনিম্ন 0)।':'')+
     ' উত্তর স্বয়ংক্রিয়ভাবে খসড়া হিসেবে সংরক্ষিত হয়।</p></div>'+
     '<div id="tst-timer" class="tst-timer'+(leftSec<=60?' tst-time-low':'')+'">⏱ বাকি সময়: '+tstFmtTime(leftSec)+'</div></div>'+
     (ex.paused?'<div class="tst-panel tst-msg">⏸ পরীক্ষা থামানো আছে — ঘড়ি বন্ধ। আবার শুরু করতে "চালিয়ে যান" চাপুন।</div>':'')+
@@ -482,10 +482,10 @@ function tstSubmitExam(auto){
     '<div class="tst-panel tst-result"><p class="tst-score"><span id="tst-total-score">'+tstBn(score)+'</span> / '+tstBn(marks.total)+
     ' <span class="tst-meta">(ক-বিভাগে '+tstBn(pct)+'%)</span></p>'+
     '<p><b>বিভাগভিত্তিক ফল:</b> ক (MCQ): '+tstBn(score)+' / '+tstBn(marks.mcq)+
-    (marks.short?' · খ (সংক্ষিপ্ত, নিজের দেওয়া): <span id="tst-short-score">০</span> / '+tstBn(marks.short):'')+
-    (marks.essay?' · গ (রচনামূলক, নিজের দেওয়া): <span id="tst-essay-score">০</span> / '+tstBn(marks.essay):'')+'</p>'+
+    (marks.short?' · খ (সংক্ষিপ্ত, নিজের দেওয়া): <span id="tst-short-score">0</span> / '+tstBn(marks.short):'')+
+    (marks.essay?' · গ (রচনামূলক, নিজের দেওয়া): <span id="tst-essay-score">0</span> / '+tstBn(marks.essay):'')+'</p>'+
     '<p>সঠিক: '+tstBn(correct)+' · ভুল: '+tstBn(wrong)+' · উত্তর দেওয়া হয়নি: '+tstBn(skipped)+
-    (ex.negative?' · নেগেটিভ মার্কিং (−০.২৫/ভুল) প্রয়োগের পর স্কোর'+(rawScore<0?' ঋণাত্মক হওয়ায় ০ ধরা হয়েছে':''):'')+'</p>'+
+    (ex.negative?' · নেগেটিভ মার্কিং (−0.25/ভুল) প্রয়োগের পর স্কোর'+(rawScore<0?' ঋণাত্মক হওয়ায় 0 ধরা হয়েছে':''):'')+'</p>'+
     (ex.written.length?'<p class="tst-note">খ ও গ-বিভাগের নম্বর নিচে নিজে বসালে মোট স্কোর ও ইতিহাস হালনাগাদ হবে।</p>':'')+
     (weak.length?'<p><b>দুর্বল বিষয় (ভুল হয়েছে যেসব অধ্যায়ে):</b> '+weak.map(tstEsc).join(' · ')+'</p>'
       :'<p>কোনো ভুল হয়নি — দুর্বল বিষয় নেই। 🎉</p>')+
@@ -751,7 +751,7 @@ function tstHome(message){
   var historyHTML=history.length
     ?'<div class="tst-hist-grid">'+history.slice(0,10).map(function(h){
         var d=new Date(h.date);
-        var when=isNaN(d.getTime())?'':d.toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'});
+        var when=isNaN(d.getTime())?'':d.toLocaleDateString('bn-BD-u-nu-latn',{day:'numeric',month:'long',year:'numeric'});
         var pct=h.total?Math.round((h.score||0)/h.total*100):0;
         var scoreTxt=(h.marksTotal&&h.marksTotal!==h.total)
           ?tstBn(h.marksObtained!=null?h.marksObtained:h.score)+'/'+tstBn(h.marksTotal)+
@@ -797,19 +797,19 @@ function tstHome(message){
     '<label class="tst-label"><span class="tst-label-txt">কাঠিন্য</span><select id="tst-difficulty" class="tst-select">'+
     '<option value="easy">সহজ</option><option value="medium" selected>মাঝারি</option>'+
     '<option value="hard">কঠিন (একই অধ্যায়ের কাছাকাছি অপশন)</option></select></label>'+
-    '<label class="tst-check"><input type="checkbox" id="tst-negative"> নেগেটিভ মার্কিং (প্রতি ভুল MCQ-তে −০.২৫)</label>'+
+    '<label class="tst-check"><input type="checkbox" id="tst-negative"> নেগেটিভ মার্কিং (প্রতি ভুল MCQ-তে −0.25)</label>'+
     '<p class="tst-note">পরীক্ষা থামানো (pause) যাবে, আর উত্তর খসড়া হিসেবে সংরক্ষিত থাকে — পেজ বন্ধ হলেও পরে চালিয়ে যেতে পারবেন।</p>'+
     '</div><div class="tst-setup-info"><b>কোন টেস্টটা নেবেন?</b><ul>'+
-    '<li><b>দ্রুত</b> — পড়ার ফাঁকে ১০ মিনিটের ঝালাই।</li>'+
+    '<li><b>দ্রুত</b> — পড়ার ফাঁকে 10 মিনিটের ঝালাই।</li>'+
     '<li><b>স্ট্যান্ডার্ড</b> — অধ্যায় শেষে নিজেকে যাচাই।</li>'+
     '<li><b>NU-ধাঁচের</b> — ক + খ + গ বিভাগসহ পুরো পরীক্ষার অভ্যাস; লিখিত অংশে নিজে নম্বর বসাবেন।</li>'+
     '<li><b>কাস্টম</b> — নিজের মতো প্রশ্ন ও সময় সাজান।</li></ul>'+
     '<p class="tst-note">💡 পরামর্শ: আগে নেগেটিভ মার্কিং ছাড়া অনুশীলন করুন, পরীক্ষার কাছাকাছি সময়ে চালু করে আসল চাপের অভ্যাস করুন।</p>'+
     '</div></div>'+
     '<div class="tst-presets">'+
-    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'quick\')"><b>দ্রুত টেস্ট</b><span>১০ MCQ · ১০ মিনিট</span></button>'+
-    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'standard\')"><b>স্ট্যান্ডার্ড টেস্ট</b><span>২৫ MCQ · ৩০ মিনিট</span></button>'+
-    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'nu\')"><b>NU-ধাঁচের টেস্ট</b><span>ক ১০ MCQ + খ ৫ সংক্ষিপ্ত + গ ৩ রচনামূলক · ৬০ নম্বর · ২ ঘণ্টা</span></button></div>'+
+    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'quick\')"><b>দ্রুত টেস্ট</b><span>10 MCQ · 10 মিনিট</span></button>'+
+    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'standard\')"><b>স্ট্যান্ডার্ড টেস্ট</b><span>25 MCQ · 30 মিনিট</span></button>'+
+    '<button type="button" class="tst-btn tst-preset" onclick="tstStartExam(\'nu\')"><b>NU-ধাঁচের টেস্ট</b><span>ক 10 MCQ + খ 5 সংক্ষিপ্ত + গ 3 রচনামূলক · 60 নম্বর · 2 ঘণ্টা</span></button></div>'+
     '<div class="tst-custom"><span class="tst-custom-title">নিজের মতো সাজান</span>'+
     '<label class="tst-label"><span class="tst-label-txt">কাস্টম MCQ</span><input id="tst-custom-count" type="number" min="1" max="50" value="15" class="tst-num"></label>'+
     '<label class="tst-label"><span class="tst-label-txt">সংক্ষিপ্ত (খ)</span><input id="tst-custom-short" type="number" min="0" max="10" value="0" class="tst-num"></label>'+
@@ -818,15 +818,15 @@ function tstHome(message){
     '<button type="button" class="tst-btn tst-custom-btn" onclick="tstStartExam(\'custom\')">কাস্টম টেস্ট শুরু করুন</button></div></section>'+
 
     '<section class="tst-panel tst-card-col"><h3>🎯 কুইজ (সময় ছাড়া)</h3>'+
-    '<p>একটি কোর্সের <b>১০টি প্রশ্ন</b>, প্রতিটিতে সঙ্গে সঙ্গে সঠিক-ভুলের ফল। ঘড়ির চাপ ছাড়া ধারণা যাচাইয়ের জন্য সেরা।</p>'+
+    '<p>একটি কোর্সের <b>10টি প্রশ্ন</b>, প্রতিটিতে সঙ্গে সঙ্গে সঠিক-ভুলের ফল। ঘড়ির চাপ ছাড়া ধারণা যাচাইয়ের জন্য সেরা।</p>'+
     '<label class="tst-label"><span class="tst-label-txt">কোর্স বেছে নিন</span><select id="tst-quiz-course" class="tst-select">'+tstCourseOptions(0,false)+'</select></label>'+
-    '<div class="tst-chips"><span class="tst-chip">১০ প্রশ্ন</span><span class="tst-chip">সময় নেই</span><span class="tst-chip">তাৎক্ষণিক ফল</span></div>'+
+    '<div class="tst-chips"><span class="tst-chip">10 প্রশ্ন</span><span class="tst-chip">সময় নেই</span><span class="tst-chip">তাৎক্ষণিক ফল</span></div>'+
     '<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="tstStartQuiz()">কুইজ শুরু করুন</button></div></section>'+
 
     '<section class="tst-panel tst-card-col"><h3>🔁 দৈনিক রিভিশন (স্পেসড রিপিটিশন)</h3>'+
     '<p>ভুলে যাওয়ার আগেই কার্ড ফিরে আসে — যেটা মনে থাকে সেটা দেরিতে, যেটা ভুল হয় সেটা তাড়াতাড়ি আবার দেখা দেয়।</p>'+
     '<div class="tst-chips"><span class="tst-chip">আজ বাকি: '+tstBn(stats.due)+'টি</span>'+
-    '<span class="tst-chip">নতুন: '+tstBn(stats.fresh)+'টি (দিনে সর্বোচ্চ ১০টি)</span>'+
+    '<span class="tst-chip">নতুন: '+tstBn(stats.fresh)+'টি (দিনে সর্বোচ্চ 10টি)</span>'+
     '<span class="tst-chip">মোট কার্ড: '+tstBn(stats.total)+'টি</span></div>'+
     (stats.weak.length?'<p><b>দুর্বল বিষয়:</b> '+stats.weak.slice(0,8).map(function(w){
         return tstEsc(w.chapter)+' ('+tstBn(w.lapses)+' বার ভুল)';}).join(' · ')+'</p>'
@@ -836,10 +836,10 @@ function tstHome(message){
     '<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="tstStartSrs()">আজকের রিভিশন শুরু করুন</button></div></section>'+
 
     '<section class="tst-panel tst-card-col"><h3>🎤 ভাইভা অনুশীলন</h3>'+
-    '<p><b>'+tstBn(tstViva.length)+'টি প্রস্তুত প্রশ্ন</b> মডেল উত্তরসহ; প্রতি প্রশ্নে ৬০ সেকেন্ড করে মুখে উত্তর বলার অভ্যাস করুন।</p>'+
+    '<p><b>'+tstBn(tstViva.length)+'টি প্রস্তুত প্রশ্ন</b> মডেল উত্তরসহ; প্রতি প্রশ্নে 60 সেকেন্ড করে মুখে উত্তর বলার অভ্যাস করুন।</p>'+
     '<div class="tst-chips"><span class="tst-chip">ব্যবহারিক: '+tstBn(vivaPractical)+'টি</span>'+
     '<span class="tst-chip">তত্ত্ব: '+tstBn(tstViva.length-vivaPractical)+'টি</span>'+
-    '<span class="tst-chip">প্রতি প্রশ্নে ৬০ সেকেন্ড</span></div>'+
+    '<span class="tst-chip">প্রতি প্রশ্নে 60 সেকেন্ড</span></div>'+
     '<p class="tst-note">“জানতাম না” বলা প্রশ্নগুলো ভুলের খাতায় জমা হবে, যাতে পরে আবার দেখে নিতে পারেন।</p>'+
     '<div class="tst-nav tst-nav-bottom"><button type="button" class="tst-btn tst-block" onclick="tstStartViva()">ভাইভা শুরু করুন</button></div></section>'+
 

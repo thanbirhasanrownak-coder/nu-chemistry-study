@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 const tEsc=s=>(typeof esc==='function')?esc(s):String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tBn=s=>String(s).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[+d]);
+const tBn=s=>String(s).replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6));
 const tChem=s=>(typeof window.chemFmt==='function')?window.chemFmt(s):tEsc(s);
 /* [Z, symbol, Bengali name, atomic mass, group (0=f-block), period] */
 const TOOL_ELEMENTS=[[1,"H","হাইড্রোজেন",1.008,1,1],[2,"He","হিলিয়াম",4.003,18,1],[3,"Li","লিথিয়াম",6.94,1,2],[4,"Be","বেরিলিয়াম",9.012,2,2],[5,"B","বোরন",10.81,13,2],[6,"C","কার্বন",12.011,14,2],[7,"N","নাইট্রোজেন",14.007,15,2],[8,"O","অক্সিজেন",15.999,16,2],[9,"F","ফ্লোরিন",18.998,17,2],[10,"Ne","নিয়ন",20.18,18,2],[11,"Na","সোডিয়াম",22.99,1,3],[12,"Mg","ম্যাগনেসিয়াম",24.305,2,3],[13,"Al","অ্যালুমিনিয়াম",26.982,13,3],[14,"Si","সিলিকন",28.085,14,3],[15,"P","ফসফরাস",30.974,15,3],[16,"S","সালফার",32.06,16,3],[17,"Cl","ক্লোরিন",35.45,17,3],[18,"Ar","আর্গন",39.948,18,3],[19,"K","পটাশিয়াম",39.098,1,4],[20,"Ca","ক্যালসিয়াম",40.078,2,4],[21,"Sc","স্ক্যান্ডিয়াম",44.956,3,4],[22,"Ti","টাইটানিয়াম",47.867,4,4],[23,"V","ভ্যানাডিয়াম",50.942,5,4],[24,"Cr","ক্রোমিয়াম",51.996,6,4],[25,"Mn","ম্যাঙ্গানিজ",54.938,7,4],[26,"Fe","আয়রন",55.845,8,4],[27,"Co","কোবাল্ট",58.933,9,4],[28,"Ni","নিকেল",58.693,10,4],[29,"Cu","কপার",63.546,11,4],[30,"Zn","জিংক",65.38,12,4],[31,"Ga","গ্যালিয়াম",69.723,13,4],[32,"Ge","জার্মেনিয়াম",72.63,14,4],[33,"As","আর্সেনিক",74.922,15,4],[34,"Se","সেলেনিয়াম",78.971,16,4],[35,"Br","ব্রোমিন",79.904,17,4],[36,"Kr","ক্রিপ্টন",83.798,18,4],[37,"Rb","রুবিডিয়াম",85.468,1,5],[38,"Sr","স্ট্রনশিয়াম",87.62,2,5],[39,"Y","ইট্রিয়াম",88.906,3,5],[40,"Zr","জিরকোনিয়াম",91.224,4,5],[41,"Nb","নায়োবিয়াম",92.906,5,5],[42,"Mo","মলিবডেনাম",95.95,6,5],[43,"Tc","টেকনেশিয়াম",98.0,7,5],[44,"Ru","রুথেনিয়াম",101.07,8,5],[45,"Rh","রোডিয়াম",102.91,9,5],[46,"Pd","প্যালাডিয়াম",106.42,10,5],[47,"Ag","সিলভার",107.87,11,5],[48,"Cd","ক্যাডমিয়াম",112.41,12,5],[49,"In","ইন্ডিয়াম",114.82,13,5],[50,"Sn","টিন",118.71,14,5],[51,"Sb","অ্যান্টিমনি",121.76,15,5],[52,"Te","টেলুরিয়াম",127.6,16,5],[53,"I","আয়োডিন",126.9,17,5],[54,"Xe","জেনন",131.29,18,5],[55,"Cs","সিজিয়াম",132.91,1,6],[56,"Ba","বেরিয়াম",137.33,2,6],[57,"La","ল্যান্থানাম",138.91,0,6],[58,"Ce","সেরিয়াম",140.12,0,6],[59,"Pr","প্রাসিওডিমিয়াম",140.91,0,6],[60,"Nd","নিওডিমিয়াম",144.24,0,6],[61,"Pm","প্রোমেথিয়াম",145.0,0,6],[62,"Sm","সামারিয়াম",150.36,0,6],[63,"Eu","ইউরোপিয়াম",151.96,0,6],[64,"Gd","গ্যাডোলিনিয়াম",157.25,0,6],[65,"Tb","টার্বিয়াম",158.93,0,6],[66,"Dy","ডিসপ্রোসিয়াম",162.5,0,6],[67,"Ho","হোলমিয়াম",164.93,0,6],[68,"Er","আর্বিয়াম",167.26,0,6],[69,"Tm","থুলিয়াম",168.93,0,6],[70,"Yb","ইটার্বিয়াম",173.05,0,6],[71,"Lu","লুটেশিয়াম",174.97,0,6],[72,"Hf","হাফনিয়াম",178.49,4,6],[73,"Ta","ট্যান্টালাম",180.95,5,6],[74,"W","টাংস্টেন",183.84,6,6],[75,"Re","রেনিয়াম",186.21,7,6],[76,"Os","অস্মিয়াম",190.23,8,6],[77,"Ir","ইরিডিয়াম",192.22,9,6],[78,"Pt","প্লাটিনাম",195.08,10,6],[79,"Au","গোল্ড",196.97,11,6],[80,"Hg","মার্কারি",200.59,12,6],[81,"Tl","থ্যালিয়াম",204.38,13,6],[82,"Pb","লেড",207.2,14,6],[83,"Bi","বিসমাথ",208.98,15,6],[84,"Po","পোলোনিয়াম",209.0,16,6],[85,"At","অ্যাস্টাটিন",210.0,17,6],[86,"Rn","রেডন",222.0,18,6],[87,"Fr","ফ্রান্সিয়াম",223.0,1,7],[88,"Ra","রেডিয়াম",226.0,2,7],[89,"Ac","অ্যাক্টিনিয়াম",227.0,0,7],[90,"Th","থোরিয়াম",232.04,0,7],[91,"Pa","প্রোট্যাক্টিনিয়াম",231.04,0,7],[92,"U","ইউরেনিয়াম",238.03,0,7],[93,"Np","নেপচুনিয়াম",237.0,0,7],[94,"Pu","প্লুটোনিয়াম",244.0,0,7],[95,"Am","অ্যামেরিসিয়াম",243.0,0,7],[96,"Cm","কিউরিয়াম",247.0,0,7],[97,"Bk","বার্কেলিয়াম",247.0,0,7],[98,"Cf","ক্যালিফোর্নিয়াম",251.0,0,7],[99,"Es","আইনস্টাইনিয়াম",252.0,0,7],[100,"Fm","ফার্মিয়াম",257.0,0,7],[101,"Md","মেন্ডেলেভিয়াম",258.0,0,7],[102,"No","নোবেলিয়াম",259.0,0,7],[103,"Lr","লরেনসিয়াম",266.0,0,7],[104,"Rf","রাদারফোর্ডিয়াম",267.0,4,7],[105,"Db","ডুবনিয়াম",268.0,5,7],[106,"Sg","সিবোর্গিয়াম",269.0,6,7],[107,"Bh","বোরিয়াম",270.0,7,7],[108,"Hs","হ্যাসিয়াম",277.0,8,7],[109,"Mt","মাইটনেরিয়াম",278.0,9,7],[110,"Ds","ডার্মস্টাডটিয়াম",281.0,10,7],[111,"Rg","রন্টজেনিয়াম",282.0,11,7],[112,"Cn","কোপার্নিসিয়াম",285.0,12,7],[113,"Nh","নিহোনিয়াম",286.0,13,7],[114,"Fl","ফ্লেরোভিয়াম",289.0,14,7],[115,"Mc","মস্কোভিয়াম",290.0,15,7],[116,"Lv","লিভারমোরিয়াম",293.0,16,7],[117,"Ts","টেনেসিন",294.0,17,7],[118,"Og","ওগানেসন",294.0,18,7]];
@@ -15,7 +15,7 @@ const EL_BY_SYM={};TOOL_ELEMENTS.forEach(e=>EL_BY_SYM[e[1]]=e);
 /* ---------- number helpers ---------- */
 function tParse(v){
   if(v==null)return NaN;
-  let s=String(v).trim().replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+  let s=String(v).trim().replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6))
     .replace(/,/g,'').replace(/×10\^?/gi,'e').replace(/\s+/g,'');
   if(!s)return NaN;
   const n=Number(s);return isFinite(n)?n:NaN;
@@ -26,7 +26,7 @@ function tSel(id){const el=document.getElementById(id);return el?el.value:'';}
 /* Pretty number: Bengali digits, scientific notation when extreme. */
 function tFmt(x,sig){
   if(x==null||!isFinite(x))return '—';
-  if(x===0)return '০';
+  if(x===0)return '0';
   sig=sig||4;
   const ax=Math.abs(x);
   let s;
@@ -114,7 +114,7 @@ function tMolarMass(f){
 function tGcd(a,b){return b?tGcd(b,a%b):a;}
 /* Balance an equation string; returns {left,right,coef,species} or null. */
 function tBalance(raw){
-  const s=String(raw||'').replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+  const s=String(raw||'').replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6))
     .replace(/→|⟶|=/g,'->');
   const sides=s.split('->');if(sides.length!==2)return null;
   const clean=x=>x.trim().replace(/^\d+\s*/,'').replace(/\s+/g,'');
@@ -182,7 +182,7 @@ const TOOLS=[
  {id:'gas',cat:'physical',icon:'🎈',color:'#0284c7',title:'গ্যাসের সূত্র',desc:'PV=nRT — যেকোনো চলক বের করুন, সঙ্গে সম্মিলিত গ্যাস সূত্র',kw:'gas law pv nrt boyle charles গ্যাস'},
  {id:'ph',cat:'physical',icon:'💧',color:'#047857',title:'pH ও বাফার',desc:'pH/pOH/[H⁺]/[OH⁻], দুর্বল অম্ল-ক্ষার, Ka/Kb ও Henderson–Hasselbalch',kw:'ph poh buffer ka kb acid base বাফার অম্ল'},
  {id:'equil',cat:'physical',icon:'⇌',color:'#4d7c0f',title:'সাম্য ধ্রুবক Kc/Kp',desc:'Kc হিসাব, Kp⇌Kc রূপান্তর ও Q দিয়ে বিক্রিয়ার দিক',kw:'equilibrium kc kp reaction quotient সাম্য'},
- {id:'kinetics',cat:'physical',icon:'⏱️',color:'#c2410c',title:'বিক্রিয়ার গতিবিদ্যা',desc:'হারের সূত্র, অর্ধায়ু (০/১/২ ক্রম) ও Arrhenius সমীকরণ',kw:'kinetics rate half life arrhenius গতিবিদ্যা অর্ধায়ু'},
+ {id:'kinetics',cat:'physical',icon:'⏱️',color:'#c2410c',title:'বিক্রিয়ার গতিবিদ্যা',desc:'হারের সূত্র, অর্ধায়ু (0/1/2 ক্রম) ও Arrhenius সমীকরণ',kw:'kinetics rate half life arrhenius গতিবিদ্যা অর্ধায়ু'},
  {id:'thermo',cat:'energy',icon:'🔥',color:'#dc2626',title:'তাপ রসায়ন',desc:'q=mcΔT, Hess-এর সূত্র, ΔG ও স্বতঃস্ফূর্ততা যাচাই',kw:'thermochemistry enthalpy hess gibbs calorimetry তাপ'},
  {id:'electro',cat:'energy',icon:'🔋',color:'#b45309',title:'তড়িৎ রসায়ন',desc:'প্রমাণ বিভব, কোষের E°, Nernst ও Faraday-এর তড়িৎ বিশ্লেষণ',kw:'electrochemistry cell potential nernst faraday তড়িৎ কোষ'},
  {id:'atomic',cat:'structure',icon:'⚛️',color:'#4f46e5',title:'পারমাণবিক গঠন',desc:'ইলেকট্রন বিন্যাস, কোয়ান্টাম সংখ্যা যাচাই ও আইসোটোপের প্রাচুর্য',kw:'electron configuration quantum numbers isotope ইলেকট্রন বিন্যাস'},
@@ -375,7 +375,7 @@ sigfig(){
   '</div>'+fActions('sigfig','sfOut');
 },
 gas(){
-  return fNote('যে চলকটি বের করতে চান সেটি খালি রাখুন, বাকি তিনটি পূরণ করুন। R = ০.০৮২০৬ L·atm·mol⁻¹·K⁻¹।')+
+  return fNote('যে চলকটি বের করতে চান সেটি খালি রাখুন, বাকি তিনটি পূরণ করুন। R = 0.08206 L·atm·mol⁻¹·K⁻¹।')+
   '<div class="th-form">'+
   fNum('gP','চাপ P (atm)','1')+
   fNum('gV','আয়তন V (L)','')+
@@ -494,11 +494,11 @@ window.toolTempCalc=function(){
   const v=tVal('uTemp'),from=tSel('uTempFrom'),to=tSel('uTempTo');
   if(isNaN(v))return tError('uTempOut','তাপমাত্রার মান দিন।');
   let c=from==='C'?v:from==='K'?v-273.15:(v-32)*5/9;
-  if(c<-273.15)return tError('uTempOut','পরম শূন্যের (−২৭৩.১৫ °C) নিচে তাপমাত্রা সম্ভব নয়।');
+  if(c<-273.15)return tError('uTempOut','পরম শূন্যের (−273.15 °C) নিচে তাপমাত্রা সম্ভব নয়।');
   const out=to==='C'?c:to==='K'?c+273.15:c*9/5+32;
   const sym={C:'°C',K:'K',F:'°F'};
   tResult('uTempOut',tFmt(v)+' '+sym[from]+' = <b>'+tFmt(out,6)+' '+sym[to]+'</b>',
-    ['আগে সেলসিয়াসে: '+tFmt(c)+' °C','K = °C + ২৭৩.১৫ · °F = °C×৯/৫ + ৩২'],
+    ['আগে সেলসিয়াসে: '+tFmt(c)+' °C','K = °C + 273.15 · °F = °C×9/5 + 32'],
     tPlain(v)+' '+sym[from]+' = '+tPlain(out)+' '+sym[to]);
 };
 window.toolConcFields=function(){
@@ -510,10 +510,10 @@ window.toolConcFields=function(){
       fNum('cMass','দ্রাবের ভর (g)','5.85')+fNum('cSolvent','দ্রাবকের ভর (g)','500')+'</div>',
     normality:'<div class="th-form">'+fNum('cM','মোলারিটি (mol/L)','0.5')+
       fNum('cEq','তুল্যাংক সংখ্যা (n-factor)','2')+'</div>'+
-      fNote('n-factor: অম্লের ক্ষেত্রে প্রতিস্থাপনযোগ্য H⁺ সংখ্যা (H₂SO₄ → ২), ক্ষারের ক্ষেত্রে OH⁻ সংখ্যা।'),
+      fNote('n-factor: অম্লের ক্ষেত্রে প্রতিস্থাপনযোগ্য H⁺ সংখ্যা (H₂SO₄ → 2), ক্ষারের ক্ষেত্রে OH⁻ সংখ্যা।'),
     ppm:'<div class="th-form">'+fNum('cMass','দ্রাবের ভর (mg)','5')+
       fNum('cVol','দ্রবণের আয়তন (L)','1')+'</div>'+
-      fNote('পানির লঘু দ্রবণে ১ ppm ≈ ১ mg/L। শতকরা (w/v) = g/১০০ mL।'),
+      fNote('পানির লঘু দ্রবণে 1 ppm ≈ 1 mg/L। শতকরা (w/v) = g/100 mL।'),
     dilution:'<div class="th-form">'+fNum('cC1','প্রাথমিক ঘনমাত্রা C₁ (M)','2')+
       fNum('cV1','প্রাথমিক আয়তন V₁ (mL)','')+
       fNum('cC2','কাঙ্ক্ষিত ঘনমাত্রা C₂ (M)','0.5')+
@@ -533,11 +533,11 @@ window.toolPhFields=function(){
     weak:'<div class="th-form">'+fSel('pKind','ধরন',[['acid','দুর্বল অম্ল (Ka)'],['base','দুর্বল ক্ষার (Kb)']])+
       fNum('pConc','ঘনমাত্রা C (mol/L)','0.1')+
       fNum('pK','Ka বা Kb (যেমন 1.8e-5)','1.8e-5')+'</div>'+
-      fNote('আসন্ন সূত্র [H⁺] ≈ √(Ka·C) ব্যবহার করা হয়; বিয়োজন ৫%-এর বেশি হলে সতর্কবার্তা দেখাবে।'),
+      fNote('আসন্ন সূত্র [H⁺] ≈ √(Ka·C) ব্যবহার করা হয়; বিয়োজন 5%-এর বেশি হলে সতর্কবার্তা দেখাবে।'),
     buffer:'<div class="th-form">'+fNum('pKa','অম্লের pKa','4.76')+
       fNum('pSalt','লবণ/অনুবন্ধী ক্ষারের ঘনমাত্রা (M)','0.2')+
       fNum('pAcid','অম্লের ঘনমাত্রা (M)','0.1')+'</div>'+
-      fNote('যেমন অ্যাসিটিক অ্যাসিড/সোডিয়াম অ্যাসিটেট বাফার: pKa = ৪.৭৬।')
+      fNote('যেমন অ্যাসিটিক অ্যাসিড/সোডিয়াম অ্যাসিটেট বাফার: pKa = 4.76।')
   };
   box.innerHTML=F[mode]||'';
 };
@@ -552,7 +552,7 @@ window.toolEquilFields=function(){
     kpkc:'<div class="th-form">'+fSel('eDir','রূপান্তর',[['kc2kp','Kc → Kp'],['kp2kc','Kp → Kc']])+
       fNum('eK','K-এর মান','0.5')+fNum('eDn','Δn (গ্যাসীয় মোলের পার্থক্য)','1')+
       fNum('eT','তাপমাত্রা T (K)','298')+'</div>'+
-      fNote('Kp = Kc(RT)^Δn, R = ০.০৮২০৬ L·atm·mol⁻¹·K⁻¹।'),
+      fNote('Kp = Kc(RT)^Δn, R = 0.08206 L·atm·mol⁻¹·K⁻¹।'),
     q:'<div class="th-form">'+fNum('eK','সাম্য ধ্রুবক K','10')+
       fText('eProd','বর্তমান উৎপাদের ঘনমাত্রা (M)','0.1')+
       fText('eProdCoef','উৎপাদের সহগ','1')+
@@ -574,7 +574,7 @@ window.toolKineticsFields=function(){
     arrhenius:'<div class="th-form">'+fNum('kK1','k₁ (T₁ তাপমাত্রায়)','0.01')+
       fNum('kT1','T₁ (K)','300')+fNum('kT2','T₂ (K)','320')+
       fNum('kEa','সক্রিয়ণ শক্তি Ea (kJ/mol)','50')+'</div>'+
-      fNote('ln(k₂/k₁) = −Ea/R × (1/T₂ − 1/T₁), R = ৮.৩১৪ J·mol⁻¹·K⁻¹।')
+      fNote('ln(k₂/k₁) = −Ea/R × (1/T₂ − 1/T₁), R = 8.314 J·mol⁻¹·K⁻¹।')
   };
   box.innerHTML=F[mode]||'';
 };
@@ -584,11 +584,11 @@ window.toolThermoFields=function(){
     q:'<div class="th-form">'+fNum('tM','ভর m (g)','100')+
       fNum('tC','আপেক্ষিক তাপ c (J/g·°C)','4.18')+
       fNum('tDT','তাপমাত্রার পরিবর্তন ΔT (°C)','25')+'</div>'+
-      fNote('পানির c = ৪.১৮ J/g·°C। ΔT ধনাত্মক হলে তাপ শোষিত, ঋণাত্মক হলে নির্গত।'),
+      fNote('পানির c = 4.18 J/g·°C। ΔT ধনাত্মক হলে তাপ শোষিত, ঋণাত্মক হলে নির্গত।'),
     gibbs:'<div class="th-form">'+fNum('tDH','ΔH (kJ/mol)','-50')+
       fNum('tDS','ΔS (J/mol·K)','100')+
       fNum('tT','তাপমাত্রা T (K)','298')+'</div>',
-    hess:fNote('ΔH°f মান কমা দিয়ে দিন (kJ/mol), সহগ আলাদা ঘরে। যেমন CH₄ দহন: উৎপাদ CO₂(−৩৯৩.৫), H₂O(−২৮৫.৮×২); বিক্রিয়ক CH₄(−৭৪.৮), O₂(০)।')+
+    hess:fNote('ΔH°f মান কমা দিয়ে দিন (kJ/mol), সহগ আলাদা ঘরে। যেমন CH₄ দহন: উৎপাদ CO₂(−393.5), H₂O(−285.8×2); বিক্রিয়ক CH₄(−74.8), O₂(0)।')+
       '<div class="th-form">'+fText('tProdH','উৎপাদের ΔH°f (kJ/mol)','-393.5, -285.8')+
       fText('tProdCoef','উৎপাদের সহগ','1, 2')+
       fText('tReactH','বিক্রিয়কের ΔH°f (kJ/mol)','-74.8, 0')+
@@ -613,12 +613,12 @@ window.toolElectroFields=function(){
       fNum('elN','ইলেকট্রন সংখ্যা n','2')+
       fNum('elQ','বিক্রিয়া ভাগফল Q','0.01')+
       fNum('elT','তাপমাত্রা T (K)','298')+'</div>'+
-      fNote('E = E° − (RT/nF)·ln Q। ২৫ °C-এ E = E° − (০.০৫৯২/n)·log Q।'),
+      fNote('E = E° − (RT/nF)·ln Q। 25 °C-এ E = E° − (0.0592/n)·log Q।'),
     faraday:'<div class="th-form">'+fText('elFormula','জমা হওয়া মৌলের সংকেত','Cu')+
       fNum('elZ','আয়নের চার্জ z (Cu²⁺ → 2)','2')+
       fNum('elI','তড়িৎপ্রবাহ I (A)','2')+
       fNum('elTime','সময় (মিনিট)','30')+'</div>'+
-      fNote('m = (I·t·M)/(z·F), F = ৯৬৪৮৫ C/mol।')
+      fNote('m = (I·t·M)/(z·F), F = 96485 C/mol।')
   };
   box.innerHTML=F[mode]||'';
   if(mode==='cell'){setVals({elAnode:'6',elCathode:'12'});}
@@ -631,7 +631,7 @@ window.toolAtomicFields=function(){
     quantum:'<div class="th-form">'+fNum('aN','প্রধান কোয়ান্টাম সংখ্যা n','3')+
       fNum('aL','অ্যাজিমুথাল l','2')+fNum('aM','চৌম্বকীয় m','-1')+
       fSel('aS','স্পিন s',[['0.5','+½'],['-0.5','−½']])+'</div>',
-    isotope:fNote('প্রতিটি আইসোটোপের ভর ও প্রাচুর্য (%) কমা দিয়ে দিন। যেমন Cl: ৩৫ (৭৫.৮%), ৩৭ (২৪.২%)।')+
+    isotope:fNote('প্রতিটি আইসোটোপের ভর ও প্রাচুর্য (%) কমা দিয়ে দিন। যেমন Cl: 35 (75.8%), 37 (24.2%)।')+
       '<div class="th-form">'+fText('aMasses','আইসোটোপের ভর','34.969, 36.966')+
       fText('aAbund','প্রাচুর্য (%)','75.78, 24.22')+'</div>'
   };
@@ -663,7 +663,7 @@ units(){
   if(!g||isNaN(v))return tError('uOut','মানটি সংখ্যায় দিন।');
   const base=v*g.units[from],out=base/g.units[to];
   tResult('uOut',tFmt(v)+' '+tEsc(from)+' = <b>'+tFmt(out)+' '+tEsc(to)+'</b>',
-    ['১ '+tEsc(from)+' = '+tFmt(g.units[from]/g.units[to])+' '+tEsc(to),
+    ['1 '+tEsc(from)+' = '+tFmt(g.units[from]/g.units[to])+' '+tEsc(to),
      tFmt(v)+' × '+tFmt(g.units[from]/g.units[to])+' = '+tFmt(out)+' '+tEsc(to)],
     tPlain(v)+' '+from+' = '+tPlain(out)+' '+to);
 },
@@ -706,7 +706,7 @@ conc(){
     const ppm=mg/vol, wv=(mg/1000)/(vol*1000)*100;
     tResult('cOut','ঘনমাত্রা = <b>'+tFmt(ppm)+' ppm</b> ≈ '+tFmt(wv)+' % (w/v)',
       ['ppm = mg/L = '+tFmt(mg)+' ÷ '+tFmt(vol)+' = '+tFmt(ppm)+' ppm',
-       '% (w/v) = (g ÷ mL) × ১০০ = '+tFmt(wv)+' %'],
+       '% (w/v) = (g ÷ mL) × 100 = '+tFmt(wv)+' %'],
       tPlain(ppm)+' ppm = '+tPlain(wv)+' % w/v');
   }else{ /* dilution */
     const vals={C1:tVal('cC1'),V1:tVal('cV1'),C2:tVal('cC2'),V2:tVal('cV2')};
@@ -759,7 +759,7 @@ stoich(){
   const actual=tVal('sActual');
   if(actual>0){
     const pct=actual/prodMass*100;
-    steps.push('শতকরা ফলন = ('+tFmt(actual)+' ÷ '+tFmt(prodMass)+') × ১০০ = '+tFmt(pct)+' %');
+    steps.push('শতকরা ফলন = ('+tFmt(actual)+' ÷ '+tFmt(prodMass)+') × 100 = '+tFmt(pct)+' %');
     head+='<br>শতকরা ফলন = <b>'+tFmt(pct)+' %</b>';
   }
   tResult('sOut',head,steps,'Theoretical yield = '+tPlain(prodMass)+' g '+prod);
@@ -777,7 +777,7 @@ molarmass(){
     f+' molar mass = '+tPlain(mm.total)+' g/mol');
 },
 sigfig(){
-  const mode=tSel('sfMode'),raw=tStr('sfVal').replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  const mode=tSel('sfMode'),raw=tStr('sfVal').replace(/[\u09E6-\u09EF]/g,d=>String(d.charCodeAt(0)-0x09E6));
   const v=tParse(raw);
   if(isNaN(v))return tError('sfOut','একটি সংখ্যা দিন, যেমন 0.00450।');
   if(mode==='count'){
@@ -793,24 +793,24 @@ sigfig(){
       raw+' has '+count+' significant figures');
   }else if(mode==='round'){
     const n=tVal('sfN');
-    if(!(n>=1&&n<=15))return tError('sfOut','সার্থক অঙ্কের সংখ্যা ১–১৫-এর মধ্যে দিন।');
+    if(!(n>=1&&n<=15))return tError('sfOut','সার্থক অঙ্কের সংখ্যা 1–15-এর মধ্যে দিন।');
     const r=v===0?0:Number(v.toPrecision(n));
     tResult('sfOut',tFmt(v)+' → <b>'+tBn(trimNum(r.toPrecision(n)))+'</b> ('+tBn(n)+' সার্থক অঙ্ক)',
       ['প্রথম '+tBn(n)+'টি সার্থক অঙ্ক রেখে পরের অঙ্ক দেখে রাউন্ড করা হয়েছে।'],
       raw+' rounded to '+n+' s.f. = '+r.toPrecision(n));
   }else if(mode==='sci'){
-    if(v===0)return tResult('sfOut','<b>০</b>',[],'0');
+    if(v===0)return tResult('sfOut','<b>0</b>',[],'0');
     const exp=Math.floor(Math.log10(Math.abs(v))),mant=v/Math.pow(10,exp);
-    tResult('sfOut',tFmt(v)+' = <b>'+tFmt(mant)+' × ১০<sup>'+tBn(exp)+'</sup></b>',
+    tResult('sfOut',tFmt(v)+' = <b>'+tFmt(mant)+' × 10<sup>'+tBn(exp)+'</sup></b>',
       ['দশমিক বিন্দু '+tBn(Math.abs(exp))+' ঘর '+(exp>=0?'বামে':'ডানে')+' সরানো হয়েছে।'],
       raw+' = '+mant.toPrecision(5)+' x 10^'+exp);
   }else{
     if(v<=0)return tError('sfOut','log-এর জন্য ধনাত্মক সংখ্যা দিন।');
     const lg=Math.log10(v),ln=Math.log(v);
     tResult('sfOut','log₁₀('+tFmt(v)+') = <b>'+tFmt(lg)+'</b> · ln = '+tFmt(ln)+
-      '<br>antilog: ১০<sup>'+tFmt(v)+'</sup> = <b>'+tFmt(Math.pow(10,v))+'</b>',
-      ['log₁₀ মানে ১০-এর ঘাত: ১০<sup>'+tFmt(lg)+'</sup> = '+tFmt(v),
-       'ln হলো e-ভিত্তিক লগ; ln x = ২.৩০৩ × log₁₀ x'],
+      '<br>antilog: 10<sup>'+tFmt(v)+'</sup> = <b>'+tFmt(Math.pow(10,v))+'</b>',
+      ['log₁₀ মানে 10-এর ঘাত: 10<sup>'+tFmt(lg)+'</sup> = '+tFmt(v),
+       'ln হলো e-ভিত্তিক লগ; ln x = 2.303 × log₁₀ x'],
       'log10('+tPlain(v)+') = '+tPlain(lg)+', ln = '+tPlain(ln));
   }
 },
@@ -826,7 +826,7 @@ gas(){
   if(m==='T')vals.T=vals.P*vals.V/(vals.n*R);
   const units={P:'atm',V:'L',n:'mol',T:'K'};
   tResult('gOut',m+' = <b>'+tFmt(vals[m])+' '+units[m]+'</b>',
-    ['PV = nRT, R = ০.০৮২০৬ L·atm·mol⁻¹·K⁻¹',
+    ['PV = nRT, R = 0.08206 L·atm·mol⁻¹·K⁻¹',
      'P = '+tFmt(vals.P)+' atm · V = '+tFmt(vals.V)+' L · n = '+tFmt(vals.n)+' mol · T = '+tFmt(vals.T)+' K'],
     m+' = '+tPlain(vals[m])+' '+units[m]);
 },
@@ -838,13 +838,13 @@ ph(){
     const ph=-Math.log10(c);
     tResult('pOut','pH = <b>'+tFmt(ph,4)+'</b> · pOH = '+tFmt(14-ph,4)+' · দ্রবণটি '+nature(ph),
       ['pH = −log[H⁺] = −log('+tFmt(c)+') = '+tFmt(ph,4),
-       '[OH⁻] = ১০⁻¹⁴ ÷ [H⁺] = '+tFmt(1e-14/c)+' mol/L'],
+       '[OH⁻] = 10⁻¹⁴ ÷ [H⁺] = '+tFmt(1e-14/c)+' mol/L'],
       'pH = '+tPlain(ph,4));
   }else if(mode==='fromPH'){
     const ph=tVal('pPH');if(isNaN(ph))return tError('pOut','pH মান দিন।');
     const h=Math.pow(10,-ph),oh=Math.pow(10,-(14-ph));
     tResult('pOut','[H⁺] = <b>'+tFmt(h)+' mol/L</b> · [OH⁻] = '+tFmt(oh)+' mol/L · pOH = '+tFmt(14-ph,4),
-      ['[H⁺] = ১০^(−pH) = ১০^('+tFmt(-ph,4)+')','pOH = ১৪ − pH = '+tFmt(14-ph,4),'দ্রবণটি '+nature(ph)],
+      ['[H⁺] = 10^(−pH) = 10^('+tFmt(-ph,4)+')','pOH = 14 − pH = '+tFmt(14-ph,4),'দ্রবণটি '+nature(ph)],
       '[H+] = '+tPlain(h)+' mol/L, [OH-] = '+tPlain(oh)+' mol/L');
   }else if(mode==='strong'){
     const kind=tSel('pKind'),c=tVal('pConc'),n=tVal('pN')||1;
@@ -854,7 +854,7 @@ ph(){
     tResult('pOut','pH = <b>'+tFmt(ph,4)+'</b> · দ্রবণটি '+nature(ph),
       ['সম্পূর্ণ বিয়োজন: ['+(kind==='acid'?'H⁺':'OH⁻')+'] = '+tFmt(c)+' × '+tBn(n)+' = '+tFmt(ion)+' mol/L',
        kind==='acid'?'pH = −log('+tFmt(ion)+') = '+tFmt(ph,4)
-                     :'pOH = −log('+tFmt(ion)+') = '+tFmt(14-ph,4)+', pH = ১৪ − pOH = '+tFmt(ph,4)],
+                     :'pOH = −log('+tFmt(ion)+') = '+tFmt(14-ph,4)+', pH = 14 − pOH = '+tFmt(ph,4)],
       'pH = '+tPlain(ph,4));
   }else if(mode==='weak'){
     const kind=tSel('pKind'),c=tVal('pConc'),K=tVal('pK');
@@ -862,7 +862,7 @@ ph(){
     const x=Math.sqrt(K*c),pct=x/c*100;
     const ph=kind==='acid'?-Math.log10(x):14+Math.log10(x);
     const steps=['['+(kind==='acid'?'H⁺':'OH⁻')+'] ≈ √('+(kind==='acid'?'Ka':'Kb')+'·C) = √('+tFmt(K)+' × '+tFmt(c)+') = '+tFmt(x)+' mol/L',
-      'বিয়োজনের হার = '+tFmt(pct,3)+' %'+(pct>5?' ⚠️ ৫%-এর বেশি — আসন্ন সূত্রের ভুল বাড়তে পারে, দ্বিঘাত সমীকরণ ভালো।':' (৫%-এর কম, আসন্ন সূত্র চলবে)'),
+      'বিয়োজনের হার = '+tFmt(pct,3)+' %'+(pct>5?' ⚠️ 5%-এর বেশি — আসন্ন সূত্রের ভুল বাড়তে পারে, দ্বিঘাত সমীকরণ ভালো।':' (5%-এর কম, আসন্ন সূত্র চলবে)'),
       'pH = '+tFmt(ph,4)];
     tResult('pOut','pH = <b>'+tFmt(ph,4)+'</b> · বিয়োজন '+tFmt(pct,3)+' %',steps,'pH = '+tPlain(ph,4));
   }else{
@@ -908,7 +908,7 @@ TOOL_CALC.equil=function(){
     const factor=Math.pow(0.08206*T,dn);
     const out=dir==='kc2kp'?K*factor:K/factor;
     tResult('eOut',(dir==='kc2kp'?'Kp':'Kc')+' = <b>'+tFmt(out)+'</b>',
-      ['Kp = Kc(RT)^Δn, RT = ০.০৮২০৬ × '+tFmt(T)+' = '+tFmt(0.08206*T),
+      ['Kp = Kc(RT)^Δn, RT = 0.08206 × '+tFmt(T)+' = '+tFmt(0.08206*T),
        '(RT)^Δn = '+tFmt(factor),
        dir==='kc2kp'?'Kp = '+tFmt(K)+' × '+tFmt(factor)+' = '+tFmt(out)
                      :'Kc = '+tFmt(K)+' ÷ '+tFmt(factor)+' = '+tFmt(out)],
@@ -923,7 +923,7 @@ TOOL_CALC.equil=function(){
   if(mode==='kc'){
     tResult('eOut','Kc = <b>'+tFmt(val)+'</b>',
       ['Kc = [উৎপাদ]^সহগ ÷ [বিক্রিয়ক]^সহগ = '+tFmt(val),
-       val>1?'Kc > ১: সাম্যে উৎপাদ বেশি।':val<1?'Kc < ১: সাম্যে বিক্রিয়ক বেশি।':'Kc = ১: দুই পাশ সমান।'],
+       val>1?'Kc > 1: সাম্যে উৎপাদ বেশি।':val<1?'Kc < 1: সাম্যে বিক্রিয়ক বেশি।':'Kc = 1: দুই পাশ সমান।'],
       'Kc = '+tPlain(val));
   }else{
     const K=tVal('eK');if(!(K>0))return tError('eOut','K-এর মান ধনাত্মক দিন।');
@@ -943,16 +943,16 @@ TOOL_CALC.kinetics=function(){
     let half,remain,steps;
     if(order==='1'){
       half=Math.LN2/k;remain=a0*Math.exp(-k*t);
-      steps=['প্রথম ক্রম: t½ = ০.৬৯৩/k = ০.৬৯৩ ÷ '+tFmt(k)+' = '+tFmt(half),
+      steps=['প্রথম ক্রম: t½ = 0.693/k = 0.693 ÷ '+tFmt(k)+' = '+tFmt(half),
              '[A] = [A]₀·e^(−kt) = '+tFmt(a0)+' × e^(−'+tFmt(k*t)+') = '+tFmt(remain)+' M'];
     }else if(order==='0'){
       half=a0/(2*k);remain=Math.max(0,a0-k*t);
-      steps=['শূন্য ক্রম: t½ = [A]₀/(২k) = '+tFmt(a0)+' ÷ '+tFmt(2*k)+' = '+tFmt(half),
+      steps=['শূন্য ক্রম: t½ = [A]₀/(2k) = '+tFmt(a0)+' ÷ '+tFmt(2*k)+' = '+tFmt(half),
              '[A] = [A]₀ − kt = '+tFmt(remain)+' M'+(a0-k*t<0?' (বিক্রিয়া আগেই শেষ)':'')];
     }else{
       half=1/(k*a0);remain=1/(1/a0+k*t);
-      steps=['দ্বিতীয় ক্রম: t½ = ১/(k[A]₀) = ১ ÷ ('+tFmt(k)+' × '+tFmt(a0)+') = '+tFmt(half),
-             '১/[A] = ১/[A]₀ + kt → [A] = '+tFmt(remain)+' M'];
+      steps=['দ্বিতীয় ক্রম: t½ = 1/(k[A]₀) = 1 ÷ ('+tFmt(k)+' × '+tFmt(a0)+') = '+tFmt(half),
+             '1/[A] = 1/[A]₀ + kt → [A] = '+tFmt(remain)+' M'];
     }
     tResult('kOut','অর্ধায়ু t½ = <b>'+tFmt(half)+'</b> · '+tFmt(t)+' সময় পরে [A] = <b>'+tFmt(remain)+' M</b>',
       steps,'t1/2 = '+tPlain(half)+', [A] = '+tPlain(remain)+' M');
@@ -970,7 +970,7 @@ TOOL_CALC.kinetics=function(){
     const ratio=Math.exp(-Ea/8.314*(1/T2-1/T1)),k2=k1*ratio;
     tResult('kOut','k₂ = <b>'+tFmt(k2)+'</b> (k₁-এর '+tFmt(ratio,4)+' গুণ)',
       ['ln(k₂/k₁) = −Ea/R × (1/T₂ − 1/T₁)',
-       '= −'+tFmt(Ea)+' ÷ ৮.৩১৪ × (১/'+tFmt(T2)+' − ১/'+tFmt(T1)+') = '+tFmt(Math.log(ratio),4),
+       '= −'+tFmt(Ea)+' ÷ 8.314 × (1/'+tFmt(T2)+' − 1/'+tFmt(T1)+') = '+tFmt(Math.log(ratio),4),
        'k₂/k₁ = '+tFmt(ratio,4)+' → k₂ = '+tFmt(k1)+' × '+tFmt(ratio,4)+' = '+tFmt(k2)],
       'k2 = '+tPlain(k2));
   }
@@ -988,10 +988,10 @@ TOOL_CALC.thermo=function(){
     const dH=tVal('tDH'),dS=tVal('tDS'),T=tVal('tT');
     if(isNaN(dH)||isNaN(dS)||!(T>0))return tError('tOut','ΔH, ΔS ও T (K) সঠিকভাবে দিন।');
     const dG=dH-T*dS/1000;
-    const verdict=dG<0?'ΔG < ০ → বিক্রিয়া স্বতঃস্ফূর্ত।':dG>0?'ΔG > ০ → বিক্রিয়া অস্বতঃস্ফূর্ত (উল্টো দিক স্বতঃস্ফূর্ত)।':'ΔG = ০ → সাম্যাবস্থা।';
-    const steps=['ΔG = ΔH − TΔS = '+tFmt(dH)+' − '+tFmt(T)+' × ('+tFmt(dS)+' ÷ ১০০০) = '+tFmt(dG)+' kJ/mol',verdict];
+    const verdict=dG<0?'ΔG < 0 → বিক্রিয়া স্বতঃস্ফূর্ত।':dG>0?'ΔG > 0 → বিক্রিয়া অস্বতঃস্ফূর্ত (উল্টো দিক স্বতঃস্ফূর্ত)।':'ΔG = 0 → সাম্যাবস্থা।';
+    const steps=['ΔG = ΔH − TΔS = '+tFmt(dH)+' − '+tFmt(T)+' × ('+tFmt(dS)+' ÷ 1000) = '+tFmt(dG)+' kJ/mol',verdict];
     if(dH!==0&&dS!==0&&((dH>0&&dS>0)||(dH<0&&dS<0)))
-      steps.push('ΔG = ০ হবে T = ΔH/ΔS = '+tFmt(Math.abs(dH*1000/dS))+' K তাপমাত্রায়।');
+      steps.push('ΔG = 0 হবে T = ΔH/ΔS = '+tFmt(Math.abs(dH*1000/dS))+' K তাপমাত্রায়।');
     tResult('tOut','ΔG = <b>'+tFmt(dG)+' kJ/mol</b><br>'+verdict,steps,'dG = '+tPlain(dG)+' kJ/mol');
   }else{
     const ph=parseList('tProdH'),pc=parseList('tProdCoef')||[],
@@ -1023,7 +1023,7 @@ TOOL_CALC.electro=function(){
     const E=E0-(8.314*T/(n*96485))*Math.log(Q);
     tResult('elOut','E = <b>'+tFmt(E,5)+' V</b>',
       ['E = E° − (RT/nF)·ln Q',
-       'RT/nF = ৮.৩১৪ × '+tFmt(T)+' ÷ ('+tBn(n)+' × ৯৬৪৮৫) = '+tFmt(8.314*T/(n*96485),4)+' V',
+       'RT/nF = 8.314 × '+tFmt(T)+' ÷ ('+tBn(n)+' × 96485) = '+tFmt(8.314*T/(n*96485),4)+' V',
        'E = '+tFmt(E0,4)+' − '+tFmt(8.314*T/(n*96485),4)+' × ln('+tFmt(Q)+') = '+tFmt(E,5)+' V'],
       'E = '+tPlain(E,5)+' V');
   }else{
@@ -1034,7 +1034,7 @@ TOOL_CALC.electro=function(){
     const Q=I*min*60,molesE=Q/96485,mass=molesE/z*mm.total;
     tResult('elOut','জমা হবে <b>'+tFmt(mass)+' g '+tChem(f)+'</b>',
       ['চার্জ Q = I·t = '+tFmt(I)+' × '+tFmt(min*60)+' s = '+tFmt(Q)+' C',
-       'ইলেকট্রন = Q/F = '+tFmt(Q)+' ÷ ৯৬৪৮৫ = '+tFmt(molesE)+' mol',
+       'ইলেকট্রন = Q/F = '+tFmt(Q)+' ÷ 96485 = '+tFmt(molesE)+' mol',
        tChem(f)+' = '+tFmt(molesE)+' ÷ '+tBn(z)+' = '+tFmt(molesE/z)+' mol × '+tFmt(mm.total)+' g/mol = '+tFmt(mass)+' g'],
       'Mass deposited = '+tPlain(mass)+' g '+f);
   }
@@ -1116,8 +1116,8 @@ TOOL_CALC.atomic=function(){
   }else if(mode==='quantum'){
     const n=tVal('aN'),l=tVal('aL'),mm=tVal('aM'),s=tParse(tSel('aS'));
     const bad=[];
-    if(!(n>=1&&Number.isInteger(n)))bad.push('n ধনাত্মক পূর্ণসংখ্যা হতে হবে (১, ২, ৩…)');
-    else if(!(l>=0&&l<n&&Number.isInteger(l)))bad.push('l-এর মান ০ থেকে n−১ = '+tBn(n-1)+' পর্যন্ত হতে পারে');
+    if(!(n>=1&&Number.isInteger(n)))bad.push('n ধনাত্মক পূর্ণসংখ্যা হতে হবে (1, 2, 3…)');
+    else if(!(l>=0&&l<n&&Number.isInteger(l)))bad.push('l-এর মান 0 থেকে n−1 = '+tBn(n-1)+' পর্যন্ত হতে পারে');
     else if(!(Number.isInteger(mm)&&Math.abs(mm)<=l))bad.push('m-এর মান −l থেকে +l ('+tBn(-l)+' থেকে '+tBn(l)+') পর্যন্ত হতে পারে');
     if(bad.length)return tError('aOut','অসম্ভব: '+bad.join('; ')+'।');
     const orbName=n+'spdf'[l];
@@ -1131,7 +1131,7 @@ TOOL_CALC.atomic=function(){
     if(!masses||!ab||masses.length!==ab.length||masses.length<2)
       return tError('aOut','ভর ও প্রাচুর্য সমান সংখ্যায়, কমা দিয়ে দিন।');
     const totalAb=ab.reduce((s,v)=>s+v,0);
-    if(Math.abs(totalAb-100)>1)return tError('aOut','প্রাচুর্যের যোগফল প্রায় ১০০% হতে হবে (এখন '+tFmt(totalAb)+'%)।');
+    if(Math.abs(totalAb-100)>1)return tError('aOut','প্রাচুর্যের যোগফল প্রায় 100% হতে হবে (এখন '+tFmt(totalAb)+'%)।');
     const avg=masses.reduce((s,v,i)=>s+v*ab[i]/100,0);
     tResult('aOut','গড় পারমাণবিক ভর = <b>'+tFmt(avg)+' u</b>',
       masses.map((v,i)=>tFmt(v)+' × '+tFmt(ab[i])+'% = '+tFmt(v*ab[i]/100))
@@ -1177,38 +1177,38 @@ const FORMULAS=[
  ['মোল ও ঘনমাত্রা','মোলালিটি','m = n / দ্রাবকের kg','তাপমাত্রা-নিরপেক্ষ ঘনমাত্রা'],
  ['মোল ও ঘনমাত্রা','লঘুকরণ','C₁V₁ = C₂V₂','লঘু করার আগে-পরে মোল সমান'],
  ['মোল ও ঘনমাত্রা','নরমালিটি','N = M × n-factor','তুল্যাংক/লিটার'],
- ['মোল ও ঘনমাত্রা','শতকরা ফলন','% ফলন = (প্রকৃত ÷ তাত্ত্বিক) × ১০০',''],
+ ['মোল ও ঘনমাত্রা','শতকরা ফলন','% ফলন = (প্রকৃত ÷ তাত্ত্বিক) × 100',''],
  ['মোল ও ঘনমাত্রা','অ্যাভোগাড্রো','N = n × 6.022×10²³','কণার সংখ্যা'],
- ['গ্যাস','আদর্শ গ্যাস','PV = nRT','R = ০.০৮২০৬ L·atm·mol⁻¹·K⁻¹'],
+ ['গ্যাস','আদর্শ গ্যাস','PV = nRT','R = 0.08206 L·atm·mol⁻¹·K⁻¹'],
  ['গ্যাস','বয়েলের সূত্র','P₁V₁ = P₂V₂','T ধ্রুবক'],
  ['গ্যাস','চার্লসের সূত্র','V₁/T₁ = V₂/T₂','P ধ্রুবক, T কেলভিনে'],
  ['গ্যাস','সম্মিলিত গ্যাস সূত্র','P₁V₁/T₁ = P₂V₂/T₂','n ধ্রুবক'],
  ['গ্যাস','ডাল্টনের আংশিক চাপ','Pমোট = P₁ + P₂ + …',''],
  ['গ্যাস','গ্রাহামের ব্যাপন','হার₁/হার₂ = √(M₂/M₁)','হালকা গ্যাস দ্রুত ব্যাপিত হয়'],
- ['গ্যাস','মোলার আয়তন (STP)','২২.৪ L/mol','০ °C ও ১ atm-এ'],
+ ['গ্যাস','মোলার আয়তন (STP)','22.4 L/mol','0 °C ও 1 atm-এ'],
  ['সাম্য ও pH','pH','pH = −log[H⁺]',''],
- ['সাম্য ও pH','pOH','pOH = −log[OH⁻], pH + pOH = ১৪','২৫ °C-এ'],
+ ['সাম্য ও pH','pOH','pOH = −log[OH⁻], pH + pOH = 14','25 °C-এ'],
  ['সাম্য ও pH','বাফার','pH = pKa + log([লবণ]/[অম্ল])','Henderson–Hasselbalch'],
  ['সাম্য ও pH','সাম্য ধ্রুবক','Kc = [উৎপাদ]^সহগ / [বিক্রিয়ক]^সহগ',''],
  ['সাম্য ও pH','Kp ও Kc','Kp = Kc(RT)^Δn','Δn = গ্যাসীয় মোলের পার্থক্য'],
  ['সাম্য ও pH','দুর্বল অম্ল','[H⁺] ≈ √(Ka·C)','বিয়োজন কম হলে'],
- ['সাম্য ও pH','Ka × Kb','Ka × Kb = Kw = ১০⁻¹⁴','অনুবন্ধী জোড়ের জন্য, ২৫ °C'],
- ['তাপ ও তড়িৎ','তাপ','q = mcΔT','c পানির = ৪.১৮ J/g·°C'],
- ['তাপ ও তড়িৎ','গিবস শক্তি','ΔG = ΔH − TΔS','ΔG < ০ হলে স্বতঃস্ফূর্ত'],
+ ['সাম্য ও pH','Ka × Kb','Ka × Kb = Kw = 10⁻¹⁴','অনুবন্ধী জোড়ের জন্য, 25 °C'],
+ ['তাপ ও তড়িৎ','তাপ','q = mcΔT','c পানির = 4.18 J/g·°C'],
+ ['তাপ ও তড়িৎ','গিবস শক্তি','ΔG = ΔH − TΔS','ΔG < 0 হলে স্বতঃস্ফূর্ত'],
  ['তাপ ও তড়িৎ','Hess-এর সূত্র','ΔH° = ΣΔH°f(উৎপাদ) − ΣΔH°f(বিক্রিয়ক)',''],
  ['তাপ ও তড়িৎ','কোষ বিভব','E°cell = E°cathode − E°anode',''],
- ['তাপ ও তড়িৎ','Nernst','E = E° − (0.0592/n) log Q','২৫ °C-এ'],
- ['তাপ ও তড়িৎ','Faraday','m = (I·t·M)/(z·F)','F = ৯৬৪৮৫ C/mol'],
+ ['তাপ ও তড়িৎ','Nernst','E = E° − (0.0592/n) log Q','25 °C-এ'],
+ ['তাপ ও তড়িৎ','Faraday','m = (I·t·M)/(z·F)','F = 96485 C/mol'],
  ['তাপ ও তড়িৎ','ΔG ও কোষ','ΔG° = −nFE°',''],
  ['গতিবিদ্যা','হারের সূত্র','rate = k[A]ᵐ[B]ⁿ','ক্রম পরীক্ষা থেকে পাওয়া যায়'],
- ['গতিবিদ্যা','অর্ধায়ু (১ম ক্রম)','t½ = ০.৬৯৩/k','ঘনমাত্রার ওপর নির্ভর করে না'],
+ ['গতিবিদ্যা','অর্ধায়ু (1ম ক্রম)','t½ = 0.693/k','ঘনমাত্রার ওপর নির্ভর করে না'],
  ['গতিবিদ্যা','Arrhenius','k = A·e^(−Ea/RT)',''],
- ['গতিবিদ্যা','১ম ক্রমের সমন্বিত','ln[A] = ln[A]₀ − kt',''],
- ['গঠন','শক্তি ও কম্পাঙ্ক','E = hν = hc/λ','h = ৬.৬২৬×১০⁻³⁴ J·s'],
+ ['গতিবিদ্যা','1ম ক্রমের সমন্বিত','ln[A] = ln[A]₀ − kt',''],
+ ['গঠন','শক্তি ও কম্পাঙ্ক','E = hν = hc/λ','h = 6.626×10⁻³⁴ J·s'],
  ['গঠন','ডি ব্রগলি','λ = h/(mv)',''],
  ['গঠন','হাইড্রোজেনের শক্তিস্তর','Eₙ = −13.6/n² eV',''],
  ['গঠন','আনুষ্ঠানিক চার্জ','FC = যোজ্যতা e⁻ − (অবন্ধন e⁻ + ½ বন্ধন e⁻)',''],
- ['গঠন','বন্ধন ক্রম','(বন্ধন e⁻ − প্রতিবন্ধন e⁻) ÷ ২','MO তত্ত্বে']
+ ['গঠন','বন্ধন ক্রম','(বন্ধন e⁻ − প্রতিবন্ধন e⁻) ÷ 2','MO তত্ত্বে']
 ];
 let formulaCat='সব';
 function formulaFavs(){const v=lsGet('nucs_formula_fav',[]);return Array.isArray(v)?v:[];}
@@ -1270,13 +1270,13 @@ function refTable(head,rows){
 const REF_BODY={
 ions(){
   return refTable(['চার্জ','সাধারণ আয়ন'],[
-   ['+১','H⁺, Li⁺, Na⁺, K⁺, Ag⁺, NH₄⁺'],
-   ['+২','Mg²⁺, Ca²⁺, Ba²⁺, Zn²⁺, Cu²⁺, Fe²⁺, Pb²⁺'],
-   ['+৩','Al³⁺, Fe³⁺, Cr³⁺'],
-   ['−১','F⁻, Cl⁻, Br⁻, I⁻, OH⁻, NO₃⁻, CH₃COO⁻, HCO₃⁻'],
-   ['−২','O²⁻, S²⁻, SO₄²⁻, CO₃²⁻, CrO₄²⁻, Cr₂O₇²⁻'],
-   ['−৩','PO₄³⁻, N³⁻']
-  ])+fNote('মনে রাখুন: গ্রুপ-১ ধাতু +১, গ্রুপ-২ ধাতু +২, হ্যালোজেন সাধারণত −১।');
+   ['+1','H⁺, Li⁺, Na⁺, K⁺, Ag⁺, NH₄⁺'],
+   ['+2','Mg²⁺, Ca²⁺, Ba²⁺, Zn²⁺, Cu²⁺, Fe²⁺, Pb²⁺'],
+   ['+3','Al³⁺, Fe³⁺, Cr³⁺'],
+   ['−1','F⁻, Cl⁻, Br⁻, I⁻, OH⁻, NO₃⁻, CH₃COO⁻, HCO₃⁻'],
+   ['−2','O²⁻, S²⁻, SO₄²⁻, CO₃²⁻, CrO₄²⁻, Cr₂O₇²⁻'],
+   ['−3','PO₄³⁻, N³⁻']
+  ])+fNote('মনে রাখুন: গ্রুপ-1 ধাতু +1, গ্রুপ-2 ধাতু +2, হ্যালোজেন সাধারণত −1।');
 },
 solubility(){
   return refTable(['লবণ','দ্রাব্যতা','ব্যতিক্রম'],[
@@ -1326,23 +1326,23 @@ named(){
    ['অ্যালডল ঘনীভবন','α-H যুক্ত অ্যালডিহাইড/কিটোনের সংযোজন'],
    ['ফ্রিডেল–ক্রাফটস','বেনজিনে অ্যালকাইল/অ্যাসাইল মূলক সংযোজন (AlCl₃)'],
    ['নাইট্রেশন','বেনজিন + গাঢ় HNO₃/H₂SO₄ → নাইট্রোবেনজিন'],
-   ['হ্যাবার পদ্ধতি','N₂ + 3H₂ ⇌ 2NH₃ (Fe প্রভাবক, ৪৫০ °C)'],
+   ['হ্যাবার পদ্ধতি','N₂ + 3H₂ ⇌ 2NH₃ (Fe প্রভাবক, 450 °C)'],
    ['সংস্পর্শ পদ্ধতি','2SO₂ + O₂ ⇌ 2SO₃ (V₂O₅) → H₂SO₄'],
    ['থার্মাইট বিক্রিয়া','Fe₂O₃ + 2Al → 2Fe + Al₂O₃']
   ]);
 },
 constants(){
   return refTable(['ধ্রুবক','মান'],[
-   ['অ্যাভোগাড্রো সংখ্যা Nₐ','৬.০২২ × ১০²³ mol⁻¹'],
-   ['গ্যাস ধ্রুবক R','০.০৮২০৬ L·atm·mol⁻¹·K⁻¹ = ৮.৩১৪ J·mol⁻¹·K⁻¹'],
-   ['ফ্যারাডে ধ্রুবক F','৯৬৪৮৫ C/mol'],
-   ['প্ল্যাঙ্ক ধ্রুবক h','৬.৬২৬ × ১০⁻³⁴ J·s'],
-   ['আলোর বেগ c','৩.০০ × ১০⁸ m/s'],
-   ['ইলেকট্রনের চার্জ e','১.৬০২ × ১০⁻¹⁹ C'],
-   ['Kw (২৫ °C)','১.০ × ১০⁻¹⁴'],
-   ['STP-তে মোলার আয়তন','২২.৪ L/mol (০ °C, ১ atm)'],
-   ['পানির আপেক্ষিক তাপ','৪.১৮ J/g·°C'],
-   ['পরম শূন্য','−২৭৩.১৫ °C = ০ K']
+   ['অ্যাভোগাড্রো সংখ্যা Nₐ','6.022 × 10²³ mol⁻¹'],
+   ['গ্যাস ধ্রুবক R','0.08206 L·atm·mol⁻¹·K⁻¹ = 8.314 J·mol⁻¹·K⁻¹'],
+   ['ফ্যারাডে ধ্রুবক F','96485 C/mol'],
+   ['প্ল্যাঙ্ক ধ্রুবক h','6.626 × 10⁻³⁴ J·s'],
+   ['আলোর বেগ c','3.00 × 10⁸ m/s'],
+   ['ইলেকট্রনের চার্জ e','1.602 × 10⁻¹⁹ C'],
+   ['Kw (25 °C)','1.0 × 10⁻¹⁴'],
+   ['STP-তে মোলার আয়তন','22.4 L/mol (0 °C, 1 atm)'],
+   ['পানির আপেক্ষিক তাপ','4.18 J/g·°C'],
+   ['পরম শূন্য','−273.15 °C = 0 K']
   ]);
 }
 };
@@ -1390,7 +1390,7 @@ TOOLS.push(
  {id:'oxidation',cat:'structure',icon:'🔺',color:'#b91c1c',title:'জারণ সংখ্যা নির্ণায়ক',desc:'KMnO4, K2Cr2O7 জাতীয় যৌগে মৌলের জারণ সংখ্যা ধাপে ধাপে',kw:'oxidation number জারণ সংখ্যা kmno4'},
  {id:'empirical',cat:'calc',icon:'🧩',color:'#0e7490',title:'স্থূল সংকেত ও শতকরা সংযুক্তি',desc:'শতকরা ভর থেকে স্থূল ও আণবিক সংকেত',kw:'empirical molecular formula স্থূল সংকেত শতকরা'},
  {id:'organicmap',cat:'ref',icon:'🗺️',color:'#15803d',title:'জৈব বিক্রিয়া মানচিত্র',desc:'অ্যালকেন→অ্যালকোহল→অ্যালডিহাইড→কার্বক্সিলিক অ্যাসিড রূপান্তর',kw:'organic reaction map জৈব বিক্রিয়া রূপান্তর'},
- {id:'symbolquiz',cat:'ref',icon:'⏱️',color:'#7c3aed',title:'মৌলের প্রতীক কুইজ',desc:'৬০ সেকেন্ডে মৌলের নাম দেখে প্রতীক বাছুন',kw:'element symbol quiz প্রতীক কুইজ গেম'},
+ {id:'symbolquiz',cat:'ref',icon:'⏱️',color:'#7c3aed',title:'মৌলের প্রতীক কুইজ',desc:'60 সেকেন্ডে মৌলের নাম দেখে প্রতীক বাছুন',kw:'element symbol quiz প্রতীক কুইজ গেম'},
  {id:'ionquiz',cat:'ref',icon:'⚡',color:'#d97706',title:'আয়ন ও আধান কুইজ',desc:'আয়নের নাম দেখে সঠিক আধান বাছুন',kw:'ion charge quiz আয়ন আধান কুইজ'},
  {id:'drill',cat:'calc',icon:'🏃',color:'#db2777',title:'দ্রুত হিসাব ড্রিল',desc:'মোল, ভর ও ঘনমাত্রার ঝটপট হিসাব অনুশীলনী',kw:'quick drill calculation practice হিসাব অনুশীলনী'}
 );
@@ -1404,7 +1404,7 @@ const TOOL_SIMPLE={units:'একক বদলানো',conc:'দ্রবণ �
  equil:'সাম্যের হিসাব',kinetics:'হার ও অর্ধায়ু',thermo:'তাপের হিসাব',electro:'কোষের ভোল্টেজ',
  atomic:'ইলেকট্রন বিন্যাস',balancer:'সমীকরণ মেলানো',formulas:'সব সূত্র এক জায়গায়',
  reference:'আয়ন, দ্রাব্যতা, শিখা',element:'মৌলের তথ্য',oxidation:'জারণ সংখ্যা বের করা',
- empirical:'শতকরা থেকে সংকেত',organicmap:'রূপান্তর এক নজরে',symbolquiz:'৬০ সেকেন্ডের গেম',
+ empirical:'শতকরা থেকে সংকেত',organicmap:'রূপান্তর এক নজরে',symbolquiz:'60 সেকেন্ডের গেম',
  ionquiz:'আধান মেলানো গেম',drill:'ঝটপট হিসাব অনুশীলনী'};
 TOOLS.forEach(t=>{if(TOOL_SIMPLE[t.id])t.simple=TOOL_SIMPLE[t.id];});
 
@@ -1436,7 +1436,7 @@ TOOL_CALC.oxidation=function(){
 };
 TOOL_EXAMPLES.oxidation=()=>setVals({oxFormula:'KMnO4',oxCharge:'0'});
 
-TOOL_RENDER.empirical=()=>fNote('প্রতিটি মৌলের শতকরা ভর দিন (যোগফল ~১০০)। আণবিক ভর জানা থাকলে আণবিক সংকেতও পাবেন।')+
+TOOL_RENDER.empirical=()=>fNote('প্রতিটি মৌলের শতকরা ভর দিন (যোগফল ~100)। আণবিক ভর জানা থাকলে আণবিক সংকেতও পাবেন।')+
  '<div class="th-form">'+fNum('emC','C %','40.0')+fNum('emH','H %','6.7')+fNum('emO','O %','53.3')+
  fNum('emN','N %','0')+fNum('emS','S %','0')+fNum('emM','আণবিক ভর (ঐচ্ছিক)','180')+'</div>'+
  fActions('empirical','emOut');
@@ -1470,7 +1470,7 @@ TOOL_RENDER.organicmap=()=>fNote('কার্যকরী মূলকের �
   ['অ্যালকিন → অ্যালকোহল','H₂O যোগ (অম্ল অনুঘটক, হাইড্রেশন)'],
   ['অ্যালকিন → ডাইঅল','ঠান্ডা লঘু KMnO₄ (Baeyer পরীক্ষা)'],
   ['অ্যালকোহল → অ্যালডিহাইড','মৃদু জারণ: PCC / Cu, 300°C'],
-  ['অ্যালকোহল → কিটোন','২° অ্যালকোহলের জারণ: K₂Cr₂O₇/H⁺'],
+  ['অ্যালকোহল → কিটোন','2° অ্যালকোহলের জারণ: K₂Cr₂O₇/H⁺'],
   ['অ্যালডিহাইড → কার্বক্সিলিক অ্যাসিড','জারণ: Tollens / Fehling / K₂Cr₂O₇'],
   ['কার্বক্সিলিক অ্যাসিড → এস্টার','অ্যালকোহল + ঘন H₂SO₄ (এস্টারিফিকেশন)'],
   ['এস্টার → কার্বক্সিলেট + অ্যালকোহল','NaOH দিয়ে স্যাপোনিফিকেশন'],
@@ -1554,9 +1554,9 @@ window.quizAnswer=function(btn,val){
 };
 function quizRender(kind,title,desc){
   return fNote(desc)+'<div id="quizPanel"><div class="th-actions">'+
-   '<button type="button" onclick="quizStart(\''+kind+'\')">▶ '+title+' শুরু করুন (৬০ সেকেন্ড)</button></div></div>';
+   '<button type="button" onclick="quizStart(\''+kind+'\')">▶ '+title+' শুরু করুন (60 সেকেন্ড)</button></div></div>';
 }
-TOOL_RENDER.symbolquiz=()=>quizRender('symbol','প্রতীক কুইজ','প্রথম ৩৬টি মৌলের বাংলা নাম দেখে সঠিক প্রতীক বাছুন।');
+TOOL_RENDER.symbolquiz=()=>quizRender('symbol','প্রতীক কুইজ','প্রথম 36টি মৌলের বাংলা নাম দেখে সঠিক প্রতীক বাছুন।');
 TOOL_RENDER.ionquiz=()=>quizRender('ion','আয়ন কুইজ','আয়নের নাম দেখে সঠিক সংকেত ও আধান বাছুন।');
 TOOL_RENDER.drill=()=>quizRender('drill','দ্রুত হিসাব ড্রিল','মোল-ভর, ঘনমাত্রা আর pH-এর ঝটপট হিসাব।');
 
