@@ -1384,4 +1384,169 @@ window.toolExample=function(id){
   if(TOOL_EXAMPLES[id])TOOL_EXAMPLES[id]();
   window.toolCalc(id);
 };
+/* ===== v23 parity: personal-site tools (oxidation, empirical, organic map,
+   symbol/ion quizzes, quick drill) + tool of the day ===== */
+TOOLS.push(
+ {id:'oxidation',cat:'structure',icon:'🔺',color:'#b91c1c',title:'জারণ সংখ্যা নির্ণায়ক',desc:'KMnO4, K2Cr2O7 জাতীয় যৌগে মৌলের জারণ সংখ্যা ধাপে ধাপে',kw:'oxidation number জারণ সংখ্যা kmno4'},
+ {id:'empirical',cat:'calc',icon:'🧩',color:'#0e7490',title:'স্থূল সংকেত ও শতকরা সংযুক্তি',desc:'শতকরা ভর থেকে স্থূল ও আণবিক সংকেত',kw:'empirical molecular formula স্থূল সংকেত শতকরা'},
+ {id:'organicmap',cat:'ref',icon:'🗺️',color:'#15803d',title:'জৈব বিক্রিয়া মানচিত্র',desc:'অ্যালকেন→অ্যালকোহল→অ্যালডিহাইড→কার্বক্সিলিক অ্যাসিড রূপান্তর',kw:'organic reaction map জৈব বিক্রিয়া রূপান্তর'},
+ {id:'symbolquiz',cat:'ref',icon:'⏱️',color:'#7c3aed',title:'মৌলের প্রতীক কুইজ',desc:'৬০ সেকেন্ডে মৌলের নাম দেখে প্রতীক বাছুন',kw:'element symbol quiz প্রতীক কুইজ গেম'},
+ {id:'ionquiz',cat:'ref',icon:'⚡',color:'#d97706',title:'আয়ন ও আধান কুইজ',desc:'আয়নের নাম দেখে সঠিক আধান বাছুন',kw:'ion charge quiz আয়ন আধান কুইজ'},
+ {id:'drill',cat:'calc',icon:'🏃',color:'#db2777',title:'দ্রুত হিসাব ড্রিল',desc:'মোল, ভর ও ঘনমাত্রার ঝটপট হিসাব অনুশীলনী',kw:'quick drill calculation practice হিসাব অনুশীলনী'}
+);
+TOOL_CATS.push({id:'practice',label:'🎮 অনুশীলনী'});
+['symbolquiz','ionquiz','drill'].forEach(id=>{toolById(id).cat='practice';});
+
+TOOL_RENDER.oxidation=()=>fNote('সংকেত দিন (যেমন KMnO4, K2Cr2O7, H2SO4, NH4Cl)। আয়ন হলে মোট আধান দিন (যেমন SO4-এর জন্য −2)।')+
+ '<div class="th-form">'+fText('oxFormula','যৌগের সংকেত','KMnO4')+fNum('oxCharge','মোট আধান (নিরপেক্ষ হলে 0)','0')+'</div>'+
+ fActions('oxidation','oxOut');
+TOOL_CALC.oxidation=function(){
+  const f=tStr('oxFormula').replace(/\s+/g,'');const charge=tVal('oxCharge')||0;
+  const counts=tParseFormula(f);
+  const els=Object.keys(counts);
+  if(!f||!els.length||els.some(e=>!EL_BY_SYM[e]))return tError('oxOut','সঠিক সংকেত দিন, যেমন KMnO4।');
+  const known={F:-1,Li:1,Na:1,K:1,Rb:1,Cs:1,Be:2,Mg:2,Ca:2,Sr:2,Ba:2,Al:3,Zn:2,Ag:1};
+  const steps=[];let sum=0;const unknown=[];
+  els.forEach(el=>{
+    let v=known[el];
+    if(v==null&&el==='O')v=-2;
+    if(v==null&&el==='H')v=1;
+    if(v==null&&(el==='Cl'||el==='Br'||el==='I')&&!counts.O&&!counts.F)v=-1;
+    if(v==null)unknown.push(el);
+    else{sum+=v*counts[el];steps.push(el+': জারণ সংখ্যা '+tBn(v>0?'+'+v:v)+' × '+tBn(counts[el])+' = '+tBn(v*counts[el]));}
+  });
+  if(unknown.length!==1)return tError('oxOut','এই যৌগে একাধিক অজানা মৌল ('+unknown.join(', ')+') — সরাসরি বের করা যাচ্ছে না।');
+  const u=unknown[0],n=counts[u],x=(charge-sum)/n;
+  steps.push('সব জারণ সংখ্যার যোগফল = মোট আধান ('+tBn(charge)+')');
+  steps.push(tBn(n)+' × ('+u+') + ('+tBn(sum)+') = '+tBn(charge)+' → '+u+' = '+tBn(x>0?'+'+x:x));
+  if(counts.O)steps.push('মনে রাখুন: পারঅক্সাইডে O-এর জারণ সংখ্যা −1 (ব্যতিক্রম)।');
+  tResult('oxOut',tChem(f)+'-এ <b>'+u+'</b>-এর জারণ সংখ্যা = <b>'+tBn(x>0?'+'+x:x)+'</b>',steps,
+    f+': '+u+' oxidation number '+(x>0?'+':'')+x);
+};
+TOOL_EXAMPLES.oxidation=()=>setVals({oxFormula:'KMnO4',oxCharge:'0'});
+
+TOOL_RENDER.empirical=()=>fNote('প্রতিটি মৌলের শতকরা ভর দিন (যোগফল ~১০০)। আণবিক ভর জানা থাকলে আণবিক সংকেতও পাবেন।')+
+ '<div class="th-form">'+fNum('emC','C %','40.0')+fNum('emH','H %','6.7')+fNum('emO','O %','53.3')+
+ fNum('emN','N %','0')+fNum('emS','S %','0')+fNum('emM','আণবিক ভর (ঐচ্ছিক)','180')+'</div>'+
+ fActions('empirical','emOut');
+TOOL_CALC.empirical=function(){
+  const data=[['C',tVal('emC')],['H',tVal('emH')],['O',tVal('emO')],['N',tVal('emN')],['S',tVal('emS')]]
+    .filter(d=>d[1]>0);
+  if(data.length<2)return tError('emOut','কমপক্ষে দুটি মৌলের শতকরা ভর দিন।');
+  const moles=data.map(d=>[d[0],d[1]/EL_BY_SYM[d[0]][3]]);
+  const min=Math.min.apply(null,moles.map(m=>m[1]));
+  let ratios=moles.map(m=>[m[0],m[1]/min]);
+  let mult=1;
+  for(let k=1;k<=6;k++){if(ratios.every(r=>Math.abs(r[1]*k-Math.round(r[1]*k))<0.12)){mult=k;break;}}
+  const counts=ratios.map(r=>[r[0],Math.max(1,Math.round(r[1]*mult))]);
+  const emp=counts.map(c=>c[0]+(c[1]>1?c[1]:'')).join('');
+  const empMass=counts.reduce((a,c)=>a+EL_BY_SYM[c[0]][3]*c[1],0);
+  const steps=moles.map(m=>m[0]+': '+tFmt(data.find(d=>d[0]===m[0])[1])+' ÷ '+tFmt(EL_BY_SYM[m[0]][3])+' = '+tFmt(m[1])+' mol → অনুপাত '+tFmt(m[1]/min));
+  steps.push('পূর্ণসংখ্যার অনুপাত: '+counts.map(c=>c[0]+' '+tBn(c[1])).join(' : '));
+  let head='স্থূল সংকেত = <b>'+tChem(emp)+'</b> (স্থূল ভর '+tFmt(empMass)+')';
+  const M=tVal('emM');
+  if(M>0){const n=Math.max(1,Math.round(M/empMass));
+    const mol=counts.map(c=>c[0]+(c[1]*n>1?c[1]*n:'')).join('');
+    head+='<br>আণবিক সংকেত = <b>'+tChem(mol)+'</b>';
+    steps.push('n = আণবিক ভর ÷ স্থূল ভর = '+tFmt(M)+' ÷ '+tFmt(empMass)+' ≈ '+tBn(n));}
+  tResult('emOut',head,steps,'Empirical: '+emp);
+};
+TOOL_EXAMPLES.empirical=()=>setVals({emC:'40.0',emH:'6.7',emO:'53.3',emN:'0',emS:'0',emM:'180'});
+
+TOOL_RENDER.organicmap=()=>fNote('কার্যকরী মূলকের রূপান্তর এক নজরে — বিকারক ও শর্তসহ।')+
+ '<div class="th-ref-grid">'+[
+  ['অ্যালকেন → অ্যালকিন','ডিহাইড্রোজেনেশন / ক্র্যাকিং (তাপ, অনুঘটক)'],
+  ['অ্যালকিন → অ্যালকোহল','H₂O যোগ (অম্ল অনুঘটক, হাইড্রেশন)'],
+  ['অ্যালকিন → ডাইঅল','ঠান্ডা লঘু KMnO₄ (Baeyer পরীক্ষা)'],
+  ['অ্যালকোহল → অ্যালডিহাইড','মৃদু জারণ: PCC / Cu, 300°C'],
+  ['অ্যালকোহল → কিটোন','২° অ্যালকোহলের জারণ: K₂Cr₂O₇/H⁺'],
+  ['অ্যালডিহাইড → কার্বক্সিলিক অ্যাসিড','জারণ: Tollens / Fehling / K₂Cr₂O₇'],
+  ['কার্বক্সিলিক অ্যাসিড → এস্টার','অ্যালকোহল + ঘন H₂SO₄ (এস্টারিফিকেশন)'],
+  ['এস্টার → কার্বক্সিলেট + অ্যালকোহল','NaOH দিয়ে স্যাপোনিফিকেশন'],
+  ['অ্যালকিল হ্যালাইড → অ্যালকোহল','জলীয় KOH (নিউক্লিওফিলিক প্রতিস্থাপন)'],
+  ['অ্যালকিল হ্যালাইড → অ্যালকিন','অ্যালকোহলীয় KOH (অপসারণ)'],
+  ['বেনজিন → নাইট্রোবেনজিন','ঘন HNO₃ + ঘন H₂SO₄, 50°C'],
+  ['বেনজিন → ব্রোমোবেনজিন','Br₂/FeBr₃ (ইলেকট্রোফিলিক প্রতিস্থাপন)'],
+  ['অ্যামিন → ডায়াজোনিয়াম লবণ','NaNO₂/HCl, 0–5°C (ডায়াজোটাইজেশন)'],
+  ['কার্বক্সিলিক অ্যাসিড → অ্যামাইড','NH₃, তারপর তাপ'],
+  ['কিটোন/অ্যালডিহাইড → অ্যালকোহল','বিজারণ: NaBH₄ / LiAlH₄'],
+  ['অ্যালকাইন → অ্যালকিন','H₂, Lindlar অনুঘটক (আংশিক হাইড্রোজেনেশন)']
+ ].map(r=>'<div class="th-ref-card"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>').join('')+'</div>';
+
+/* quizzes */
+let quizState=null;
+function quizStart(kind){
+  quizState={kind,score:0,total:0,left:60,timer:null,answer:null};
+  const panel=document.getElementById('quizPanel');if(!panel)return;
+  clearInterval(quizState.timer);
+  quizState.timer=setInterval(()=>{if(!quizState)return;quizState.left--;
+    const el=document.getElementById('quizTime');if(el)el.textContent='⏱ '+tBn(Math.max(0,quizState.left))+' সেকেন্ড';
+    if(quizState.left<=0){clearInterval(quizState.timer);quizEnd();}},1000);
+  quizNext();
+}
+function quizEnd(){
+  const panel=document.getElementById('quizPanel');if(!panel||!quizState)return;
+  const bestKey='nucs_quiz_best_'+quizState.kind;
+  const best=Math.max(quizState.score,lsGet(bestKey,0));lsSet(bestKey,best);
+  panel.innerHTML='<div class="th-answer">সময় শেষ! স্কোর: '+tBn(quizState.score)+' / '+tBn(quizState.total)+
+    '<br><small>সেরা স্কোর: '+tBn(best)+'</small></div>'+
+    '<div class="th-actions"><button type="button" onclick="quizStart(\''+quizState.kind+'\')">আবার খেলুন</button></div>';
+  quizState=null;
+}
+const ION_QUIZ=[['সোডিয়াম আয়ন','Na⁺'],['ক্যালসিয়াম আয়ন','Ca²⁺'],['অ্যালুমিনিয়াম আয়ন','Al³⁺'],
+ ['ক্লোরাইড','Cl⁻'],['সালফেট','SO₄²⁻'],['নাইট্রেট','NO₃⁻'],['কার্বনেট','CO₃²⁻'],
+ ['অ্যামোনিয়াম','NH₄⁺'],['হাইড্রোক্সাইড','OH⁻'],['ফসফেট','PO₄³⁻'],['আয়রন(III)','Fe³⁺'],
+ ['কপার(II)','Cu²⁺'],['জিংক আয়ন','Zn²⁺'],['সিলভার আয়ন','Ag⁺'],['বাইকার্বনেট','HCO₃⁻']];
+function quizNext(){
+  const panel=document.getElementById('quizPanel');if(!panel||!quizState)return;
+  let q,opts,ans;
+  if(quizState.kind==='symbol'){
+    const pool=TOOL_ELEMENTS.slice(0,36);
+    const e=pool[Math.floor(Math.random()*pool.length)];
+    q=e[2]+' ('+e[1].length+' অক্ষরের প্রতীক নয় — নামটির) প্রতীক কোনটি?';
+    q='“'+e[2]+'” মৌলের প্রতীক কোনটি?';ans=e[1];
+    opts=[ans];while(opts.length<4){const o=pool[Math.floor(Math.random()*pool.length)][1];
+      if(opts.indexOf(o)<0)opts.push(o);}
+  }else if(quizState.kind==='ion'){
+    const it=ION_QUIZ[Math.floor(Math.random()*ION_QUIZ.length)];
+    q='“'+it[0]+'” আয়নের সংকেত কোনটি?';ans=it[1];
+    opts=[ans];while(opts.length<4){const o=ION_QUIZ[Math.floor(Math.random()*ION_QUIZ.length)][1];
+      if(opts.indexOf(o)<0)opts.push(o);}
+  }else{ /* drill */
+    const kind=Math.floor(Math.random()*3);let a,b;
+    if(kind===0){a=2+Math.floor(Math.random()*8);b=[18,44,58.5,80,98][Math.floor(Math.random()*5)];
+      q=tBn(a)+' mol × '+tBn(b)+' g/mol = কত গ্রাম?';ans=String(a*b);
+      opts=[ans,String(a*b+a),String(a*b-b),String(a+b)];}
+    else if(kind===1){a=[0.1,0.25,0.5,1,2][Math.floor(Math.random()*5)];b=[100,250,500,1000][Math.floor(Math.random()*4)];
+      q=tBn(a)+' M দ্রবণের '+tBn(b)+' mL-এ কত mol দ্রাব আছে?';ans=String(a*b/1000);
+      opts=[ans,String(a*b/100),String(a*10),String(b/1000)];}
+    else{a=1+Math.floor(Math.random()*12);q='pH = '+tBn(a)+' হলে [H⁺] = ?';ans='10^-'+a+' M';
+      opts=[ans,'10^'+a+' M','10^-'+(14-a)+' M',a+' M'];}
+    opts=[...new Set(opts)];while(opts.length<4)opts.push(String(Math.floor(Math.random()*90)+5));
+  }
+  opts.sort(()=>Math.random()-0.5);
+  quizState.answer=ans;
+  panel.innerHTML='<div class="th-quiz-head"><span id="quizTime">⏱ '+tBn(quizState.left)+' সেকেন্ড</span>'+
+    '<span>স্কোর: '+tBn(quizState.score)+' / '+tBn(quizState.total)+'</span></div>'+
+    '<div class="th-answer">'+q+'</div><div class="th-quiz-opts">'+
+    opts.map(o=>'<button type="button" class="th-btn2 th-quiz-opt" onclick="quizAnswer(this,\''+
+      String(o).replace(/'/g,"\\'")+'\')">'+tEsc(o)+'</button>').join('')+'</div>';
+}
+window.quizStart=quizStart;
+window.quizAnswer=function(btn,val){
+  if(!quizState)return;
+  quizState.total++;
+  const ok=val===quizState.answer;
+  if(ok)quizState.score++;
+  btn.style.background=ok?'#16a34a':'#dc2626';btn.style.color='#fff';
+  setTimeout(quizNext,450);
+};
+function quizRender(kind,title,desc){
+  return fNote(desc)+'<div id="quizPanel"><div class="th-actions">'+
+   '<button type="button" onclick="quizStart(\''+kind+'\')">▶ '+title+' শুরু করুন (৬০ সেকেন্ড)</button></div></div>';
+}
+TOOL_RENDER.symbolquiz=()=>quizRender('symbol','প্রতীক কুইজ','প্রথম ৩৬টি মৌলের বাংলা নাম দেখে সঠিক প্রতীক বাছুন।');
+TOOL_RENDER.ionquiz=()=>quizRender('ion','আয়ন কুইজ','আয়নের নাম দেখে সঠিক সংকেত ও আধান বাছুন।');
+TOOL_RENDER.drill=()=>quizRender('drill','দ্রুত হিসাব ড্রিল','মোল-ভর, ঘনমাত্রা আর pH-এর ঝটপট হিসাব।');
+
 })();

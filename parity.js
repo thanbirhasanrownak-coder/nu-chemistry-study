@@ -1,0 +1,117 @@
+/* parity.js — personal-site parity: reading settings (theme incl.
+   eye-comfort, note font size, line spacing) + all-tools menu drawer. */
+(function () {
+  'use strict';
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var settings = lsGet('nucs_reading', { theme: '', font: 100, lh: 1.85 });
+  function applyReading() {
+    var root = document.documentElement;
+    if (settings.theme === 'eye') {
+      root.dataset.theme = 'light'; root.classList.add('eye-comfort');
+    } else {
+      root.classList.remove('eye-comfort');
+      if (settings.theme === 'dark' || settings.theme === 'light') root.dataset.theme = settings.theme;
+      else if (settings.theme === 'system')
+        root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    root.style.setProperty('--note-font', (settings.font / 100) + 'rem');
+    root.style.setProperty('--note-lh', settings.lh);
+    if (window.redrawCanvases) window.redrawCanvases();
+    var tg = document.getElementById('themeToggle');
+    if (tg) tg.setAttribute('aria-pressed', root.dataset.theme === 'dark' ? 'true' : 'false');
+  }
+
+  var VIEWS = [
+    ['courses', '📚 কোর্সসমূহ'], ['flashcards', '🃏 ফ্ল্যাশকার্ড'], ['lab', '🧪 ভার্চুয়াল ল্যাব'],
+    ['sims', '📈 সিমুলেটর'], ['periodic', '⚛️ পর্যায় সারণি'], ['tests', '📝 মডেল টেস্ট'],
+    ['study', '💬 প্রশ্ন ব্যাংক ও Alexa'], ['tools', '🧰 স্টাডি টুলস'], ['planner', '📅 আমার পড়া']
+  ];
+  function drawerHTML() {
+    return '<div class="parity-drawer" id="parityDrawer" hidden>' +
+      '<div class="parity-sheet" role="dialog" aria-label="সব টুলস ও পড়ার সেটিংস">' +
+      '<div class="parity-head"><b>🧰 সব টুলস</b>' +
+      '<button type="button" class="parity-close" aria-label="বন্ধ করুন">✕</button></div>' +
+      '<input type="search" id="paritySearch" placeholder="খুঁজুন… যেমন: ভাইভা, ল্যাব, টুলস" aria-label="টুল খুঁজুন">' +
+      '<div class="parity-list">' + VIEWS.map(function (v) {
+        return '<button type="button" class="parity-item" data-view="' + v[0] + '">' + v[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="parity-head"><b>📖 পড়ার সেটিংস</b></div>' +
+      '<div class="parity-row"><span>থিম</span><span class="parity-pills" id="parityTheme">' +
+      [['system', 'সিস্টেম'], ['light', 'হালকা'], ['dark', 'ডার্ক'], ['eye', 'চোখ-আরাম']].map(function (t) {
+        return '<button type="button" data-theme="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</span></div>' +
+      '<div class="parity-row"><span>নোটের হরফ</span><span class="parity-pills">' +
+      '<button type="button" id="parityFontMinus">অ−</button>' +
+      '<span id="parityFontVal"></span>' +
+      '<button type="button" id="parityFontPlus">অ+</button></span></div>' +
+      '<div class="parity-row"><span>লাইনের ফাঁক</span><span class="parity-pills" id="parityLh">' +
+      [[1.6, 'কম'], [1.85, 'স্বাভাবিক'], [2.15, 'বেশি']].map(function (t) {
+        return '<button type="button" data-lh="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</span></div>' +
+      '<p class="parity-preview">পূর্বদর্শন: বাফার দ্রবণে অল্প অম্ল বা ক্ষার যোগ করলেও pH প্রায় স্থির থাকে।</p>' +
+      '</div></div>';
+  }
+  function paintSettings() {
+    document.querySelectorAll('#parityTheme button').forEach(function (b) {
+      b.classList.toggle('parity-on', (settings.theme || 'system') === b.dataset.theme);
+    });
+    document.querySelectorAll('#parityLh button').forEach(function (b) {
+      b.classList.toggle('parity-on', Math.abs(settings.lh - parseFloat(b.dataset.lh)) < 0.01);
+    });
+    var fv = document.getElementById('parityFontVal');
+    if (fv) fv.textContent = String(settings.font).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; }) + '%';
+  }
+  function init() {
+    var bar = document.querySelector('.topbar');
+    if (!bar || document.getElementById('parityBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'parityBtn'; btn.className = 'theme-toggle';
+    btn.textContent = 'Aa সব টুলস';
+    btn.setAttribute('aria-label', 'সব টুলস ও পড়ার সেটিংস');
+    bar.insertBefore(btn, document.getElementById('themeToggle'));
+    document.body.insertAdjacentHTML('beforeend', drawerHTML());
+    var drawer = document.getElementById('parityDrawer');
+    btn.addEventListener('click', function () { drawer.hidden = false; paintSettings(); });
+    drawer.addEventListener('click', function (e) {
+      if (e.target === drawer || e.target.closest('.parity-close')) drawer.hidden = true;
+      var item = e.target.closest('.parity-item');
+      if (item) {
+        drawer.hidden = true;
+        var tab = document.querySelector('.tab[data-view="' + item.dataset.view + '"]');
+        if (tab) tab.click();
+      }
+    });
+    document.getElementById('paritySearch').addEventListener('input', function (e) {
+      var q = e.target.value.trim();
+      document.querySelectorAll('.parity-item').forEach(function (it) {
+        it.style.display = !q || it.textContent.indexOf(q) >= 0 ? '' : 'none';
+      });
+    });
+    document.querySelectorAll('#parityTheme button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.theme = b.dataset.theme; lsSet('nucs_reading', settings);
+        try { localStorage.setItem('nucs_theme', settings.theme === 'eye' ? 'light' : settings.theme); } catch (e) {}
+        applyReading(); paintSettings();
+      });
+    });
+    document.querySelectorAll('#parityLh button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.lh = parseFloat(b.dataset.lh); lsSet('nucs_reading', settings);
+        applyReading(); paintSettings();
+      });
+    });
+    document.getElementById('parityFontMinus').addEventListener('click', function () {
+      settings.font = Math.max(85, settings.font - 10); lsSet('nucs_reading', settings);
+      applyReading(); paintSettings();
+    });
+    document.getElementById('parityFontPlus').addEventListener('click', function () {
+      settings.font = Math.min(140, settings.font + 10); lsSet('nucs_reading', settings);
+      applyReading(); paintSettings();
+    });
+    applyReading();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

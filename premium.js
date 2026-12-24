@@ -246,9 +246,9 @@ window.premHomeSection=function(){
     '<div class="prem-focus-center"><div id="premFocusTime" class="prem-focus-time">২৫:০০</div>'+
     '<div id="premFocusMode" class="prem-focus-mode">🎯 মনোযোগ</div></div></div>'+
     '<div class="prem-focus-btns" role="group" aria-label="ফোকাসের সময় বেছে নিন">'+
-    '<button type="button" class="prem-preset" data-min="15" aria-pressed="false" onclick="premFocusSet(15)">১৫ মিনিট</button>'+
-    '<button type="button" class="prem-preset prem-on" data-min="25" aria-pressed="true" onclick="premFocusSet(25)">২৫ মিনিট</button>'+
-    '<button type="button" class="prem-preset" data-min="45" aria-pressed="false" onclick="premFocusSet(45)">৪৫ মিনিট</button></div>'+
+    '<button type="button" class="prem-preset" data-min="25" aria-pressed="true" onclick="premFocusSet(25)">২৫ মিনিট</button>'+
+    '<button type="button" class="prem-preset" data-min="50" aria-pressed="false" onclick="premFocusSet(50)">৫০ মিনিট</button>'+
+    '<button type="button" class="prem-preset" data-min="90" aria-pressed="false" onclick="premFocusSet(90)">৯০ মিনিট</button></div>'+
     '<div class="prem-focus-btns prem-focus-actions">'+
     '<button type="button" id="premFocusBtn" class="prem-focus-start" onclick="premFocusToggle()">▶ শুরু করুন</button>'+
     '<button type="button" class="prem-tool" onclick="premFocusReset()">↺ রিসেট</button></div>'+
